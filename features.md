@@ -1,0 +1,56 @@
+# Özellik planı
+
+Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışları anlatır.
+
+## Çalışma alanı
+
+| Bölge | İçerik |
+| --- | --- |
+| Üst | Yeni, Aç, Kaydet, JSON dışa aktar, Undo/Redo, Play/Pause/Stop |
+| Sol araç çubuğu | Seç, taşı, döndür, ölçekle. Sprite, Spine, Bitmap Text, Graphics, Sound, Particle ve Path araçları modüller geldikçe eklenir. |
+| Sol panel | Hierarchy ve Render Layers sekmeleri |
+| Orta | Yakınlaştırılabilen ve kaydırılabilen sahne, seçim çerçevesi, kılavuzlar |
+| Sağ | Seçime göre değişen Inspector. Seçim yokken sahne boyutu ve arka plan. |
+| Alt | Assets ve Timeline sekmeleri. Particle düzenlerken genişletilebilir çalışma alanı. |
+
+## 1 · İlk kullanılabilir sahne
+
+- PNG veya WebP dosyasını sürükle ya da Browse ile seç. Assets üzerine bırakınca kütüphaneye ekle, sahneye bırakınca ayrıca imlecin altında bir Sprite oluştur.
+- Sahne veya Hierarchy üzerinden seç. Taşı, döndür, ölçekle, çoğalt, sil ve çizim sırasını değiştir.
+- Inspector üzerinden ad, konum, dönüş, ölçek, anchor, alpha, tint ve blend mode düzenle. Tuval ve alanlar eşzamanlı güncellensin.
+- Undo/Redo, Play/Stop, kaydet ve yeniden aç. Eksik görseli işaretle ve yeniden bağlamaya izin ver.
+
+**Kabul denemesi** — Aynı görselden iki Sprite oluştur. Birini döndür, diğerini yarı saydam yap. Taşıma işlemini tek adımda geri al. Kaydet, sayfayı kapat ve yeniden aç. İki nesnenin görünümü ve sırası korunsun.
+
+## 2 · Sahne araçları
+
+- Container ile grupla, kilitle, gizle. Izgaraya ve nesne kenarlarına hizala.
+- Render Layer oluştur, nesne bağla veya ayır. Örneğin karaktere bağlı bir etiketi ön planda çiz. Karakter hareket ettiğinde etiket onu takip etsin.
+- Sprite sheet JSON ve atlas görsellerini eşleştir. Tek kare seç veya AnimatedSprite için kare sırası, FPS ve loop belirle.
+- Bitmap Font dosyasını ve sayfalarını içe aktar. Bitmap Text üzerinde metin, boyut, hizalama ve harf aralığını düzenle.
+- Graphics alt araç çubuğundan dikdörtgen, yuvarlatılmış dikdörtgen, daire, elips, yıldız veya çokgen seç. Dolgu ve konturu sonradan düzenle.
+- Spine için JSON veya SKEL, atlas ve dokuları birlikte yükle. Skin ve animasyon listelerini dosyadan oku. Loop, hız ve önizleme zamanı sun.
+
+## 3 · GSAP animasyon paneli ve Motion Path
+
+- Timeline seçili nesnenin Position X, Position Y, Scale, Rotation ve Alpha özelliklerini ayrı satırlarda gösterir. Cetvelden zamanı seç, ◆ ile anahtar kare ekle veya satıra çift tıkla. İlk değer 0. saniyede tutulur.
+- Anahtar kareyi sürükleyerek veya Time alanından zamanını değiştir. Value hedef değeri, Ease in önceki kareden geçişi belirler. Komşu kareler arasındaki zaman farkı GSAP süresini verir.
+- İlk deneme için yıldızı 0–0,8 saniyede sağa taşı ve 0,5–0,8 arasında soldur. İmleci 0,6 saniyeye getirince iki değişim birlikte görünmeli. Stop başlangıç konumunu ve alpha değerini geri getirmeli.
+- İlk sürümde cetvel saniye gösterir. Kare numaraları ve özel eğri çizimi ileride değerlendirilebilir.
+- Sonraki adımda Move klibine isteğe bağlı bir hareket yolu bağla.
+- Starfield projesindeki Path Studio’dan Freehand, Bézier, Arc, Swirl, Reverse, başlangıç oku ve bitiş işaretini taşı. Eğri tutamaçları tuval dışına uzanabilsin.
+- Sabit hız, easing ve yola göre yönelme seçenekleri sun. Yolun şeklini değiştirmek animasyon süresini değiştirmesin.
+- Timeline üzerinde ileri geri sar. Edit modunda ses dosyası bağlanabilsin ve sahne sessiz kalsın. Play sırasında ses kliplerini ve JSON audio sprite aralıklarını zamanında tetikle. Stop tüm sesleri durdursun.
+
+### Başka bir PixiJS projesinde oynatma
+
+- Önce tek sahneyi JSON ve kullandığı görsellerle dışa aktar. Görseller değişmediyse yalnızca JSON indirme seçeneği sun.
+- Kabul denemesinde yıldızın hareket ve solma animasyonunu boş bir PixiJS uygulamasına yükle. Editör kapalıyken 0,6 saniyedeki konum ve alpha değerlerini editördeki önizlemeyle karşılaştır.
+
+## 4 · Particle ve efektler
+
+- İlk prototipte mevcut rb/particle koduyla Sprite izi dene. Play ve Pause ile kontrol et. Zaman imleci elle taşındığında izi temizle. Sonraki denemede SpineEmitter ile animasyonlu parçacıkları test et.
+
+- Sahnedeki Particle nesnesinden ayrı bir düzenleme paneli aç. İlk örnek hareket eden Sprite’ın arkasında kalan yıldız izi olsun.
+- Önce tek emitter ile doku, yayılım açısı, hız, ömür, üretim sıklığı ve burst ayarla. Renk, boyut ve alpha değişimini parçacığın ömrüne göre eğrilerle düzenle.
+- Sonra çoklu emitter, preset kaydetme, Timeline senkronizasyonu ve filtre sırası ekle. Aynı efekti farklı sahnelerde kullanabil.

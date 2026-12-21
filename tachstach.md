@@ -1,0 +1,54 @@
+# Teknoloji kararları
+
+İlk web prototipi Svelte 5, TypeScript 5.9, Vite, PixiJS 8, GSAP ve fflate ile çalışıyor. Tarayıcı testleri Playwright ile yapılıyor.
+
+## Karar · Animasyon motoru
+
+GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin kimliğini, başlangıç saniyesini, süreyi, ease adını ve hedef değerleri saklar. Oynatıcı sahnenin başlangıç değerlerinden bir gsap.timeline() oluşturur. Klipler timeline.to() ile belirtilen saniyeye yerleştirilir. JSON içinde çalıştırılabilir kod veya GSAP nesnesi tutulmaz.
+
+İlk sürümde aynı nesnenin farklı özellikleri eşzamanlı değişebilir. Aynı özelliğe yazan iki klip çakışırsa editör kullanıcıyı uyarır ve çakışmayı kaydetmez. Düzenleme sonrası zaman çizelgesi yeniden kurulur ve imleç aynı saniyeye döner.
+
+## İlk sürüm için öneriler
+
+| Alan | Tercih | Gerekçe |
+| --- | --- | --- |
+| Arayüz | Svelte 5, TypeScript strict, Vite | Paneller ve form alanları Svelte’te, sahne etkileşimleri PixiJS tarafında kalır. |
+| Çizim | PixiJS 8, başlangıçta WebGL | Edit ve Play aynı çizim kodunu kullanır. |
+| Proje | Sürümlü JSON ve yerel asset dosyaları | Dosyaları başka makinede açabilmek için göreli yollar ve sabit kimlikler kullanılır. |
+| Test | Vitest ve Playwright | Kayıt, geri alma ve hareket hesaplarını ayrı, dosya içe aktarma ve Play akışını tarayıcıda sınarız. |
+
+## Veri akışı
+
+- Sahne belgesi nesneleri, dönüşümleri ve asset referanslarını tutar. Pixi nesneleri belge üzerinden üretilir. Bir görseli on kez kullanmak için tek asset kaydı yeterlidir.
+- Seçim, yakınlaştırma ve aktif araç editör durumunda kalır. Play ayrı bir çalışma kopyası kullanır. Stop bu kopyayı bırakır.
+- Inspector ve tuval aynı değişiklik komutlarını kullanır. Bir sürükleme tek geri alma adımıdır.
+- Nesne türü eklerken varsayılan verisini, çizimini ve Inspector alanlarını birlikte tanımlarız. İlk aşamada harici eklenti sistemi kurmayız.
+- Hiyerarşi için parentId, çizim katmanı için renderLayerId saklanır. [PixiJS Render Layers](https://pixijs.com/8.x/guides/concepts/render-layers) bağlantıları sahne yeniden kurulurken tekrar uygulanır.
+
+## Modül adayları
+
+- Spine için [spine-pixi-v8](https://esotericsoftware.com/spine-pixi). İlk örnek dosyanın export sürümüyle eşleşen runtime ve uyumlu PixiJS sürümü birlikte sabitlenecek.
+- Ses için @pixi/sound, efektler için pixi-filters. İlgili modül geldiğinde uyumluluk testi yapılacak.
+- Motion Path için eğri verisi, zamanlama ve çizim aracı ayrı tutulacak. Aynı yolu farklı sürelerle oynatabilmeliyiz.
+- Particle için ilk aday mevcut rb/particle kaynakları. Önce aşağıdaki küçük entegrasyon denemesini yapalım.
+- 3D için önce somut bir kullanım örneği seçelim. Perspektif, kamera derinliği veya gerçek model ihtiyacına göre karar verelim.
+
+## Particle kaynak incelemesi
+
+İncelenen klasör bağımsız bir package.json içermiyor. Kaynaklar pixi.js ve @esotericsoftware/spine-pixi-v8 kullanıyor. Projeye eklemeden önce bağımlılık sürümlerini ve paketleme yöntemini netleştirelim.
+
+- İlk denemede Sprite emitter hareket eden bir nesneyi izlesin. Önce GSAP konumu güncellesin, ardından updateOwnerPos ve update(deltaSeconds) çağrılsın. autoUpdate kapalı olsun. Pause sırasında simülasyon dursun, Stop sırasında emitter temizlenip yeniden oluşturulsun.
+- behaviors/editor girişini editör tarafında yükleyip editorConfig.props üzerinden alan üretelim. Alpha için sayı ve zaman içinde değişen değer listesi tanımlı. Spine davranışları için aynı kapsamı ayrıca kontrol edelim.
+- Math.random() kullanımı nedeniyle başa dönüp tekrar oynatmak aynı dağılımı garanti etmez. İlk aşamada elle zaman seçerken parçacıkları temizleyelim. Birebir geri sarma gerekirse sabit zaman adımı ve seed destekli rastgele sayı üretimi deneyelim.
+- PathMovement metin ifadelerinden fonksiyon üretiyor. İçe aktarılan projelerde bu özelliği açmayalım. Hareket yollarını sayısal noktalarla saklayalım.
+
+## Karar · Web ve JSON dışa aktarma
+
+İlk sürüm tarayıcıda çalışacak. Dışa aktarılan JSON başka PixiJS projelerinde kullanılabilecek.
+
+### Önerilen dosya düzeni
+
+- Kaydet ve dışa aktar aynı sürümlü scene.json biçimini kullansın. Dosyada format sürümü, sahne boyutları, asset listesi, nesneler ve GSAP klipleri yer alsın.
+- Görselleri assets/ altında tutalım. Yolları scene.json konumuna göre çözelim. Geçici tarayıcı adreslerini ve bilgisayara özgü dosya yollarını kaydetmeyelim.
+- İlk aktarımda JSON ve kullanılan dosyalar birlikte ZIP olarak indirilebilsin. Görseller hedef projede aynı yollarda duruyorsa sonraki değişiklikler için yalnızca JSON yeterli olsun.
+- Editördeki Play ve harici PixiJS projesi aynı oynatıcıyı kullansın. Oynatıcı sahneyi bir PixiJS Container olarak sunsun. Böylece oyun sahneyi kendi hiyerarşisine ekleyebilir. Oynatıcı Svelte bileşenlerine bağımlı olmasın.
