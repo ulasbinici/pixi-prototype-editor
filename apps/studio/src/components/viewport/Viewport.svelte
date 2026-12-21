@@ -1,0 +1,58 @@
+<script lang="ts">
+  import ViewportToolbar from "$components/viewport/ViewportToolbar.svelte";
+  import SoundOverlay from "$components/viewport/SoundOverlay.svelte";
+  import TransformGizmos from "$components/viewport/TransformGizmos.svelte";
+  import TextOverlay from "$components/viewport/TextOverlay.svelte";
+  import { useEditor } from "$editor/EditorContext.svelte";
+  const editor = useEditor();
+</script>
+
+<section>
+  <ViewportToolbar />
+  <div
+    role="application"
+    class={["viewport", { hand: editor.hand, drawing: editor.tool === "draw" }]}
+    bind:clientWidth={editor.vw}
+    bind:clientHeight={editor.vh}
+    onpointerdown={editor.pointer}
+    onpointermove={(e) => {
+      if (editor.run && editor.playing) editor.hover(editor.scriptHit(e));
+    }}
+    onpointerleave={() => editor.hover("")}
+    ondblclick={editor.startWriting}
+    onwheel={(e) =>
+      (editor.zoom = Math.max(
+        0.1,
+        Math.min(6, editor.zoom * Math.exp(-e.deltaY * 0.001)),
+      ))}
+    ondrop={(e) => editor.drop(e, true)}
+    ondragover={(e) => e.preventDefault()}
+  >
+    <div
+      class="stage"
+      bind:this={editor.stage}
+      style:width={editor.s.width * editor.z + "px"}
+      style:height={editor.s.height * editor.z + "px"}
+      style:transform={"translate(" + editor.px + "px," + editor.py + "px)"}
+    >
+      <div class="host" bind:this={editor.host}></div>
+      {#if editor.grid && !editor.preview}<div
+          class="grid"
+          style:background-size={64 * editor.z + "px " + 64 * editor.z + "px"}
+        ></div>{/if}
+      <SoundOverlay />
+      <TransformGizmos />
+      <TextOverlay />
+      {#if !editor.s.items.length && !editor.s.audioClips?.length && editor.ready}<div
+          class="empty"
+        >
+          Drop images or Spine files here
+        </div>{/if}
+    </div>
+    {#if editor.tool === "draw"}<div class="notice">
+        {editor.shape} · Drag to draw · Esc to cancel
+      </div>{:else if editor.message}<div class="notice">
+        {editor.message}
+      </div>{/if}
+  </div>
+</section>

@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { eases, curve, names, round, type Frame } from "./keyframes";
+  import { curve, eases, names, round, type Frame } from "./keyframes";
   import {
-    Magnet,
     FolderPlus,
     Scaling,
     Group,
@@ -25,8 +24,6 @@
     Hand,
     ImagePlus,
     Grid2X2,
-    Maximize,
-    Layers,
     Image as Picture,
     Plus,
     Trash2,
@@ -35,12 +32,9 @@
     Folder,
     Move,
     FilePlus2,
-    ZoomIn,
-    ZoomOut,
     RotateCcw,
   } from "lucide-svelte";
   import { sprite } from "@orbit/core";
-  import { world } from "./scene";
   import { shapes, type Scene } from "@orbit/core";
   import { clipLength } from "@orbit/core";
   import SoundClipModal from "./SoundClipModal.svelte";
@@ -54,6 +48,7 @@
   import { modes, playbackMode } from "@orbit/core";
   import Inspector from "$components/inspector/Inspector.svelte";
   import Hierarchy from "$components/hierarchy/Hierarchy.svelte";
+  import Viewport from "$components/viewport/Viewport.svelte";
   import { createEditor } from "$editor/EditorContext.svelte";
   const editor = createEditor();
   const {
@@ -64,7 +59,7 @@
     audioBank,
   } = editor.services.assets;
   const { exportSheet, thumbnail } = editor.services.atlas;
-  const { render, bounds } = editor.services.renderer;
+  const { render } = editor.services.renderer;
   const { download, openProject } = editor.services.project;
 </script>
 
@@ -377,276 +372,7 @@
     </button>
   </nav>
   <Hierarchy />
-  <section>
-    <div class="bar">
-      <button onclick={() => editor.select()}><Layers /> Scene</button>
-      <select
-        class="scenePicker"
-        aria-label="Active scene"
-        value={editor.activeScene}
-        onchange={(e) =>
-          editor.activate(editor.workspaces, e.currentTarget.selectedIndex)}
-      >
-        {#each editor.workspaces as w, i}<option value={i}>
-            {i + 1} · {w.doc.name}
-          </option>{/each}
-      </select>
-      <small>
-        {editor.s.width} × {editor.s.height}
-      </small><b></b>
-      <button
-        title="Focus selection (F)"
-        disabled={!editor.obj}
-        onclick={editor.focusSelected}
-      >
-        F
-      </button>
-      <button
-        title="Snap to 64px grid"
-        class={{ active: editor.snap }}
-        onclick={() => {
-          editor.snap = !editor.snap;
-          if (editor.snap) editor.grid = true;
-        }}
-      >
-        <Magnet />
-      </button>
-      <button
-        title="Grid"
-        class={{ active: editor.grid }}
-        onclick={() => (editor.grid = !editor.grid)}
-      >
-        <Grid2X2 />
-      </button><i></i>
-      <button
-        title="Zoom out"
-        onclick={() => (editor.zoom = Math.max(0.1, editor.zoom / 1.2))}
-      >
-        <ZoomOut />
-      </button>{Math.round(editor.z * 100)}%
-      <button
-        title="Zoom in"
-        onclick={() => (editor.zoom = Math.min(6, editor.zoom * 1.2))}
-      >
-        <ZoomIn />
-      </button><button title="Fit" onclick={editor.fit}><Maximize /></button>
-    </div>
-    <div
-      role="application"
-      class={[
-        "viewport",
-        { hand: editor.hand, drawing: editor.tool === "draw" },
-      ]}
-      bind:clientWidth={editor.vw}
-      bind:clientHeight={editor.vh}
-      onpointerdown={editor.pointer}
-      onpointermove={(e) => {
-        if (editor.run && editor.playing) editor.hover(editor.scriptHit(e));
-      }}
-      onpointerleave={() => editor.hover("")}
-      ondblclick={editor.startWriting}
-      onwheel={(e) =>
-        (editor.zoom = Math.max(
-          0.1,
-          Math.min(6, editor.zoom * Math.exp(-e.deltaY * 0.001)),
-        ))}
-      ondrop={(e) => editor.drop(e, true)}
-      ondragover={(e) => e.preventDefault()}
-    >
-      <div
-        class="stage"
-        bind:this={editor.stage}
-        style:width={editor.s.width * editor.z + "px"}
-        style:height={editor.s.height * editor.z + "px"}
-        style:transform={"translate(" + editor.px + "px," + editor.py + "px)"}
-      >
-        <div class="host" bind:this={editor.host}></div>
-        {#if editor.grid && !editor.preview}<div
-            class="grid"
-            style:background-size={64 * editor.z + "px " + 64 * editor.z + "px"}
-          ></div>{/if}
-        {#if editor.ready && !editor.playing && editor.s.audioClips?.length && !editor.hand}
-          <div class="soundMarkers">
-            <button
-              class={[
-                "soundMarker",
-                { muted: editor.s.audioClips.every((c) => c.muted) },
-              ]}
-              aria-label={"Scene sounds (" + editor.s.audioClips.length + ")"}
-              aria-pressed={!!editor.activeSound}
-              title="Inspect scene sounds"
-              onpointerdown={(e) => {
-                if (e.button === 0) e.stopPropagation();
-              }}
-              onclick={() =>
-                editor.selectSound(
-                  editor.activeSound ?? editor.s.audioClips![0],
-                )}
-            >
-              {#if editor.s.audioClips.every((c) => c.muted)}<VolumeX
-                />{:else}<Volume2 />{/if}
-              <small>{editor.s.audioClips.length}</small>
-            </button>
-          </div>
-        {/if}
-        {#if editor.ready && (!editor.preview || editor.timelineEdit)}
-          {#each editor.outlines as o}
-            <div
-              class="bounds"
-              style:left={o.left * editor.z + "px"}
-              style:top={o.top * editor.z + "px"}
-              style:width={Math.max(1, o.width * editor.z) + "px"}
-              style:height={Math.max(1, o.height * editor.z) + "px"}
-              style:transform={o.css}
-            >
-              {#if !editor.hand && !editor.blocked(o.i) && editor.chosen.length === 1 && (editor.tool === "r" || editor.tool === "v") && o.width && o.height}
-                {#each editor.handles as h}
-                  {#if h.x && h.y}
-                    <button
-                      class="rotateZone"
-                      aria-label={"Rotate " + h.dir}
-                      title="Rotate · Shift snaps to 15°"
-                      style:left={"calc(" +
-                        (h.x + 1) * 50 +
-                        "% + " +
-                        h.x * 12 +
-                        "px)"}
-                      style:top={"calc(" +
-                        (h.y + 1) * 50 +
-                        "% + " +
-                        h.y * 12 +
-                        "px)"}
-                      onpointerdown={(e) => editor.gesture(e, "e")}
-                    >
-                      ↻
-                    </button>
-                  {/if}
-                  <button
-                    class="scaleHandle"
-                    aria-label={"Resize " + h.dir}
-                    title={editor.keyPose
-                      ? "Key uniform scale"
-                      : h.x && h.y
-                        ? "Scale X & Y · Shift locks ratio"
-                        : h.x
-                          ? "Scale X"
-                          : "Scale Y"}
-                    style:cursor={h.dir + "-resize"}
-                    style:left={(h.x + 1) * 50 + "%"}
-                    style:top={(h.y + 1) * 50 + "%"}
-                    onpointerdown={(e) =>
-                      editor.keyPose
-                        ? editor.gesture(e, "r")
-                        : editor.resize(e, o.i, h)}
-                  ></button>
-                {/each}
-              {:else}<em></em><em></em><em></em><em></em>{/if}
-            </div>
-          {/each}
-          {#each editor.outlines as o}
-            {#if !o.i.group}
-              <div
-                class={[
-                  "anchorDot",
-                  {
-                    coincident:
-                      !editor.hand &&
-                      !editor.chosen.some(editor.blocked) &&
-                      o === editor.outlines.at(-1) &&
-                      editor.tool !== "v" &&
-                      Math.hypot(o.anchor.x - o.w.x, o.anchor.y - o.w.y) *
-                        editor.z <
-                        14,
-                  },
-                ]}
-                role="img"
-                aria-label={"Anchor · " + o.i.name}
-                style:left={o.anchor.x * editor.z + "px"}
-                style:top={o.anchor.y * editor.z + "px"}
-              ></div>
-            {/if}
-          {/each}
-          {#if editor.outlines.length && !editor.hand && !editor.chosen.some(editor.blocked)}
-            <div
-              class="gizmo"
-              style:left={editor.outlines.at(-1)!.w.x * editor.z + "px"}
-              style:top={editor.outlines.at(-1)!.w.y * editor.z + "px"}
-            >
-              {#if editor.tool === "w"}
-                <button
-                  class="axisX"
-                  title="Move X"
-                  onpointerdown={(e) => editor.gesture(e, "x")}
-                >
-                  →
-                </button>
-                <button
-                  class="axisY"
-                  title="Move Y"
-                  onpointerdown={(e) => editor.gesture(e, "y")}
-                >
-                  ↑
-                </button>
-              {:else if editor.tool === "e"}
-                <button
-                  class="ring"
-                  title="Drag to rotate"
-                  onpointerdown={(e) => editor.gesture(e, "e")}
-                ></button>
-              {/if}
-              {#if !editor.keyPose && editor.chosen.length === 1 && (editor.tool === "r" || editor.tool === "p")}
-                <button
-                  class="pivot editPivot"
-                  title="Drag pivot · Double-click to reset"
-                  onpointerdown={(e) => editor.pivotDrag(e, editor.chosen[0])}
-                  ondblclick={() => editor.setPivot(editor.chosen[0], 0, 0)}
-                >
-                  <Crosshair />
-                </button>
-              {:else if editor.tool !== "v" || editor.obj?.group}
-                <button
-                  class="pivot"
-                  title="Move selection"
-                  onpointerdown={(e) => editor.gesture(e, "w")}
-                ></button>
-              {/if}
-            </div>
-          {/if}
-        {/if}
-        {#if editor.writing && editor.obj}
-          <textarea
-            class="stageText"
-            aria-label="Edit on stage"
-            style:left={world(editor.s, editor.obj.id).x * editor.z + "px"}
-            style:top={world(editor.s, editor.obj.id).y * editor.z + "px"}
-            bind:value={editor.draft}
-            {@attach (el) => {
-              el.focus();
-              el.select();
-            }}
-            onblur={editor.finishWriting}
-            onpointerdown={(e) => e.stopPropagation()}
-            onkeydown={(e) => {
-              if (e.key === "Escape") editor.writing = false;
-              else if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                editor.finishWriting();
-              }
-            }}></textarea>
-        {/if}
-        {#if !editor.s.items.length && !editor.s.audioClips?.length && editor.ready}<div
-            class="empty"
-          >
-            Drop images or Spine files here
-          </div>{/if}
-      </div>
-      {#if editor.tool === "draw"}<div class="notice">
-          {editor.shape} · Drag to draw · Esc to cancel
-        </div>{:else if editor.message}<div class="notice">
-          {editor.message}
-        </div>{/if}
-    </div>
-  </section>
+  <Viewport />
   <Inspector />
   <div
     class="bottom"

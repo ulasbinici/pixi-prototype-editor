@@ -1,0 +1,122 @@
+<script lang="ts">
+  import { Crosshair, Move } from "lucide-svelte";
+  import { useEditor } from "$editor/EditorContext.svelte";
+  const editor = useEditor();
+  const { bounds } = editor.services.renderer;
+</script>
+
+{#if editor.ready && (!editor.preview || editor.timelineEdit)}
+  {#each editor.outlines as o}
+    <div
+      class="bounds"
+      style:left={o.left * editor.z + "px"}
+      style:top={o.top * editor.z + "px"}
+      style:width={Math.max(1, o.width * editor.z) + "px"}
+      style:height={Math.max(1, o.height * editor.z) + "px"}
+      style:transform={o.css}
+    >
+      {#if !editor.hand && !editor.blocked(o.i) && editor.chosen.length === 1 && (editor.tool === "r" || editor.tool === "v") && o.width && o.height}
+        {#each editor.handles as h}
+          {#if h.x && h.y}
+            <button
+              class="rotateZone"
+              aria-label={"Rotate " + h.dir}
+              title="Rotate · Shift snaps to 15°"
+              style:left={"calc(" + (h.x + 1) * 50 + "% + " + h.x * 12 + "px)"}
+              style:top={"calc(" + (h.y + 1) * 50 + "% + " + h.y * 12 + "px)"}
+              onpointerdown={(e) => editor.gesture(e, "e")}
+            >
+              ↻
+            </button>
+          {/if}
+          <button
+            class="scaleHandle"
+            aria-label={"Resize " + h.dir}
+            title={editor.keyPose
+              ? "Key uniform scale"
+              : h.x && h.y
+                ? "Scale X & Y · Shift locks ratio"
+                : h.x
+                  ? "Scale X"
+                  : "Scale Y"}
+            style:cursor={h.dir + "-resize"}
+            style:left={(h.x + 1) * 50 + "%"}
+            style:top={(h.y + 1) * 50 + "%"}
+            onpointerdown={(e) =>
+              editor.keyPose
+                ? editor.gesture(e, "r")
+                : editor.resize(e, o.i, h)}
+          ></button>
+        {/each}
+      {:else}<em></em><em></em><em></em><em></em>{/if}
+    </div>
+  {/each}
+  {#each editor.outlines as o}
+    {#if !o.i.group}
+      <div
+        class={[
+          "anchorDot",
+          {
+            coincident:
+              !editor.hand &&
+              !editor.chosen.some(editor.blocked) &&
+              o === editor.outlines.at(-1) &&
+              editor.tool !== "v" &&
+              Math.hypot(o.anchor.x - o.w.x, o.anchor.y - o.w.y) * editor.z <
+                14,
+          },
+        ]}
+        role="img"
+        aria-label={"Anchor · " + o.i.name}
+        style:left={o.anchor.x * editor.z + "px"}
+        style:top={o.anchor.y * editor.z + "px"}
+      ></div>
+    {/if}
+  {/each}
+  {#if editor.outlines.length && !editor.hand && !editor.chosen.some(editor.blocked)}
+    <div
+      class="gizmo"
+      style:left={editor.outlines.at(-1)!.w.x * editor.z + "px"}
+      style:top={editor.outlines.at(-1)!.w.y * editor.z + "px"}
+    >
+      {#if editor.tool === "w"}
+        <button
+          class="axisX"
+          title="Move X"
+          onpointerdown={(e) => editor.gesture(e, "x")}
+        >
+          →
+        </button>
+        <button
+          class="axisY"
+          title="Move Y"
+          onpointerdown={(e) => editor.gesture(e, "y")}
+        >
+          ↑
+        </button>
+      {:else if editor.tool === "e"}
+        <button
+          class="ring"
+          title="Drag to rotate"
+          onpointerdown={(e) => editor.gesture(e, "e")}
+        ></button>
+      {/if}
+      {#if !editor.keyPose && editor.chosen.length === 1 && (editor.tool === "r" || editor.tool === "p")}
+        <button
+          class="pivot editPivot"
+          title="Drag pivot · Double-click to reset"
+          onpointerdown={(e) => editor.pivotDrag(e, editor.chosen[0])}
+          ondblclick={() => editor.setPivot(editor.chosen[0], 0, 0)}
+        >
+          <Crosshair />
+        </button>
+      {:else if editor.tool !== "v" || editor.obj?.group}
+        <button
+          class="pivot"
+          title="Move selection"
+          onpointerdown={(e) => editor.gesture(e, "w")}
+        ></button>
+      {/if}
+    </div>
+  {/if}
+{/if}
