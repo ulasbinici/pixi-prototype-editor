@@ -556,14 +556,11 @@ test("Paint Slot bitmap text and portable BMFont pair", async ({ page }) => {
   const reopen = async (buffer) => {
     await page.getByTitle("New scene").click();
     await page.getByRole("dialog").getByText("Create scene").click();
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "scene.zip",
-        mimeType: "application/zip",
-        buffer,
-      });
+    await page.locator("input[type=file]").first().setInputFiles({
+      name: "scene.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Open project" })
@@ -596,5 +593,65 @@ test("Paint Slot bitmap text and portable BMFont pair", async ({ page }) => {
   await expect(family.locator("option:checked")).toHaveText(
     "Paint Slot Display",
   );
+  expect(errors).toEqual([]);
+});
+test("font library icons, glyph drag and export", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  const save = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByTitle("Save project ZIP").click();
+    return readFile(await (await pending).path());
+  };
+  const reopen = async (buffer) => {
+    await page.getByTitle("New scene").click();
+    await page.getByRole("dialog").getByText("Create scene").click();
+    await page
+      .locator("input[type=file]")
+      .first()
+      .setInputFiles({
+        name: "scene.zip",
+        mimeType: "application/zip",
+        buffer,
+      });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Open project" })
+      .click();
+  };
+  await expect(page.locator(".assetBadge.image")).toHaveCount(5);
+  await expect(page.locator(".assetBadge.sheet")).toHaveCount(1);
+  await expect(page.locator(".assetBadge.font")).toHaveCount(2);
+  await page.screenshot({ path: "test-results/library.png" });
+  const card = page.getByTitle("Open bitmap font Paint Slot Display");
+  await card.dragTo(page.locator(".viewport"));
+  await expect(page.getByLabel("Content", { exact: true })).toHaveValue(
+    "12,500",
+  );
+  await card.click();
+  await page.getByPlaceholder("Filter glyphs").fill("A");
+  await page
+    .getByTitle("Add character A", { exact: true })
+    .dragTo(page.locator(".viewport"));
+  await expect(page.getByLabel("Content", { exact: true })).toHaveValue("A");
+  await page.getByPlaceholder("Filter glyphs").fill("");
+  await page.screenshot({ path: "test-results/glyphs.png" });
+  const pending = page.waitForEvent("download");
+  await page.getByTitle("Export bitmap font ZIP").click();
+  const pair = unzipSync(await readFile(await (await pending).path()));
+  expect(Object.keys(pair).sort()).toEqual([
+    "paint-slot-display.fnt",
+    "paint-slot-display.png",
+  ]);
+  await page.getByText("‹ All assets").click();
+  await expect(card).toBeVisible();
   expect(errors).toEqual([]);
 });

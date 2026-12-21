@@ -1,6 +1,6 @@
 import { world, drawOrder, ancestors, subtree, matrix } from "./scene";
 import type { Item } from "./runtime";
-import { Application, Texture } from "pixi.js";
+import { Application, Texture, Cache, type BitmapFont } from "pixi.js";
 import {
   atlasJSON,
   resolveSheets,
@@ -119,6 +119,58 @@ export async function registerFont(
   const release = await installFont(font, bytes, page);
   fonts.get(font.id)?.release();
   fonts.set(font.id, { bytes, page, release });
+}
+export function glyphs(f: FontAsset) {
+  const font = Cache.get<BitmapFont>(f.id + "-bitmap");
+  return Object.keys(font.chars)
+    .filter((c) => c.trim())
+    .sort((a, b) => a.codePointAt(0)! - b.codePointAt(0)!);
+}
+export function fontPreview(f: FontAsset, letter?: string) {
+  return (canvas: HTMLCanvasElement) => {
+    const font = Cache.get<BitmapFont>(f.id + "-bitmap");
+    const chars = letter
+      ? [letter]
+      : ["A", "b", "3"].every((c) => font.chars[c])
+        ? ["A", "b", "3"]
+        : ["1", "2", "3"].every((c) => font.chars[c])
+          ? ["1", "2", "3"]
+          : glyphs(f).slice(0, 3);
+    canvas.width = 168;
+    canvas.height = 112;
+    const ctx = canvas.getContext("2d")!;
+    const rects = chars.map((c) => font.chars[c].texture!.frame);
+    const width = rects.reduce((sum, r) => sum + r.width, 0);
+    const height = Math.max(...rects.map((r) => r.height));
+    const scale = Math.min(152 / width, 92 / height);
+    let x = (168 - width * scale) / 2;
+    for (const r of rects) {
+      ctx.drawImage(
+        font.pages![0].texture.source.resource as HTMLImageElement,
+        r.x,
+        r.y,
+        r.width,
+        r.height,
+        x,
+        56 + (height / 2 - r.height) * scale,
+        r.width * scale,
+        r.height * scale,
+      );
+      x += r.width * scale;
+    }
+  };
+}
+export function exportFont(f: FontAsset) {
+  const entry = fonts.get(f.id)!;
+  if (!f.page || !entry.page) return;
+  const zip = zipSync(
+    {
+      [f.path.split("/").pop()!]: entry.bytes,
+      [f.page.split("/").pop()!]: entry.page,
+    },
+    { level: 0 },
+  );
+  saveBlob(f.name + ".zip", new Blob([new Uint8Array(zip)]));
 }
 export function download(s: Scene, zip: boolean) {
   check(s);

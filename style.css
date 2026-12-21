@@ -892,3 +892,42 @@ textarea {
   text-transform: capitalize;
   flex: 1;
 }
+.assets button {
+  position: relative;
+}
+.assets .assetBadge {
+  position: absolute;
+  top: 48px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  background: #101421ef;
+  border: 1px solid #ffffff26;
+  pointer-events: none;
+}
+.assetBadge svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+.assetBadge.image {
+  color: #91c7ff;
+}
+.assetBadge.sheet {
+  color: var(--mint);
+}
+.assetBadge.font {
+  color: #ffcb79;
+}
+.fontTile strong {
+  margin: 8px auto;
+  justify-content: center;
+  font-size: 30px;
+}
+.assets .glyphTile,
+.glyphTile .frameBox {
+  width: 72px;
+}

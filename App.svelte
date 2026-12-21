@@ -87,6 +87,9 @@
     refresh,
     render,
     registerFont,
+    glyphs,
+    fontPreview,
+    exportFont,
     register,
     hit,
     bounds,
@@ -181,6 +184,7 @@
       host.append(app.canvas);
       const data = demo();
       for (const [id, src] of data.images) await register(id, src);
+      data.s.fonts = await paintFonts();
       install(data.s);
       ready = true;
       message = "";
@@ -628,6 +632,7 @@
     packing = $state(false);
   let packOpen = $state(false);
   let picked = $state.raw<string[]>([]);
+  const bitmap = $derived(s.fonts?.find((f) => f.page && f.id === sheetId));
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
   const region = $derived(
@@ -708,11 +713,16 @@
     assets: FontAsset[],
     x = s.width / 2,
     y = s.height / 2,
+    character?: string,
   ) {
     const i: Item = {
       ...sprite("", "Bitmap Text", x, y),
       bitmap: true,
-      text: "12,500",
+      text:
+        character ??
+        (["1", "2", "5", "0", ","].every((c) => glyphs(assets[0]).includes(c))
+          ? "12,500"
+          : glyphs(assets[0]).slice(0, 4).join("")),
       font: assets[0].id,
       fontSize: 96,
       letterSpacing: 0,
@@ -726,33 +736,37 @@
     select(i.id);
     setTool("v");
   }
+  async function paintFonts() {
+    const assets: FontAsset[] = [];
+    for (const style of ["Display", "Compact"]) {
+      const id = "paint-slot-" + style.toLowerCase();
+      const font = {
+        id,
+        name: "Paint Slot " + style,
+        path: "fonts/" + id + ".fnt",
+        page: "fonts/" + id + ".png",
+      };
+      if (!s.fonts?.some((n) => n.id === id)) {
+        const bytes = async (path: string) => {
+          const response = await fetch(import.meta.env.BASE_URL + path);
+          if (!response.ok) throw Error("Missing " + path);
+          return new Uint8Array(await response.arrayBuffer());
+        };
+        await registerFont(
+          font,
+          await bytes(font.path),
+          await bytes(font.page),
+        );
+      }
+      assets.push(font);
+    }
+    return assets;
+  }
   async function paintSlot() {
     fontBusy = true;
     try {
-      const assets: FontAsset[] = [];
-      for (const style of ["Display", "Compact"]) {
-        const id = "paint-slot-" + style.toLowerCase();
-        const font = {
-          id,
-          name: "Paint Slot " + style,
-          path: "fonts/" + id + ".fnt",
-          page: "fonts/" + id + ".png",
-        };
-        if (!s.fonts?.some((n) => n.id === id)) {
-          const bytes = async (path: string) => {
-            const response = await fetch(import.meta.env.BASE_URL + path);
-            if (!response.ok) throw Error("Missing " + path);
-            return new Uint8Array(await response.arrayBuffer());
-          };
-          await registerFont(
-            font,
-            await bytes(font.path),
-            await bytes(font.page),
-          );
-        }
-        assets.push(font);
-      }
-      await addBitmap(assets);
+      browseSheet("");
+      await addBitmap(await paintFonts());
     } catch (e) {
       error(e);
     } finally {
@@ -801,7 +815,9 @@
           bytes,
           new Uint8Array(await page.arrayBuffer()),
         );
-        await addBitmap([asset], x, y);
+        browseSheet("");
+        if (x === undefined) update((d) => (d.fonts ??= []).push(asset));
+        else await addBitmap([asset], x, y);
         list = list.filter((f) => f !== input && f !== page);
       } catch (e) {
         error(e);
@@ -875,6 +891,13 @@
     const box = stage.getBoundingClientRect();
     const x = (e.clientX - box.left) / z,
       y = (e.clientY - box.top) / z;
+    const font = s.fonts?.find((f) => f.id === dt.getData("orbit-font"));
+    if (scene && font) {
+      if (font.page)
+        addBitmap([font], x, y, dt.getData("orbit-char") || undefined);
+      else addText(font.id, x, y);
+      return;
+    }
     if (scene && dt.getData("asset"))
       place(dt.getData("asset"), x, y, dt.getData("orbit-frame") || undefined);
     else
@@ -1314,6 +1337,19 @@
   >
     ◆
   </button>
+{/snippet}
+{#snippet badge(kind: "image" | "sheet" | "font")}
+  <span
+    class={"assetBadge " + kind}
+    title={kind === "image"
+      ? "Image"
+      : kind === "sheet"
+        ? "Sprite sheet"
+        : "Font"}
+  >
+    {#if kind === "image"}<Picture />{:else if kind === "sheet"}<Grid2X2
+      />{:else}<Type />{/if}
+  </span>
 {/snippet}
 <main class={{ animating: tab === "Timeline" }}>
   <nav>
@@ -1798,6 +1834,12 @@
                 <Plus />
               </button>
             </label>
+            {#if obj.bitmap}<button
+                class="sheetBrowse"
+                onclick={() => browseSheet(obj!.font!)}
+              >
+                <LetterText /> Browse glyphs
+              </button>{/if}
             {#each fields.slice(5) as k}
               <div class="propfield detail">
                 {@render keyButton(k)}<label>
@@ -2164,7 +2206,21 @@
         <Film /> Timeline
       </button><b></b>
       {#if tab === "Assets"}
-        {#if sheet}
+        {#if bitmap}
+          <button onclick={() => browseSheet("")}>‹ All assets</button>
+          <small>{bitmap.name} · {glyphs(bitmap).length}</small>
+          <input
+            class="sheetSearch"
+            placeholder="Filter glyphs"
+            bind:value={search}
+          />
+          <button
+            title="Export bitmap font ZIP"
+            onclick={() => exportFont(bitmap!)}
+          >
+            <Download /> Font
+          </button>
+        {:else if sheet}
           <button onclick={() => browseSheet("")}>‹ All assets</button>
           <input
             class="sheetSearch"
@@ -2228,63 +2284,121 @@
       {/if}
     </div>
     {#if tab === "Assets"}
-      <div class="assets">
-        {#if sheet}
-          {#each sheet.frames!.filter((f) => f.name
-              .toLowerCase()
-              .includes(search.toLowerCase())) as f (f.name)}
-            <button
-              class={[
-                "frameTile",
-                { active: obj?.asset === sheet.id && obj?.frame === f.name },
-              ]}
-              title={f.name +
-                " · " +
-                f.width +
-                " × " +
-                f.height +
-                " · Click to add or drag to scene"}
-              draggable="true"
-              ondragstart={(e) => {
-                e.dataTransfer?.setData("asset", sheet!.id);
-                e.dataTransfer?.setData("orbit-frame", f.name);
-              }}
-              onclick={() => place(sheet!.id, undefined, undefined, f.name)}
-            >
-              <div class="frameBox">
-                <canvas class="thumb" {@attach thumbnail(sheet.id, f)}></canvas>
-              </div>
-              <span>{f.name}</span>
+      {#key sheetId}
+        <div class="assets">
+          {#if bitmap}
+            <button class="import" onclick={() => addBitmap([bitmap!])}>
+              <LetterText />Add text
             </button>
-          {:else}<small>No matching frames</small>{/each}
-        {:else}
-          {#each s.assets as a}
-            {#if a.frames}
+            {#each glyphs(bitmap).filter((c) => c
+                .toLowerCase()
+                .includes(search.toLowerCase())) as c}
               <button
-                class="atlasTile"
-                title={"Open atlas " + a.name}
-                onclick={() => browseSheet(a.id)}
-              >
-                <img draggable="false" src={sources.get(a.id)} alt="" /><small>
-                  ▦ {a.frames.length}
-                </small><span>{a.name}</span>
-              </button>
-            {:else}
-              <button
-                title="Drag onto scene or click to add"
+                class="glyphTile"
+                title={"Add character " + c}
                 draggable="true"
-                ondragstart={(e) => e.dataTransfer?.setData("asset", a.id)}
-                onclick={() => place(a.id)}
+                ondragstart={(e) => {
+                  e.dataTransfer?.setData("orbit-font", bitmap!.id);
+                  e.dataTransfer?.setData("orbit-char", c);
+                }}
+                onclick={() => addBitmap([bitmap!], undefined, undefined, c)}
               >
-                <img draggable="false" src={sources.get(a.id)} alt="" /><span>
-                  {a.name}
+                <div class="frameBox">
+                  <canvas class="thumb" {@attach fontPreview(bitmap, c)}
+                  ></canvas>
+                </div>
+                {@render badge("font")}<span>{c}</span>
+              </button>
+            {:else}<small>No matching glyphs</small>{/each}
+          {:else if sheet}
+            {#each sheet.frames!.filter((f) => f.name
+                .toLowerCase()
+                .includes(search.toLowerCase())) as f (f.name)}
+              <button
+                class={[
+                  "frameTile",
+                  { active: obj?.asset === sheet.id && obj?.frame === f.name },
+                ]}
+                title={f.name +
+                  " · " +
+                  f.width +
+                  " × " +
+                  f.height +
+                  " · Click to add or drag to scene"}
+                draggable="true"
+                ondragstart={(e) => {
+                  e.dataTransfer?.setData("asset", sheet!.id);
+                  e.dataTransfer?.setData("orbit-frame", f.name);
+                }}
+                onclick={() => place(sheet!.id, undefined, undefined, f.name)}
+              >
+                <div class="frameBox">
+                  <canvas class="thumb" {@attach thumbnail(sheet.id, f)}
+                  ></canvas>
+                </div>
+                {@render badge("image")}<span>{f.name}</span>
+              </button>
+            {:else}<small>No matching frames</small>{/each}
+          {:else}
+            {#each s.assets as a}
+              {#if a.frames}
+                <button
+                  class="atlasTile"
+                  title={"Open atlas " + a.name}
+                  onclick={() => browseSheet(a.id)}
+                >
+                  <img
+                    draggable="false"
+                    src={sources.get(a.id)}
+                    alt=""
+                  /><small>
+                    ▦ {a.frames.length}
+                  </small>{@render badge("sheet")}<span>{a.name}</span>
+                </button>
+              {:else}
+                <button
+                  title="Drag onto scene or click to add"
+                  draggable="true"
+                  ondragstart={(e) => e.dataTransfer?.setData("asset", a.id)}
+                  onclick={() => place(a.id)}
+                >
+                  <img
+                    draggable="false"
+                    src={sources.get(a.id)}
+                    alt=""
+                  />{@render badge("image")}<span>
+                    {a.name}
+                  </span>
+                </button>
+              {/if}{/each}
+            {#each s.fonts ?? [] as font}
+              <button
+                class="fontTile"
+                title={(font.page ? "Open bitmap font " : "Add text with ") +
+                  font.name}
+                draggable="true"
+                ondragstart={(e) =>
+                  e.dataTransfer?.setData("orbit-font", font.id)}
+                onclick={() =>
+                  font.page ? browseSheet(font.id) : addText(font.id)}
+              >
+                <div class="frameBox">
+                  {#if font.page}<canvas
+                      class="thumb"
+                      {@attach fontPreview(font)}
+                    ></canvas>{:else}<strong style:font-family={font.id}>
+                      Aa
+                    </strong>{/if}
+                </div>
+                {@render badge("font")}<span>
+                  {font.name.replace(/^Paint Slot /, "")}
                 </span>
               </button>
-            {/if}{/each}
-          <button class="import" onclick={() => files.click()}>
-            <ImagePlus /> Browse
-          </button>{/if}
-      </div>
+            {/each}
+            <button class="import" onclick={() => files.click()}>
+              <ImagePlus /> Browse
+            </button>{/if}
+        </div>{/key}
     {:else}
       <div class="timeline">
         {#if obj}
