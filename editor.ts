@@ -16,6 +16,91 @@ import {
 } from "./runtime";
 import { unzipSync, zipSync, strToU8, strFromU8 } from "fflate";
 
+import { readRig, rigNode, type Resource } from "./spine";
+import { playback, type Asset } from "./runtime";
+import { sprite } from "./demo";
+const rigs = new Map<string, Resource>();
+const rigFiles = new Map<string, Record<string, Uint8Array>>();
+export function rigItem(a: Asset, x: number, y: number) {
+  const r = a.spine!,
+    name = Object.hasOwn(r.clips, "idle") ? "idle" : Object.keys(r.clips)[0];
+  return {
+    ...sprite(a.id, a.name, x, y),
+    playback: { ...playback(name), skin: r.skins[0], mix: 0.15, track: 0 },
+  };
+}
+async function registerRig(
+  id: string,
+  name: string,
+  path: string,
+  atlas: string,
+  read: (path: string) => Promise<Uint8Array>,
+) {
+  const raw: Record<string, Uint8Array> = {};
+  const res = await readRig(
+    path,
+    atlas,
+    async (key) => (raw[key] = await read(key)),
+  );
+  const a: Asset = { id, name, path, spine: res.rig };
+  const { root } = rigNode(res.data, rigItem(a, 0, 0), a);
+  try {
+    root.scale.set(Math.min(1, 150 / Math.max(res.rig.width, res.rig.height)));
+    sources.set(
+      id,
+      (app.renderer.extract.canvas(root) as HTMLCanvasElement).toDataURL(),
+    );
+  } catch {
+    sources.set(
+      id,
+      await readFile(
+        new Blob([
+          new Uint8Array(
+            Object.entries(raw).find(([k]) => /\.(png|webp)$/i.test(k))![1],
+          ),
+        ]),
+      ),
+    );
+  } finally {
+    root.destroy({ children: true });
+  }
+  rigs.set(id, res);
+  rigFiles.set(id, raw);
+  return a;
+}
+export async function importRigs(files: File[]) {
+  const atlases = files.filter((f) => /\.atlas$/i.test(f.name));
+  const skeletons = files.filter((f) => /\.(skel|json)$/i.test(f.name));
+  if (!atlases.length || !skeletons.length)
+    throw Error(
+      "Select the Spine 4.2 JSON or SKEL, .atlas and all texture pages together.",
+    );
+  const list: Asset[] = [];
+  for (const f of skeletons) {
+    const name = f.name.replace(/\.[^.]+$/, "");
+    const atlas =
+      atlases.find((a) => a.name === name + ".atlas") ??
+      (atlases.length === 1 ? atlases[0] : null);
+    if (!atlas) throw Error("Choose one atlas for " + f.name);
+    const id = crypto.randomUUID(),
+      dir = "spine/" + id + "/";
+    list.push(
+      await registerRig(
+        id,
+        name,
+        dir + f.name,
+        dir + atlas.name,
+        async (key) => {
+          const file = files.find((f) => f.name === key.slice(dir.length));
+          if (!file)
+            throw Error("Missing Spine file: " + key.slice(dir.length));
+          return new Uint8Array(await file.arrayBuffer());
+        },
+      ),
+    );
+  }
+  return list;
+}
 export const app = new Application();
 export const sources = new Map<string, string>();
 export const images = new Map<string, HTMLImageElement>();
@@ -30,11 +115,11 @@ export async function register(id: string, src: string) {
   textures.set(id, Texture.from(img));
   return img;
 }
-export function refresh(s: Scene) {
+export function refresh(s: Scene, debug?: string) {
   view?.destroy();
   app.renderer.resize(s.width, s.height);
   app.renderer.background.color = s.background;
-  view = player(s, textures);
+  view = player(s, textures, rigs, debug);
   app.stage.addChild(view.container);
 }
 export function render(time: number, solo?: string, soloTime = 0) {
@@ -98,6 +183,8 @@ function dimensions(s: Scene, i: Item) {
     return size;
   }
   if (i.shape) return geometry(i);
+  const rig = s.assets.find((a) => a.id === i.asset)?.spine;
+  if (rig) return [rig.width, rig.height];
   if (i.frame) {
     const key = i.playback
       ? sequenceAt(
@@ -193,6 +280,10 @@ export function download(s: Scene, zip: boolean) {
   const files: Record<string, Uint8Array> = { "scene.json": strToU8(json) };
   if (zip)
     for (const [index, a] of s.assets.entries()) {
+      if (a.spine) {
+        Object.assign(files, rigFiles.get(a.id));
+        continue;
+      }
       if (a.frames)
         files[assets[index].path] = strToU8(
           atlasJSON(a, a.path.slice("assets/".length)),
@@ -244,6 +335,21 @@ export async function openProject(file: File) {
   for (const a of s.assets) {
     if (!files[a.path]) throw Error("Missing " + a.path);
     const key = crypto.randomUUID();
+    if (a.spine) {
+      const asset = await registerRig(
+        key,
+        a.name,
+        a.path,
+        a.spine.atlas,
+        async (k) => {
+          if (!files[k]) throw Error("Missing " + k);
+          return files[k];
+        },
+      );
+      replacements.set(a.id, key);
+      Object.assign(a, asset);
+      continue;
+    }
     const type = a.path.toLowerCase().endsWith(".png")
       ? "image/png"
       : "image/webp";
@@ -260,6 +366,13 @@ export async function openProject(file: File) {
   return s;
 }
 export function prune(keep: Set<string>) {
+  for (const [id, r] of rigs)
+    if (!keep.has(id)) {
+      r.dispose();
+      rigs.delete(id);
+      rigFiles.delete(id);
+      sources.delete(id);
+    }
   for (const [id, t] of textures)
     if (!keep.has(id)) {
       t.destroy(true);

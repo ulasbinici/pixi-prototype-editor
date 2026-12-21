@@ -27,7 +27,7 @@ GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin k
 
 ## Modül adayları
 
-- Spine için [spine-pixi-v8](https://esotericsoftware.com/spine-pixi). İlk örnek dosyanın export sürümüyle eşleşen runtime ve uyumlu PixiJS sürümü birlikte sabitlenecek.
+- Spine için [spine-pixi-v8](https://esotericsoftware.com/spine-pixi). Spine 4.2.43 örnekleri için @esotericsoftware/spine-pixi-v8 4.2.121 sabitlendi. Pixi ticker yerine sahne saati kullanılıyor.
 - Ses için @pixi/sound, efektler için pixi-filters. İlgili modül geldiğinde uyumluluk testi yapılacak.
 - Motion Path için eğri verisi, zamanlama ve çizim aracı ayrı tutulacak. Aynı yolu farklı sürelerle oynatabilmeliyiz.
 - Particle için ilk aday mevcut rb/particle kaynakları. Önce aşağıdaki küçük entegrasyon denemesini yapalım.

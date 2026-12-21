@@ -30,7 +30,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 - Seçim çerçevesinde sekiz ölçek tutamacı, dış köşelerde döndürme alanları ve taşınabilir pivot kullan.
 - Bitmap Font dosyasını ve sayfalarını içe aktar. Bitmap Text üzerinde metin, boyut, hizalama ve harf aralığını düzenle.
 - Graphics alt araç çubuğundan dikdörtgen, yuvarlatılmış dikdörtgen, daire, elips, yıldız veya çokgen seç. Dolgu ve konturu sonradan düzenle.
-- Spine için JSON veya SKEL, atlas ve dokuları birlikte yükle. Skin ve animasyon listelerini dosyadan oku. Loop, hız ve önizleme zamanı sun.
+- Spine için JSON veya SKEL, atlas ve dokuları birlikte yükle. Skin ve animasyon listelerini dosyadan oku. Loop, Auto Play, hız, önizleme zamanı, mix ve track index ayarlarını sun. Animation, Skin ve Speed anahtarlarını Timeline üzerinden düzenle. Kemik ve bounding box görselleştirmesini Inspector’dan aç.
 
 ## 3 · GSAP animasyon paneli ve Motion Path
 

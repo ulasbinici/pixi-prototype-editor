@@ -1027,3 +1027,27 @@ textarea {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.controlsSpine,
+.rigChecks {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.controlsSpine button {
+  color: var(--mint);
+  background: #203138;
+  font-size: 11px;
+  padding: 6px;
+}
+.rigChecks input {
+  width: 15px;
+  flex: none;
+}
+.rigChecks label {
+  margin: 3px;
+}
+.assetBadge.spine {
+  color: #ff9383;
+}

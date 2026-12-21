@@ -27,6 +27,7 @@
     Download,
     Undo2,
     Redo2,
+    Bone,
     Play,
     Infinity as Infinite,
     Pause,
@@ -137,6 +138,8 @@
     px = py = 0;
   }
   let continuous = $state(false);
+  import { importRigs, rigItem } from "./editor";
+  let debugRig = $state("");
   let solo = $state(false);
   let soloTime = $state(0);
   const obj = $derived(s.items.find((i) => i.id === selected));
@@ -387,6 +390,7 @@
               ),
             }
           : s,
+        debugRig === selected ? debugRig : undefined,
       );
       prune(
         new Set(
@@ -766,7 +770,7 @@
   function settings(patch: Partial<Playback>) {
     if (!obj?.playback) return;
     const p = { ...obj.playback, ...patch };
-    edit({ playback: p, frame: sourceAsset!.animations![p.name][0] });
+    edit({ playback: p, frame: sourceAsset!.animations?.[p.name][0] });
   }
   function reorder(name: string, frames: string[]) {
     update((d) => {
@@ -777,7 +781,12 @@
     });
   }
   const selectedAsset = $derived(obj?.asset);
-  const cueLabels = { name: "Animation", frame: "Frame", speed: "Speed" };
+  const cueLabels = {
+    name: "Animation",
+    frame: "Frame",
+    skin: "Skin",
+    speed: "Speed",
+  };
   type Channel = keyof typeof cueLabels;
   const channelsFX = Object.keys(cueLabels) as Channel[];
   let channel = $state<Channel>("name");
@@ -807,6 +816,7 @@
       time: t,
       name: state.name,
       speed: state.speed,
+      skin: state.skin,
       frame: frame ?? (cue ? cue.frame : state.frame),
     };
     editingCue = true;
@@ -879,16 +889,23 @@
     if (t !== c.time) writeCue(key, c, { ...c, time: t });
   }
   const fxRows = $derived(
-    channelsFX.map((k) => ({
-      k,
-      label: cueLabels[k],
-      points: (obj?.playback?.cues ?? [])
-        .filter((c) => c[k] !== undefined)
-        .map((c) => ({
-          c,
-          pos: movingCue?.key === k && movingCue.c === c ? movingCue.t : c.time,
-        })),
-    })),
+    channelsFX
+      .filter((k) =>
+        sourceAsset?.spine
+          ? k !== "frame" && (k !== "skin" || sourceAsset.spine.skins.length)
+          : k !== "skin",
+      )
+      .map((k) => ({
+        k,
+        label: cueLabels[k],
+        points: (obj?.playback?.cues ?? [])
+          .filter((c) => c[k] !== undefined)
+          .map((c) => ({
+            c,
+            pos:
+              movingCue?.key === k && movingCue.c === c ? movingCue.t : c.time,
+          })),
+      })),
   );
   const fxBlocks = $derived.by(() => {
     const p = obj?.playback;
@@ -910,7 +927,7 @@
     tab = "Assets";
   }
   function packStart() {
-    picked = s.assets.filter((a) => !a.frames).map((a) => a.id);
+    picked = s.assets.filter((a) => !a.frames && !a.spine).map((a) => a.id);
     sheetName = "Atlas " + (1 + s.assets.filter((a) => a.frames).length);
     packOpen = true;
   }
@@ -966,6 +983,7 @@
       Math.round(x),
       Math.round(y),
     );
+    if (a.spine) Object.assign(i, rigItem(a, x, y));
     if (frame) i.frame = frame;
     update((d) => d.items.push(i));
     select(i.id);
@@ -1071,6 +1089,23 @@
     if (obj && draft !== obj.text) edit({ text: draft });
   }
   async function importImages(list: File[], x?: number, y?: number) {
+    if (list.some((f) => /\.(atlas|skel)$/i.test(f.name))) {
+      try {
+        const assets = await importRigs(list);
+        const items = assets.map((a, j) =>
+          rigItem(a, (x ?? s.width / 2) + j * 24, y ?? s.height / 2),
+        );
+        update((d) => {
+          d.assets.push(...assets);
+          if (x !== undefined) d.items.push(...items);
+        });
+        browseSheet("");
+        if (x !== undefined) select(items[0].id);
+      } catch (e) {
+        error(e);
+      }
+      return;
+    }
     for (const input of list.filter((f) => /\.fnt$/i.test(f.name))) {
       try {
         const bytes = new Uint8Array(await input.arrayBuffer());
@@ -1629,7 +1664,7 @@
   hidden
   type="file"
   multiple
-  accept="image/png,image/webp,.json,.ttf,.otf,.woff,.woff2,.fnt"
+  accept="image/png,image/webp,.atlas,.skel,.json,.ttf,.otf,.woff,.woff2,.fnt"
   bind:this={files}
   onchange={(e) => {
     importImages([...(e.currentTarget.files ?? [])], s.width / 2, s.height / 2);
@@ -1648,17 +1683,19 @@
     ◆
   </button>
 {/snippet}
-{#snippet badge(kind: "image" | "sheet" | "font")}
+{#snippet badge(kind: "image" | "spine" | "sheet" | "font")}
   <span
     class={"assetBadge " + kind}
-    title={kind === "image"
-      ? "Image"
-      : kind === "sheet"
-        ? "Sprite sheet"
-        : "Font"}
+    title={kind === "spine"
+      ? "Spine"
+      : kind === "image"
+        ? "Image"
+        : kind === "sheet"
+          ? "Sprite sheet"
+          : "Font"}
   >
-    {#if kind === "image"}<Picture />{:else if kind === "sheet"}<Grid2X2
-      />{:else}<Type />{/if}
+    {#if kind === "spine"}<Bone />{:else if kind === "image"}<Picture
+      />{:else if kind === "sheet"}<Grid2X2 />{:else}<Type />{/if}
   </span>
 {/snippet}
 <main class={{ animating: tab === "Timeline" }}>
@@ -1701,6 +1738,12 @@
       <Hand />
     </button>
     <hr />
+    <button
+      title="Add Spine · select JSON or SKEL, atlas and textures"
+      onclick={() => files.click()}
+    >
+      <Bone />
+    </button>
     <button title="Add sprite" onclick={() => files.click()}>
       <ImagePlus />
     </button>
@@ -1853,8 +1896,10 @@
             ondragend={endMove}
             onclick={(e) => pick(i.id, e)}
           >
-            {#if i.group}<Folder />{:else if i.text !== undefined}<Type
-              />{:else if i.shape}<Shapes />{:else}<Picture />{/if}<span>
+            {#if i.group}<Folder
+              />{:else if s.assets.find((a) => a.id === i.asset)?.spine}<Bone
+              />{:else if i.text !== undefined}<Type />{:else if i.shape}<Shapes
+              />{:else}<Picture />{/if}<span>
               {i.name}
             </span>
           </button>
@@ -2088,7 +2133,7 @@
             }}></textarea>
         {/if}
         {#if !s.items.length && ready}<div class="empty">
-            Drop PNG or WebP here
+            Drop images or Spine files here
           </div>{/if}
       </div>
       {#if tool === "draw"}<div class="notice">
@@ -2268,6 +2313,134 @@
                 </option><option value={1}>Outside</option>
               </select>
             </label>
+          {:else if sourceAsset?.spine && obj.playback && live}
+            <h4>Spine · 4.2</h4>
+            <div class="controlsSpine">
+              <button onclick={() => editCue("name")}>+ Animation</button>
+              <button
+                disabled={!sourceAsset.spine.skins.length}
+                onclick={() => editCue("skin")}
+              >
+                + Skin
+              </button>
+              <button onclick={() => editCue("speed")}>+ Speed</button>
+            </div>
+            <label>
+              Animation<select
+                aria-label="Spine animation"
+                value={obj.playback.name}
+                onchange={(e) => settings({ name: e.currentTarget.value })}
+              >
+                {#each Object.keys(sourceAsset.spine.clips) as name}<option>
+                    {name}
+                  </option>{/each}
+              </select>
+            </label>
+            <label>
+              Skin<select
+                aria-label="Spine skin"
+                value={obj.playback.skin}
+                onchange={(e) => settings({ skin: e.currentTarget.value })}
+              >
+                {#each sourceAsset.spine.skins as skin}<option>
+                    {skin}
+                  </option>{/each}
+              </select>
+            </label>
+            <div class="props">
+              <label>
+                Speed<input
+                  type="number"
+                  min=".01"
+                  step=".1"
+                  value={obj.playback.speed}
+                  onchange={(e) =>
+                    settings({ speed: Math.max(0.01, +e.currentTarget.value) })}
+                />
+              </label>
+              <label>
+                Mix (s)<input
+                  type="number"
+                  min="0"
+                  step=".05"
+                  value={obj.playback.mix}
+                  onchange={(e) =>
+                    settings({ mix: Math.max(0, +e.currentTarget.value) })}
+                />
+              </label>
+              <label>
+                Track<input
+                  type="number"
+                  min="0"
+                  max="31"
+                  value={obj.playback.track}
+                  onchange={(e) =>
+                    settings({
+                      track: Math.max(
+                        0,
+                        Math.min(31, Math.floor(+e.currentTarget.value)),
+                      ),
+                    })}
+                />
+              </label>
+            </div>
+            <div class="rigChecks">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={obj.playback.loop}
+                  onchange={(e) => settings({ loop: e.currentTarget.checked })}
+                />Loop
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={obj.playback.autoPlay}
+                  onchange={(e) =>
+                    settings({ autoPlay: e.currentTarget.checked })}
+                />Auto Play
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={debugRig === selected}
+                  onchange={(e) =>
+                    (debugRig = e.currentTarget.checked ? selected : "")}
+                />Debug bones &amp; bounds
+              </label>
+            </div>
+            <label>
+              Preview time
+              <input
+                type="range"
+                aria-label="Spine preview time"
+                min="0"
+                step=".001"
+                max={sourceAsset.spine.clips[obj.playback.name] /
+                  obj.playback.speed}
+                value={solo
+                  ? obj.playback.loop
+                    ? soloTime %
+                      (sourceAsset.spine.clips[obj.playback.name] /
+                        obj.playback.speed || 1)
+                    : soloTime
+                  : 0}
+                oninput={(e) => {
+                  if (!solo) previewClip();
+                  playing = false;
+                  soloTime = +e.currentTarget.value;
+                }}
+              />
+            </label>
+            <div class="controlsSpine">
+              <button title="Preview Spine" onclick={previewClip}>
+                {#if playing && solo}<Pause />{:else}<Play />{/if}
+              </button>
+              <button title="Reset Spine" onclick={stop}><Square /></button>
+              <small>
+                {live.name} · {sourceAsset.spine.clips[live.name].toFixed(2)} s
+              </small>
+            </div>
           {:else if !obj.group}
             <label>
               Texture<select
@@ -2275,7 +2448,9 @@
                 value={obj.asset}
                 onchange={(e) => changeAsset(e.currentTarget.value)}
               >
-                {#each s.assets as a}<option value={a.id}>
+                {#each s.assets.filter((a) => !a.spine) as a}<option
+                    value={a.id}
+                  >
                     {a.frames ? "▦ " : ""}{a.name}
                   </option>{/each}
               </select>
@@ -2747,7 +2922,9 @@
                 </button>
               {:else}
                 <button
-                  title="Drag onto scene or click to add"
+                  title={a.spine
+                    ? "Add Spine " + a.name
+                    : "Drag onto scene or click to add"}
                   draggable="true"
                   ondragstart={(e) => e.dataTransfer?.setData("asset", a.id)}
                   onclick={() => place(a.id)}
@@ -2756,7 +2933,7 @@
                     draggable="false"
                     src={sources.get(a.id)}
                     alt=""
-                  />{@render badge("image")}<span>
+                  />{@render badge(a.spine ? "spine" : "image")}<span>
                     {a.name}
                   </span>
                 </button>
@@ -2829,7 +3006,9 @@
                         ? live.name
                         : k === "speed"
                           ? live.speed + "×"
-                          : (live.held ? "Ⅱ " : "") + (live.frame + 1)}
+                          : k === "skin"
+                            ? live.skin
+                            : (live.held ? "Ⅱ " : "") + (live.frame + 1)}
                     </code>
                   </div>
                   <div class="lane">
@@ -2870,9 +3049,11 @@
                         >
                           {k === "speed"
                             ? c.speed + "×"
-                            : c.frame == null
-                              ? "Play"
-                              : "Hold " + (c.frame + 1)}
+                            : k === "skin"
+                              ? c.skin
+                              : c.frame == null
+                                ? "Play"
+                                : "Hold " + (c.frame + 1)}
                         </span>
                       {/if}
                       <button
@@ -3110,7 +3291,7 @@
     <label>Name<input aria-label="Atlas name" bind:value={sheetName} /></label>
     <p>Choose source images. Original sprites stay unchanged.</p>
     <div class="packList">
-      {#each s.assets.filter((a) => !a.frames) as a}
+      {#each s.assets.filter((a) => !a.frames && !a.spine) as a}
         <label>
           <input
             type="checkbox"
@@ -3128,7 +3309,7 @@
         onclick={() =>
           (picked = picked.length
             ? []
-            : s.assets.filter((a) => !a.frames).map((a) => a.id))}
+            : s.assets.filter((a) => !a.frames && !a.spine).map((a) => a.id))}
       >
         {picked.length ? "Clear" : "Select all"}
       </button>
@@ -3152,7 +3333,7 @@
         Name already in use.
       </p>{/if}
   </Modal>
-{:else if editingCue && sourceAsset?.animations && draftState}
+{:else if editingCue && sourceAsset && draftState}
   <Modal
     title={cueLabels[channel] + " key"}
     action="Save key"
@@ -3172,9 +3353,15 @@
     {#if channel === "name"}
       <label>
         Animation<select aria-label="Key animation" bind:value={draftCue.name}>
-          {#each Object.keys(sourceAsset.animations) as name}<option>
+          {#each Object.keys(sourceAsset.spine?.clips ?? sourceAsset.animations!) as name}<option>
               {name}
             </option>{/each}
+        </select>
+      </label>
+    {:else if channel === "skin"}
+      <label>
+        Skin<select aria-label="Key skin" bind:value={draftCue.skin}>
+          {#each sourceAsset.spine!.skins as skin}<option>{skin}</option>{/each}
         </select>
       </label>
     {:else if channel === "speed"}

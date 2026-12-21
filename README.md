@@ -6,6 +6,14 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.5 · Spine 4.2
+
+1. Sol araç çubuğundaki kemik simgesine tıkla. Aynı seçimde bir Spine 4.2 JSON veya SKEL dosyası, .atlas ve atlasın tüm PNG veya WebP sayfalarını aç. Dosyaları birlikte sahneye de bırakabilirsin. Dosya adlarında harf (A–Z), rakam, boşluk, nokta, tire veya alt çizgi kullan. Atlasın sayfaları aynı klasörde olmalı.
+2. Assets’teki kemik rozetli küçük resmi sahneye sürükleyerek yeni bir örnek oluştur. Inspector’da başlangıç animasyonunu ve skin’i seç. Loop, Auto Play, Speed, Mix (s) ve Track ayarlarını düzenle. Her nesnede tek etkin track var.
+3. Preview time ile başlangıç klibini tek başına incele. Debug bones & bounds iskeletin kemiklerini ve tanımlı bounding box attachment’larını gösterir. Seçim çerçevesi ilk pozdan hesaplanır.
+4. Timeline’da Animation, Skin ve Speed satırlarından anahtar ekle. Örneğin idle ile başla, 0,5. saniyede match’e geç ve Speed’i 1,5 yap. Mix süresi iki klip arasındaki geçişe uygulanır.
+5. Ctrl+S ile projeyi taşı. ZIP içinde iskelet, atlas ve sayfalar spine/ altında ayrı dosyalar olarak saklanır.
+
 ## v0.4.2 · Sahne oynatma
 
 - **▶** oynatma imlecinden başlar ve Timeline sonunda durur.
@@ -76,7 +84,7 @@ Node.js 24 ile test edildi. Proje klasöründe `npm ci` ve ardından `npm run de
 
 İlk aktarımda ZIP içeriğini hedef projenin statik dosya dizininde bir klasöre çıkar. Atlas dosyaları, görseller ve yolları değişmediği sürece sonraki düzenlemelerde Export JSON ile sadece scene.json dosyasını güncelle.
 
-PixiJS 8 ve GSAP 3 kullanan TypeScript projesine [runtime.ts](runtime.ts) dosyasını kopyala. Aşağıdaki örnekte app, başlatılmış PixiJS uygulamasıdır.
+PixiJS 8 ve GSAP 3 kullanan TypeScript projesine [runtime.ts](runtime.ts) ve [spine.ts](spine.ts) dosyalarını birlikte kopyala. `@esotericsoftware/spine-pixi-v8@4.2.121` paketini kur. Runtime modülünü PixiJS uygulamasını başlatmadan önce içe aktar. Aşağıdaki örnekte app, başlatılmış PixiJS uygulamasıdır.
 
 ```ts
 import { loadScene } from "./runtime";
@@ -87,7 +95,7 @@ view.timeline.play();
 // Sahneyi kaldırırken view.destroy() çağır.
 ```
 
-Oynatıcı hedef uygulamanın tuval boyutunu ve arka planını değiştirmez. Bu değerleri view.scene üzerinden okuyabilirsin. İlk sürüm tek sahne, Sprite ve sayısal GSAP animasyonlarını destekler. Spine, ses, parçacık ve yol düzenleme henüz geliştirme planında.
+Oynatıcı hedef uygulamanın tuval boyutunu ve arka planını değiştirmez. Bu değerleri view.scene üzerinden okuyabilirsin. Ses, parçacık ve yol düzenleme henüz geliştirme planında.
 
 - [Özellikler ve geliştirme sırası](features.md)
 - [Teknoloji önerileri ve açık kararlar](tachstach.md)

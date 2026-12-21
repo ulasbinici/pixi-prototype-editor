@@ -1,4 +1,12 @@
 import {
+  readRig,
+  rigTime,
+  rigNode,
+  safePath,
+  type Rig,
+  type Resource,
+} from "./spine";
+import {
   AnimatedSprite,
   BitmapText,
   BitmapFont,
@@ -27,6 +35,7 @@ export type Region = {
   height: number;
 };
 export type Asset = {
+  spine?: Rig;
   id: string;
   name: string;
   path: string;
@@ -92,12 +101,16 @@ export type FontAsset = {
   path: string;
 };
 export type Cue = {
+  skin?: string;
   time: number;
   name?: string;
   frame?: number | null;
   speed?: number;
 };
 export type Playback = {
+  skin?: string;
+  mix?: number;
+  track?: number;
   name: string;
   fps: number;
   speed: number;
@@ -143,6 +156,7 @@ export function validateAnimations(a: Asset) {
   }
 }
 export function sequenceAt(a: Asset, p: Playback, t: number) {
+  if (a.spine) return rigTime(a.spine, p, t);
   let name = p.name,
     speed = p.speed,
     cursor = p.start,
@@ -190,6 +204,7 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
       : Math.min(n - 1, hold);
   return {
     name,
+    skin: undefined,
     frames,
     frame,
     key: frames[frame],
@@ -485,10 +500,19 @@ export function check(s: Scene) {
   for (const i of s.items)
     if (i.playback) {
       const p = i.playback,
-        anim = s.assets.find((a) => a.id === i.asset)?.animations;
+        asset = s.assets.find((a) => a.id === i.asset),
+        rig = asset?.spine,
+        anim = rig?.clips ?? asset?.animations;
       const valid = (name: string) => anim && Object.hasOwn(anim, name);
       if (
         !valid(p.name) ||
+        (rig &&
+          (!Number.isFinite(p.mix ?? 0) ||
+            (p.mix ?? 0) < 0 ||
+            !Number.isInteger(p.track ?? 0) ||
+            (p.track ?? 0) < 0 ||
+            (p.track ?? 0) > 31)) ||
+        (p.skin !== undefined && !rig?.skins.includes(p.skin)) ||
         !Number.isFinite(p.fps) ||
         p.fps <= 0 ||
         !Number.isFinite(p.speed) ||
@@ -501,7 +525,10 @@ export function check(s: Scene) {
           (c, j) =>
             (c.name === undefined &&
               c.speed === undefined &&
+              c.skin === undefined &&
               c.frame === undefined) ||
+            (c.skin !== undefined && !rig?.skins.includes(c.skin)) ||
+            (rig && c.frame !== undefined) ||
             (c.name !== undefined && !valid(c.name)) ||
             (c.speed !== undefined &&
               (!Number.isFinite(c.speed) || c.speed <= 0)) ||
@@ -532,7 +559,11 @@ export function check(s: Scene) {
     ) ||
     ids.size !== s.items.length ||
     new Set(s.assets.map((a) => a.id)).size !== s.assets.length ||
-    s.assets.some((a) => !/^assets\/[\w.-]+\.(png|webp)$/i.test(a.path)) ||
+    s.assets.some((a) =>
+      a.spine
+        ? !safePath(a.path)
+        : !/^assets\/[\w.-]+\.(png|webp)$/i.test(a.path),
+    ) ||
     s.items.some(
       (i) =>
         (!i.group &&
@@ -541,6 +572,7 @@ export function check(s: Scene) {
           !s.assets.some(
             (a) =>
               a.id === i.asset &&
+              (!a.spine || !!i.playback) &&
               (a.frames
                 ? a.frames.some((f) => f.name === i.frame)
                 : i.frame === undefined),
@@ -609,7 +641,12 @@ export function pose(p: Container, i: Item) {
   p.blendMode = i.blend;
   p.visible = i.visible;
 }
-export function player(s: Scene, textures: Map<string, Texture>) {
+export function player(
+  s: Scene,
+  textures: Map<string, Texture>,
+  rigs = new Map<string, Resource>(),
+  debug?: string,
+) {
   check(s);
   const regions = new Map<string, Map<string, Texture>>();
   for (const a of s.assets)
@@ -643,7 +680,12 @@ export function player(s: Scene, textures: Map<string, Texture>) {
     }
     if (i.frame && texture) texture = frameTexture(i.frame);
     let animated: AnimatedSprite | undefined;
-    if (i.playback && atlas) {
+    let skeleton: Container | undefined;
+    if (atlas?.spine) {
+      const rig = rigNode(rigs.get(i.asset)!.data, i, atlas, i.id === debug);
+      skeleton = rig.root;
+      animations.set(i.id, rig.show);
+    } else if (i.playback && atlas) {
       const settings = i.playback,
         first = sequenceAt(atlas, settings, 0);
       let active = first.name;
@@ -660,7 +702,7 @@ export function player(s: Scene, textures: Map<string, Texture>) {
       show(0);
       animations.set(i.id, show);
     }
-    if (!i.group && !i.shape && i.text === undefined && !texture)
+    if (!i.group && !i.shape && i.text === undefined && !texture && !skeleton)
       throw Error("Missing texture: " + i.name);
     const p = parent.addChild(
       i.group
@@ -669,7 +711,7 @@ export function player(s: Scene, textures: Map<string, Texture>) {
           ? new Graphics()
           : i.text !== undefined
             ? makeText(i)
-            : (animated ?? new Sprite(texture!)),
+            : (skeleton ?? animated ?? new Sprite(texture!)),
     );
     pose(p, i);
     nodes.set(i.id, p);
@@ -805,21 +847,33 @@ export async function loadScene(url: string) {
       );
     }),
   );
+  const rigs = new Map<string, Resource>();
   const textures = new Map<string, Texture>();
   await Promise.all(
     scene.assets.map(async (a) => {
+      if (a.spine) {
+        const res = await readRig(a.path, a.spine.atlas, async (path) => {
+          const r = await fetch(new URL(path, response.url));
+          if (!r.ok) throw Error("Missing " + path);
+          return new Uint8Array(await r.arrayBuffer());
+        });
+        rigs.set(a.id, res);
+        a.spine = res.rig;
+        return;
+      }
       const image = new Image();
       image.src = new URL(a.path, response.url).href;
       await image.decode();
       textures.set(a.id, Texture.from(image));
     }),
   );
-  const view = player(scene, textures);
+  const view = player(scene, textures, rigs);
   return {
     ...view,
     scene,
     destroy() {
       view.destroy();
+      rigs.forEach((r) => r.dispose());
       release.forEach((fn) => fn());
       textures.forEach((t) => t.destroy(true));
     },

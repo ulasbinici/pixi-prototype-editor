@@ -108,34 +108,7 @@ test("edit, preview, export and reopen", async ({ page }) => {
     .getByRole("button", { name: "Open project" })
     .click();
   await expect(page.locator(".row")).toHaveCount(6);
-  // Run the exported scene in an empty document with only the runtime bundle.
-  const result = await build({
-    configFile: false,
-    logLevel: "error",
-    build: { write: false, lib: { entry: "runtime.ts", formats: ["es"] } },
-  });
-  const chunks = (Array.isArray(result) ? result[0] : result).output;
-  const entry = chunks.find((c) => c.isEntry);
-  await page.route("http://localhost/player/**", (route) => {
-    const key = new URL(route.request().url()).pathname.slice(
-      "/player/".length,
-    );
-    if (!key)
-      return route.fulfill({
-        contentType: "text/html",
-        body: "<!doctype html><body></body>",
-      });
-    if (data[key])
-      return route.fulfill({
-        body: Buffer.from(data[key]),
-        contentType: key.endsWith(".png") ? "image/png" : "application/json",
-      });
-    return route.fulfill({
-      contentType: "text/javascript",
-      body: chunks.find((c) => c.fileName === key).code,
-    });
-  });
-  await page.goto("http://localhost/player/");
+  const entry = await openRuntime(page, data);
   kit.animations = {
     cycle: Object.keys(kit.frames).slice(0, 4),
     alternate: Object.keys(kit.frames).slice(4),
@@ -913,3 +886,186 @@ test("play once or keep only looping animations running", async ({ page }) => {
   await stop.click();
   expect(errors).toEqual([]);
 });
+
+test("Spine import, animation keys and portable projects", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  const save = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByTitle("Save project ZIP").click();
+    return readFile(await (await pending).path());
+  };
+  const reopen = async (buffer) => {
+    await page.getByTitle("New scene").click();
+    await page.getByRole("dialog").getByText("Create scene").click();
+    await page.locator("input[type=file]").first().setInputFiles({
+      name: "scene.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Open project" })
+      .click();
+  };
+
+  const input = page.locator("input[type=file]").last();
+  const folder = process.env.SPINE_FIXTURE;
+  if (folder) {
+    await input.setInputFiles(
+      ["star.json", "star.atlas", "star.png"].map(
+        (name) => folder + "/star/runtime/" + name,
+      ),
+    );
+  } else {
+    const skeleton = {
+      skeleton: { spine: "4.2.43" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "badge", bone: "root", attachment: "badge" }],
+      skins: ["default", "blue"].map((name) => ({
+        name,
+        attachments: { badge: { badge: { width: 140, height: 140 } } },
+      })),
+      animations: {
+        idle: {
+          bones: { root: { rotate: [{ value: 0 }, { time: 1, value: 45 }] } },
+        },
+        match: {
+          bones: { root: { rotate: [{ value: 45 }, { time: 1, value: 0 }] } },
+        },
+      },
+    };
+    const png = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 32;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "orange";
+      ctx.fillRect(0, 0, 32, 32);
+      return c.toDataURL().split(",")[1];
+    });
+    await input.setInputFiles([
+      {
+        name: "star.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(skeleton)),
+      },
+      {
+        name: "star.atlas",
+        mimeType: "text/plain",
+        buffer: Buffer.from(
+          "star.png\nsize:32,32\nfilter:Linear,Linear\nbadge\nbounds:0,0,32,32\n",
+        ),
+      },
+      {
+        name: "star.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(png, "base64"),
+      },
+    ]);
+  }
+  const anim = page.getByLabel("Spine animation", { exact: true });
+  await expect(anim).toHaveValue("idle");
+  await expect(page.locator(".assetBadge.spine")).toHaveCount(1);
+  await page.getByTitle("Preview Spine").click();
+  await page.getByTitle("Reset Spine").click();
+  await page.getByLabel("Debug bones & bounds").check();
+  await page.getByLabel("Debug bones & bounds").uncheck();
+  await page.getByText("Timeline", { exact: true }).click();
+  await page.getByLabel("Playhead seconds").fill("0.5");
+  await page.getByLabel("Playhead seconds").press("Tab");
+  await page.getByTitle("Add animation key").click();
+  await page.getByLabel("Key animation").selectOption("match");
+  await page.getByText("Save key").click();
+  await page.getByTitle("Add skin key").click();
+  if (!folder) await page.getByLabel("Key skin").selectOption("blue");
+  await page.getByText("Save key").click();
+  await page.getByTitle("Add speed key").click();
+  await page.getByLabel("Key speed").fill("1.5");
+  await page.getByText("Save key").click();
+  await page.getByLabel("Playhead seconds").fill("0.6");
+  await page.getByLabel("Playhead seconds").press("Tab");
+  await page.screenshot({ path: "test-results/spine.png" });
+  const zip = await save();
+  expect(
+    Object.keys(unzipSync(zip)).filter((k) => k.startsWith("spine/")),
+  ).toHaveLength(3);
+  await reopen(zip);
+  await expect(anim).toHaveValue("idle");
+  if (folder) {
+    await input.setInputFiles(
+      ["moon.skel", "symbols.atlas", "symbols.png", "symbols_2.png"].map(
+        (name) => folder + "/runtime/" + name,
+      ),
+    );
+    await expect(page.locator(".assetBadge.spine")).toHaveCount(2);
+    const binary = await save();
+    expect(
+      Object.keys(unzipSync(binary)).filter((k) => k.startsWith("spine/")),
+    ).toHaveLength(7);
+    await reopen(binary);
+    await expect(page.locator(".assetBadge.spine")).toHaveCount(2);
+  }
+  const entry = await openRuntime(page, unzipSync(zip));
+  const samples = await page.evaluate(async (file) => {
+    const { loadScene } = await import("./" + file);
+    const view = await loadScene("scene.json");
+    const actor = view.nodes.get(view.scene.items.at(-1).id).children[0];
+    const result = [0, 0.6, 0.2].map((t) => {
+      view.seek(t);
+      const track = actor.state.getCurrent(0);
+      return [
+        track.animation.name,
+        +track.trackTime.toFixed(2),
+        actor.skeleton.skin.name,
+      ];
+    });
+    view.destroy();
+    return result;
+  }, entry.fileName);
+  expect(samples).toEqual([
+    ["idle", 0, "default"],
+    ["match", 0.15, folder ? "default" : "blue"],
+    ["idle", 0.2, "default"],
+  ]);
+  expect(errors).toEqual([]);
+});
+async function openRuntime(page, data) {
+  // Run the exported scene in an empty document with only the runtime bundle.
+  const result = await build({
+    configFile: false,
+    logLevel: "error",
+    build: { write: false, lib: { entry: "runtime.ts", formats: ["es"] } },
+  });
+  const chunks = (Array.isArray(result) ? result[0] : result).output;
+  const entry = chunks.find((c) => c.isEntry);
+  await page.route("http://localhost/player/**", (route) => {
+    const key = decodeURIComponent(
+      new URL(route.request().url()).pathname.slice("/player/".length),
+    );
+    if (!key)
+      return route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><body></body>",
+      });
+    if (data[key])
+      return route.fulfill({
+        body: Buffer.from(data[key]),
+        contentType: key.endsWith(".png") ? "image/png" : "application/json",
+      });
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: chunks.find((c) => c.fileName === key).code,
+    });
+  });
+  await page.goto("http://localhost/player/");
+
+  return entry;
+}
