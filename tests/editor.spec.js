@@ -1730,3 +1730,25 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   expect(audio[0].args[2]).toBeCloseTo(0.3, 1);
   expect(errors).toEqual([]);
 });
+
+test("standalone motion lab seeks forward and backward without drift", async ({
+  page,
+}) => {
+  const root = "example-projects/motion-lab/";
+  const name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const path of JSON.parse(data[name].toString()).files)
+    data[path] = await readFile(root + path);
+  const entry = await openRuntime(page, data);
+  const positions = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const view = await loadProjectScene("demo.project.orbit");
+    const result = [0, 4, 8, 4].map((t) => {
+      view.seek(t);
+      return Math.round(view.sprites.get("Scout").x);
+    });
+    view.destroy();
+    return result;
+  }, entry.fileName);
+  expect(positions).toEqual([135, 1055, 135, 1055]);
+});

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "active": 0,
+  "count": 1,
+  "root": 0,
+  "scenes": [
+    "scenes/orbit.scene.orbit"
+  ],
+  "files": [
+    "scenes/orbit.scene.orbit",
+    "assets/nebula.png",
+    "assets/rocket.png",
+    "assets/saturn.png",
+    "assets/moon.png"
+  ]
+}

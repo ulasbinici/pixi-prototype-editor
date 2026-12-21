@@ -21,6 +21,7 @@
           <div class="lane">
             <button
               class="fxBlock"
+              style:pointer-events="auto"
               style:left={(100 * m.start) / editor.span + "%"}
               style:width={(100 * m.duration * (1 + m.repeat)) / editor.span +
                 "%"}

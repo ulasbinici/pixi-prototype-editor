@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { newMotion, pathData, validateMotion } from "@orbit/core";
 test("motion export preserves handles and rejects invalid timing", () => {
@@ -5,4 +6,62 @@ test("motion export preserves handles and rejects invalid timing", () => {
   m.points.push({ x: 100, y: 50, incoming: { x: 80, y: 0 } });
   expect(pathData(m)).toBe("M0,0 C0,0 80,0 100,50");
   expect(() => validateMotion({ ...m, duration: 0 })).toThrow();
+});
+
+test.use({
+  launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
+});
+test("draw and export motion paths", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/motion-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+
+  await page.getByTitle("Draw motion path").click();
+  const overlay = page.locator('svg[aria-label="Motion path"]');
+  await expect(
+    overlay.locator("circle[data-index]:not([data-handle])"),
+  ).toHaveCount(2);
+  await overlay.click({ position: { x: 90, y: 80 } });
+  await expect(
+    overlay.locator("circle[data-index]:not([data-handle])"),
+  ).toHaveCount(3);
+  const knot = overlay.locator('circle[data-index="2"]:not([data-handle])');
+  const box = await knot.boundingBox();
+  await page.keyboard.down("Shift");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 40, box.y + 20, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(
+    overlay.locator('circle[data-index="2"][data-handle]'),
+  ).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  for (const kind of ["path", "animation"]) {
+    const download = page.waitForEvent("download");
+    await page.getByText("Export " + kind, { exact: true }).click();
+    const data = JSON.parse(
+      await readFile(await (await download).path(), "utf8"),
+    );
+    expect(data.path).toContain(" C");
+    if (kind === "animation") expect(data.duration).toBe(4);
+  }
+  await page.getByRole("button", { name: "Timeline", exact: true }).click();
+  await expect(page.locator(".lane .fxBlock").first()).toContainText(
+    "sine.inOut",
+  );
+  expect(errors).toEqual([]);
 });

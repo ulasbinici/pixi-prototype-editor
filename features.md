@@ -80,6 +80,10 @@ Kabul testi için iki düğmeye aynı script’i bağla. Birini jump, diğerini 
 
 ### v0.8 · Motion Path Editor
 
+- v0.8.0–5 kapsamında nesneye bağlı göreli yollar, Bézier çizimi, GSAP oynatma, timeline, bağımsız JSON çıktıları ve Motion Lab tamamlandı.
+
+Sonraki geliştirmeler
+
 - Move klibine isteğe bağlı bir hareket yolu bağla.
 - Starfield projesindeki Path Studio’dan Freehand, Bézier, Arc, Swirl, Reverse, başlangıç oku ve bitiş işaretini taşı. Eğri tutamaçları tuval dışına uzanabilsin.
 - Sabit hız, easing ve yola göre yönelme seçenekleri sun. Yolun şeklini değiştirmek animasyon süresini değiştirmesin.

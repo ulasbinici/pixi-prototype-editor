@@ -4,6 +4,10 @@ Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda a
 
 Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.
 
+## v0.8.5 · Motion Path
+
+[Motion Lab](example-projects/motion-lab/README.md) klasörünü aç. Nesneyi seçip **Draw motion path** aracını etkinleştir. Sahneye tıklayarak nokta ekle. Shift ile noktayı sürükleyerek eğri oluştur, Alt ile tıklayarak nokta veya tutamaç kaldır. Esc ile çizimi bitir. Inspector içindeki Motion Path bölümünden süre, başlangıç, tekrar, yön ve easing ayarlarını düzenle. Export path ve Export animation ayrı JSON dosyaları indirir.
+
 ## v0.7.6 · Prefab
 
 Component Lab projesini aç. Hierarchy’deki Launch satırını Assets alanına sürükle. Oluşan Prefab kartını sahneye bırak. Yeni Launch için Components bölümündeki target alanından Scout’u seç. Ses ve görsel bağlantıları hazır gelir.
@@ -94,7 +98,7 @@ Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları k
 { "spritemap": { "Coin": { "start": 0.5, "end": 1 }, "Portal": { "start": 1.5, "end": 2, "loop": true } } }
 ```
 
-[Yol haritasında](features.md) sırada v0.8 Motion Path Editor var.
+[Yol haritasında](features.md) v0.8 Motion Path Editor tamamlandı.
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 

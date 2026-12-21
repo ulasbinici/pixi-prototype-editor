@@ -17,6 +17,7 @@ type Actions = {
   closeShapeMenu: () => void;
 };
 type State = {
+  drawingPath: boolean;
   fileMenu: HTMLDetailsElement;
   opening: boolean;
   ready: boolean;
@@ -105,6 +106,10 @@ export function createShortcuts(state: () => State, actions: Actions) {
           actions.removeAsset();
       } else remove();
     } else if (e.key === "Escape") {
+      if (state().drawingPath) {
+        setTool("v");
+        return;
+      }
       closeShapeMenu();
       setTool("v");
       select();

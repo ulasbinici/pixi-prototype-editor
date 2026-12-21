@@ -1969,6 +1969,7 @@ export function createSession() {
       opening,
       ready,
       saving,
+      drawingPath: tool === "path",
       question: !!question,
       modal: !!(audioDraft || creating || editingCue || question || packOpen),
       playing,
