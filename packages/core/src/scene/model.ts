@@ -100,7 +100,9 @@ export type Playback = {
   initial: number;
   cues: Cue[];
 };
+export type Prefab = { id: string; items: Item[]; clips: Clip[] };
 export type Item = {
+  prefab?: { id: string; key: string; instance: string };
   components?: Binding[];
   playback?: Playback;
   bitmap?: boolean;
@@ -173,6 +175,7 @@ export type Clip = {
   ease: string;
 };
 export type Scene = {
+  prefabs?: Prefab[];
   sounds?: SoundAsset[];
   audioClips?: SoundClip[];
   fonts?: FontAsset[];

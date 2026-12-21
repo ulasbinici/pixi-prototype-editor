@@ -194,9 +194,26 @@ export function ungroup(s: Scene, g: Item) {
 export function paste(s: Scene, source: Scene, ids: string[]) {
   const items = subtree(source, ids);
   const mapping = new Map(items.map((i) => [i.id, uid()]));
+  const instances = new Map<string, string>();
   const result: string[] = [];
   for (const i of items) {
     const copy = structuredClone(i);
+    if (copy.prefab) {
+      const p = copy.prefab;
+      const root = source.prefabs
+        ?.find((t) => t.id === p.id)
+        ?.items.find((n) => !n.parent);
+      if (
+        !items.some(
+          (n) => n.prefab?.instance === p.instance && n.prefab.key === root?.id,
+        )
+      )
+        delete copy.prefab;
+      else {
+        if (!instances.has(p.instance)) instances.set(p.instance, uid());
+        p.instance = instances.get(p.instance)!;
+      }
+    }
     copy.id = mapping.get(i.id)!;
     for (const binding of copy.components ?? []) {
       if (binding.component) {

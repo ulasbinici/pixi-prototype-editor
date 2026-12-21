@@ -1,3 +1,4 @@
+import { createPrefab, placePrefab, editPrefab } from "@orbit/core";
 import { ComponentRegistry, type Plugin } from "@orbit/sdk";
 import { createClipboard } from "./Clipboard";
 import { createShortcuts } from "./Shortcuts";
@@ -1575,6 +1576,22 @@ export function createSession() {
     const box = stage.getBoundingClientRect();
     const x = (e.clientX - box.left) / z,
       y = (e.clientY - box.top) / z;
+    const row = dt.getData("application/x-orbit-item");
+    if (!scene && row && tab === "Assets") {
+      update((d) => createPrefab(d, row));
+      sheetId = "";
+      select(row);
+      return;
+    }
+    const template = dt.getData("orbit-prefab");
+    if (scene && template) {
+      let root = "";
+      update((d) => {
+        root = placePrefab(d, template, x, y);
+      });
+      if (s.items.some((n) => n.id === root)) select(root);
+      return;
+    }
     const audio = s.sounds?.find((a) => a.id === dt.getData("orbit-sound"));
     if (scene && audio) {
       const region = audio.regions.find(
@@ -1969,6 +1986,9 @@ export function createSession() {
         : n;
   }
   return {
+    prefabAction(action: "apply" | "revert" | "unpack") {
+      update((d) => editPrefab(d, selected, action));
+    },
     services,
     get soundId() {
       return soundId;

@@ -94,6 +94,7 @@ export function createProjectIO({
     return decodeProject(files, hydrateScene);
   }
   async function hydrateScene(s: Scene, read: (path: string) => Uint8Array) {
+    const nodes = [...s.items, ...(s.prefabs ?? []).flatMap((p) => p.items)];
     for (const f of s.fonts ?? [])
       await registerFont(f, read(f.path), f.page ? read(f.page) : undefined);
     for (const a of s.sounds ?? []) {
@@ -102,7 +103,7 @@ export function createProjectIO({
       const data = await decodeAudio(bytes, a.map ? read(a.map) : undefined);
       const id = crypto.randomUUID();
       for (const c of s.audioClips ?? []) if (c.asset === a.id) c.asset = id;
-      for (const item of s.items)
+      for (const item of nodes)
         for (const b of item.components ?? []) {
           if (b.component) {
             remapReferences(b.values, "AudioClip", new Map([[a.id, id]]));
@@ -147,10 +148,10 @@ export function createProjectIO({
       replacements.set(a.id, key);
       a.id = key;
     }
-    for (const item of s.items)
+    for (const item of nodes)
       for (const b of item.components ?? [])
         remapReferences(b.values, "Asset", replacements);
-    for (const i of s.items)
+    for (const i of nodes)
       if (!i.group && i.asset) i.asset = replacements.get(i.asset)!;
   }
 

@@ -38,6 +38,35 @@
         />
       </div>
       <fieldset disabled={editor.blocked(editor.obj)}>
+        {#if editor.obj.prefab}
+          {@const prefab = editor.s.prefabs?.find(
+            (p) => p.id === editor.obj?.prefab?.id,
+          )}
+          <Accordion
+            title={"Prefab · " + prefab?.items.find((n) => !n.parent)?.name}
+          >
+            <div class="prefabActions">
+              <button
+                title="Update this node across instances, keeping overrides"
+                onclick={() => editor.prefabAction("apply")}
+              >
+                Apply
+              </button>
+              <button
+                title="Restore this node from its template"
+                onclick={() => editor.prefabAction("revert")}
+              >
+                Revert
+              </button>
+              <button
+                title="Disconnect the whole instance"
+                onclick={() => editor.prefabAction("unpack")}
+              >
+                Unpack
+              </button>
+            </div>
+          </Accordion>
+        {/if}
         {#if editor.obj.text !== undefined}
           <Accordion title={editor.obj.bitmap ? "Bitmap Text" : "Text"}>
             <TextProperties />
@@ -63,3 +92,20 @@
     <SceneProperties />
   {/if}
 </aside>
+
+<style>
+  .prefabActions {
+    display: flex;
+    gap: 5px;
+  }
+  .prefabActions button {
+    flex: 1;
+    background: #303640;
+    border-radius: 4px;
+    padding: 6px;
+  }
+  .prefabActions button:hover {
+    color: #65e6c1;
+    background: #253d40;
+  }
+</style>

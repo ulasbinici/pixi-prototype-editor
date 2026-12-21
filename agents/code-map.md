@@ -51,6 +51,7 @@ The session coordinates reactive state and commands. Start with these files unde
 | Owner | Files under its src directory | Responsibility |
 | --- | --- | --- |
 | [Core](../packages/core/src/index.ts) | `scene/model.ts`, `scene/factory.ts`, `utils/index.ts` | Shared types, animation channels, identifiers and initial data |
+| Core | `scene/prefabs.ts` | Scene-local templates, per-instance ID mapping and field overrides. Studio hydrates template resources alongside live items in `ProjectIO.ts`. |
 | Core | `scene/validate.ts`, `scene/graph.ts`, `assets/atlas.ts`, `assets/audio.ts` | Scene checks, geometry, tree, sheet parsing, audio regions and clip validation |
 | Core | `animation/timing.ts`, `animation/playback.ts` | Pose sampling, Spine time, sequence frames, duration and playback modes |
 | Core | `project/project.ts`, `project/resources.ts` | Manifest, path validation, serialization, project file assembly and reading |

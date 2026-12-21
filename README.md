@@ -4,6 +4,16 @@ Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda a
 
 Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.
 
+## v0.7.6 · Prefab
+
+Component Lab projesini aç. Hierarchy’deki Launch satırını Assets alanına sürükle. Oluşan Prefab kartını sahneye bırak. Yeni Launch için Components bölümündeki target alanından Scout’u seç. Ses ve görsel bağlantıları hazır gelir.
+
+- **Apply** seçili nesnenin alanlarını şablona aktarır. Diğer örneklerde değiştirdiğin alanlar korunur.
+- **Revert** seçili nesnenin alanlarını şablondan geri yükler. Kök nesnenin sahnedeki konumu korunur.
+- **Unpack** örneğin tamamını şablondan ayırır.
+
+Şablonlar sahneyle birlikte kaydedilir. Alt nesneler ve timeline klipleri oluşturma sırasında kopyalanır. Hiyerarşi ve klip düzenlemeleri sonradan diğer örneklere aktarılmaz.
+
 ## v0.7.5+ui.1 · Çalışma alanı
 
 **Scripts** listesinden bir dosyaya veya Inspector’da bir component adına tıkla. Kod, Scene ile aynı alanda sekme olarak açılır. Dosyalar arasında geçiş yapabilir, sekmeyi × ile kapatabilir ve **Scene** ile sahneye dönebilirsin. Sekmeyi kapatmak dosyayı silmez. Dosya listesi ve Console altta kalır. Run sırasında sahne görünür, Stop sonrasında Scripts açıksa kod ekranı geri gelir.
@@ -82,7 +92,7 @@ Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları k
 { "spritemap": { "Coin": { "start": 0.5, "end": 1 }, "Portal": { "start": 1.5, "end": 2, "loop": true } } }
 ```
 
-[Yol haritasında](features.md) v0.7.4 için component kayıt sistemi, v0.7.5 için prefab desteği, v0.8 için Motion Path Editor planlanıyor.
+[Yol haritasında](features.md) sırada v0.8 Motion Path Editor var.
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 

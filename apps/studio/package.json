@@ -1,6 +1,6 @@
 {
   "name": "@orbit/studio",
-  "version": "0.7.5+ui.1",
+  "version": "0.7.6",
   "type": "module",
   "private": true,
   "dependencies": {

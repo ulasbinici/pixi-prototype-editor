@@ -8,6 +8,34 @@ export const safePath = (path: string) =>
   /^spine\/[\w-]+\/[\w .-]+\.(json|skel)$/i.test(path);
 export function check(s: Scene) {
   checkSounds(s);
+  const idsByPrefab = new Map<string, Set<string>>();
+  for (const p of s.prefabs ?? []) {
+    if (
+      !p.id ||
+      typeof p.id !== "string" ||
+      idsByPrefab.has(p.id) ||
+      !Array.isArray(p.items) ||
+      !Array.isArray(p.clips) ||
+      p.items.filter((i) => !i.parent).length !== 1 ||
+      p.items.some((i) => i.prefab)
+    )
+      throw Error("Invalid prefab");
+    idsByPrefab.set(p.id, new Set(p.items.map((i) => i.id)));
+    check({ ...s, prefabs: undefined, items: p.items, clips: p.clips });
+  }
+  const linked = new Set<string>();
+  for (const { prefab: p } of s.items)
+    if (p) {
+      const key = JSON.stringify([p.id, p.instance, p.key]);
+      if (
+        !idsByPrefab.get(p.id)?.has(p.key) ||
+        typeof p.instance !== "string" ||
+        !p.instance ||
+        linked.has(key)
+      )
+        throw Error("Invalid prefab link");
+      linked.add(key);
+    }
   for (const item of s.items) {
     if (item.components === undefined) continue;
     if (
