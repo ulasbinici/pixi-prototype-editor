@@ -935,8 +935,17 @@ textarea {
   flex: 0 0 126px;
   color: var(--mint);
 }
-.frameTile.active {
-  outline: 1px solid var(--mint);
+.assets button[aria-pressed="true"] {
+  color: var(--mint);
+  background: var(--sel);
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.assets button[draggable="true"] {
+  cursor: grab;
+}
+.assets button[draggable="true"]:active {
+  cursor: grabbing;
 }
 .fx .property {
   min-width: 0;

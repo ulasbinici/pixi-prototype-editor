@@ -6,9 +6,13 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.6.4 · Assets seçimi
+
+Kartı seçmek için bir kez tıkla. Seçili kart turkuaz çerçeveyle işaretlenir. Sahneye eklemek için kartı sahneye sürükle. Atlas, bitmap font ve audio sprite içeriklerini çift tıklayarak veya Enter ile aç. Atlas içinde Ctrl ve Shift ile birden fazla kare seçebilirsin.
+
 ## v0.6.3 · Ses örnekleri ve sahne seçimi
 
-Assets’ten tekil bir sesi veya audio sprite içindeki bir kartı sahneye sürükle. Her bırakışta aynı ses kaynağına bağlı bağımsız bir klip oluşur. Assets açık kalır. Karta tıklamak ise ayar penceresini açar.
+Assets’ten tekil bir sesi veya audio sprite içindeki bir kartı sahneye sürükle. Her bırakışta aynı ses kaynağına bağlı bağımsız bir klip oluşur. Assets açık kalır.
 
 Sahnenin sol üstündeki tek hoparlör toplam klip sayısını gösterir. Birden çok klip varsa Inspector’daki **Instance** listesinden sıra numarası, ses adı ve başlangıç zamanına göre seçim yap. Hoparlörü veya Timeline satırındaki ses adını seçerek **Inspector → Audio Source** bölümünde ses dosyasını, audio sprite aralığını, başlangıç zamanını, hızını, ses düzeyini, döngüyü ve sessize alma ayarını düzenle. **Show in Timeline** ile klibin başlangıcına git.
 
@@ -16,7 +20,7 @@ Hoparlör yalnızca editörde görünür. Sahne oynatılırken gizlenir ve PixiJ
 
 ## v0.6 · Sound & Audio Sprite
 
-1. **Assets → Import** ile ses dosyasını ve varsa JSON’unu birlikte aç. Audio sprite içe aktarıldığında her ses ayrı bir kartta görünür. **Filter sounds** ile isme göre filtrele. Karta tıklayarak veya kartı sahneye sürükleyerek ses ekle. **‹ All assets** ile kütüphaneye dön. Audio sprite kartına tıklayarak içeriğini tekrar açabilirsin.
+1. **Assets → Import** ile ses dosyasını ve varsa JSON’unu birlikte aç. Audio sprite içe aktarıldığında her ses ayrı bir kartta görünür. **Filter sounds** ile isme göre filtrele. Kartı sahneye sürükleyerek ses ekle. **‹ All assets** ile kütüphaneye dön. Audio sprite kartına çift tıklayarak içeriğini tekrar açabilirsin.
 2. Start, Speed, Volume, Loop ve Mute ayarlarını yapıp **Save clip** ile kaydet. Timeline’daki mavi bloğu sürükleyerek zamanı değiştir veya tıklayıp düzenle. **+ Sound** ile yeni klip ekle. Her klip kendi satırındadır ve aynı anda çalabilir.
 3. Düzenlerken ve zaman imlecini sürüklerken ses çalmaz. Play, imlecin bulunduğu noktadan devam eder. Loop açık kliplerin bloğu bir çevrimi gösterir. Normal Play sahnenin sonunda, sürekli Play ise Stop veya Pause ile susar.
 4. Ctrl+S ile ses ve varsa kaynak JSON’u ZIP içindeki audio/ klasörüne kaydet. Export JSON yalnızca sahneyi ve dosya referanslarını verir.
@@ -111,7 +115,7 @@ Tek Sprite veya Container seçip V veya R ile kenar ortasından tek eksende, kö
 
 1. PNG veya WebP dosyalarını Assets alanına bırak. Create atlas ile görselleri seçip adlandır. Pack seçilenleri tek bir PNG görselinde birleştirir. En büyük atlas 4096 × 4096 pikseldir.
 2. Mevcut bir atlas için Import atlas ile TexturePacker JSON dosyasını ve meta.image alanında belirtilen PNG veya WebP dosyasını birlikte seç. Tek sayfalı, piksel koordinatlı JSON Hash ve JSON Array desteklenir.
-3. Assets içinde atlası aç. Kareyi adla filtrele, sahneye sürükle veya tıklayarak ekle. Seçili nesneyi değiştirmek için Inspector içinde Texture ve Frame seç. İsim, dönüşüm ve animasyon korunur.
+3. Assets içinde atlası aç. Kareyi adla filtrele ve sahneye sürükle. Seçili nesneyi değiştirmek için Inspector içinde Texture ve Frame seç. İsim, dönüşüm ve animasyon korunur.
 4. Atlas düğmesi JSON ve görseli ayrı bir ZIP içinde indirir. Proje ZIP’inde her atlas kendi JSON ve görsel dosyasıyla saklanır. Örneğin assets/space-kit.json ve assets/space-kit.png birlikte başka projeye taşınabilir. scene.json atlasın JSON yolunu ve nesnelerin seçtiği kare adlarını tutar. Eski gömülü atlaslar yeniden kayıtta ayrılır. TexturePacker kurulumu gerekmez.
 
 ## İlk prototipi çalıştırma

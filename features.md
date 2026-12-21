@@ -15,6 +15,8 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 ## 1 · İlk kullanılabilir sahne
 
+- Assets kartlarını tek tıklamayla seç, sürükleyerek sahneye ekle. Atlas, audio sprite ve bitmap font içeriğini çift tıklamayla veya Enter ile aç.
+
 - PNG veya WebP dosyasını sürükle ya da Browse ile seç. Assets üzerine bırakınca kütüphaneye ekle, sahneye bırakınca ayrıca imlecin altında bir Sprite oluştur.
 - Sahne veya Hierarchy üzerinden seç. Taşı, döndür, ölçekle, çoğalt, sil ve çizim sırasını değiştir.
 - Inspector üzerinden ad, konum, dönüş, ölçek, anchor, alpha, tint ve blend mode düzenle. Tuval ve alanlar eşzamanlı güncellensin.
@@ -46,7 +48,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 ### v0.6 · Sound & Audio Sprite
 
 - Edit modunda yerel ses dosyalarını bağla ve Timeline üzerinde ileri geri sararken sahneyi sessiz tut. Play sırasında ses kliplerini ve JSON audio sprite aralıklarını Timeline ile eş zamanlı oynat. Stop tüm sesleri durdursun.
-- Assets’te dalga biçimini göster. Timeline’da klibi sürükleyerek başlangıcını değiştir. Ses düzeyi, hız, döngü ve sessize alma ayarlarını klip başına sakla. Audio sprite kartını açıp bölümleri adlarına göre filtrele. Her sesin dalga biçimini, süresini ve döngü durumunu göster. Tıklayarak veya sahneye sürükleyerek seç.
+- Assets’te dalga biçimini göster. Timeline’da klibi sürükleyerek başlangıcını değiştir. Ses düzeyi, hız, döngü ve sessize alma ayarlarını klip başına sakla. Audio sprite kartını açıp bölümleri adlarına göre filtrele. Her sesin dalga biçimini, süresini ve döngü durumunu göster. Tıklayarak seç ve sahneye sürükleyerek klip oluştur.
 
 - Aynı sesi tekrar sürükleyerek bağımsız klipler ekle. Klip sayısını tek bir hoparlör simgesinde göster. Inspector’daki Instance listesinden klip seç ve ilgili Timeline satırını vurgula. Oynatma sırasında simgeyi gizle.
 

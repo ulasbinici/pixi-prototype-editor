@@ -354,6 +354,7 @@
     autoKey = false;
     selectedFrames = [];
     adding = false;
+    pickedAsset = "";
     sheetId = "";
     search = "";
     clipboard = undefined;
@@ -890,6 +891,7 @@
       }),
     );
   }
+  let pickedAsset = $state("");
   let sheetId = $state(""),
     search = $state(""),
     sheetName = $state(""),
@@ -938,18 +940,15 @@
           : visibleFrames
               .slice(Math.min(a, b), Math.max(a, b) + 1)
               .map((f) => f.name);
-    } else if (
-      e.ctrlKey ||
-      e.shiftKey ||
-      e.metaKey ||
-      adding ||
-      selectedFrames.length
-    ) {
+    } else if (e.ctrlKey || e.shiftKey || e.metaKey || adding) {
       selectedFrames = selectedFrames.includes(name)
         ? selectedFrames.filter((n) => n !== name)
         : [...selectedFrames, name];
       anchorFrame = name;
-    } else place(sheet.id, undefined, undefined, name);
+    } else {
+      selectedFrames = [name];
+      anchorFrame = name;
+    }
   }
   function createSequence() {
     sequenceName =
@@ -1156,6 +1155,7 @@
     anchorFrame = "";
     selectedFrames = [];
     adding = false;
+    pickedAsset = "";
     sheetId = id;
     search = "";
     tab = "Assets";
@@ -3278,12 +3278,13 @@
               <button
                 class="soundRegion"
                 draggable="true"
-                title={"Add sound " + region.name}
+                aria-pressed={pickedAsset === region.name}
+                title={"Drag sound " + region.name}
                 ondragstart={(e) => {
                   e.dataTransfer?.setData("orbit-sound", soundSheet!.id);
                   e.dataTransfer?.setData("orbit-region", region.name);
                 }}
-                onclick={() => soundDialog(soundSheet, undefined, region)}
+                onclick={() => (pickedAsset = region.name)}
               >
                 <div class="waveBox">
                   <Waveform
@@ -3303,21 +3304,19 @@
               </button>
             {:else}<small>No matching sounds</small>{/each}
           {:else if bitmap}
-            <button class="import" onclick={() => addBitmap([bitmap!])}>
-              <LetterText />Add text
-            </button>
             {#each glyphs(bitmap).filter((c) => c
                 .toLowerCase()
                 .includes(search.toLowerCase())) as c}
               <button
                 class="glyphTile"
-                title={"Add character " + c}
+                aria-pressed={pickedAsset === c}
+                title={"Drag character " + c}
                 draggable="true"
                 ondragstart={(e) => {
                   e.dataTransfer?.setData("orbit-font", bitmap!.id);
                   e.dataTransfer?.setData("orbit-char", c);
                 }}
-                onclick={() => addBitmap([bitmap!], undefined, undefined, c)}
+                onclick={() => (pickedAsset = c)}
               >
                 <div class="frameBox">
                   <canvas class="thumb" {@attach fontPreview(bitmap, c)}
@@ -3329,15 +3328,8 @@
           {:else if sheet}
             {#each visibleFrames as f (f.name)}
               <button
-                class={[
-                  "frameTile",
-                  {
-                    active: selectedFrames.length
-                      ? selectedFrames.includes(f.name)
-                      : obj?.asset === sheet.id &&
-                        (live?.key ?? obj?.frame) === f.name,
-                  },
-                ]}
+                class="frameTile"
+                aria-pressed={selectedFrames.includes(f.name)}
                 title={f.name +
                   " · " +
                   f.width +
@@ -3380,10 +3372,20 @@
                     asset.regions[0].name,
                   );
                 }}
-                title={(asset.map ? "Open audio sprite " : "Add sound ") +
-                  asset.name}
-                onclick={() =>
-                  asset.map ? browseSheet(asset.id) : soundDialog(asset)}
+                title={(asset.map
+                  ? "Double-click to open audio sprite "
+                  : "Drag sound ") + asset.name}
+                aria-pressed={pickedAsset === asset.id}
+                onclick={() => (pickedAsset = asset.id)}
+                ondblclick={() => {
+                  if (asset.map) browseSheet(asset.id);
+                }}
+                onkeydown={(e) => {
+                  if (e.key === "Enter" && asset.map) {
+                    e.preventDefault();
+                    browseSheet(asset.id);
+                  }
+                }}
               >
                 <div class="waveBox">
                   <Waveform buffer={audioBank.get(asset.id)!.buffer} /><small>
@@ -3403,8 +3405,16 @@
               {#if a.frames}
                 <button
                   class="atlasTile"
-                  title={"Open atlas " + a.name}
-                  onclick={() => browseSheet(a.id)}
+                  title={"Double-click to open atlas " + a.name}
+                  aria-pressed={pickedAsset === a.id}
+                  onclick={() => (pickedAsset = a.id)}
+                  ondblclick={() => browseSheet(a.id)}
+                  onkeydown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      browseSheet(a.id);
+                    }
+                  }}
                 >
                   <img
                     draggable="false"
@@ -3416,12 +3426,11 @@
                 </button>
               {:else}
                 <button
-                  title={a.spine
-                    ? "Add Spine " + a.name
-                    : "Drag onto scene or click to add"}
+                  aria-pressed={pickedAsset === a.id}
+                  title={"Drag onto scene · " + a.name}
                   draggable="true"
                   ondragstart={(e) => e.dataTransfer?.setData("asset", a.id)}
-                  onclick={() => place(a.id)}
+                  onclick={() => (pickedAsset = a.id)}
                 >
                   <img
                     draggable="false"
@@ -3435,13 +3444,23 @@
             {#each s.fonts ?? [] as font}
               <button
                 class="fontTile"
-                title={(font.page ? "Open bitmap font " : "Add text with ") +
-                  font.name}
+                aria-pressed={pickedAsset === font.id}
+                title={(font.page
+                  ? "Double-click to open bitmap font "
+                  : "Drag text with ") + font.name}
                 draggable="true"
                 ondragstart={(e) =>
                   e.dataTransfer?.setData("orbit-font", font.id)}
-                onclick={() =>
-                  font.page ? browseSheet(font.id) : addText(font.id)}
+                onclick={() => (pickedAsset = font.id)}
+                ondblclick={() => {
+                  if (font.page) browseSheet(font.id);
+                }}
+                onkeydown={(e) => {
+                  if (e.key === "Enter" && font.page) {
+                    e.preventDefault();
+                    browseSheet(font.id);
+                  }
+                }}
               >
                 <div class="frameBox">
                   {#if font.page}<canvas

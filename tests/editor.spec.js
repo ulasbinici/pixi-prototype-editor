@@ -297,7 +297,19 @@ test("pack, browse, drag, replace and reload atlas frames", async ({
   });
   await page.goto("http://localhost/");
   await expect(page.locator(".bounds")).toBeVisible();
-  await page.getByTitle("Open atlas Space Kit").click();
+  const moon = page.getByTitle("Drag onto scene · Moon.png");
+  await moon.click();
+  await expect(moon).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".row")).toHaveCount(6);
+  const kitTile = page.getByTitle("Double-click to open atlas Space Kit");
+  await kitTile.click();
+  await expect(kitTile).toHaveAttribute("aria-pressed", "true");
+  await expect(moon).toHaveAttribute("aria-pressed", "false");
+  await kitTile.dblclick();
+  await page.locator(".frameTile").first().click();
+  await page.locator(".frameTile").last().click();
+  await expect(page.locator('.frameTile[aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator(".row")).toHaveCount(6);
   await expect(page.locator(".frameTile")).toHaveCount(6);
   await page
     .locator(".frameTile")
@@ -401,7 +413,10 @@ test("pack, browse, drag, replace and reload atlas frames", async ({
       })),
     );
   await expect(frames).toHaveCount(5);
-  await frames.filter({ hasText: "Rocket.png" }).click();
+  const rocketFrame = frames.filter({ hasText: "Rocket.png" });
+  await rocketFrame.click();
+  await expect(frame).toHaveCount(0);
+  await rocketFrame.dragTo(page.locator(".viewport"));
   await expect(frame).toHaveValue("Rocket.png");
   expect(errors).toEqual([]);
 });
@@ -635,15 +650,17 @@ test("font library icons, glyph drag and export", async ({ page }) => {
   await expect(page.locator(".assetBadge.sheet")).toHaveCount(2);
   await expect(page.locator(".assetBadge.font")).toHaveCount(2);
   await page.screenshot({ path: "test-results/library.png" });
-  const card = page.getByTitle("Open bitmap font Paint Slot Display");
+  const card = page.getByTitle(
+    "Double-click to open bitmap font Paint Slot Display",
+  );
   await card.dragTo(page.locator(".viewport"));
   await expect(page.getByLabel("Content", { exact: true })).toHaveValue(
     "12,500",
   );
-  await card.click();
+  await card.dblclick();
   await page.getByPlaceholder("Filter glyphs").fill("A");
   await page
-    .getByTitle("Add character A", { exact: true })
+    .getByTitle("Drag character A", { exact: true })
     .dragTo(page.locator(".viewport"));
   await expect(page.getByLabel("Content", { exact: true })).toHaveValue("A");
   await page.getByPlaceholder("Filter glyphs").fill("");
@@ -688,7 +705,7 @@ test("animated sprites, custom clips and frame keys", async ({ page }) => {
       .getByRole("button", { name: "Open project" })
       .click();
   };
-  await page.getByTitle("Open atlas Orbit FX").click();
+  await page.getByTitle("Double-click to open atlas Orbit FX").dblclick();
   await page.getByLabel("Add animation", { exact: true }).selectOption("Coin");
   await expect(page.locator(".strip button")).toHaveCount(12);
   await page.getByLabel("Animation", { exact: true }).selectOption("Portal");
@@ -1230,10 +1247,19 @@ test("sound clips use the right sprite, stop and survive reload", async ({
     ]);
   await expect(page.locator(".soundRegion")).toHaveCount(4);
   await page.getByText("‹ All assets").click();
-  await page.getByTitle("Open audio sprite orbit.wav").click();
+  await page
+    .getByTitle("Double-click to open audio sprite orbit.wav")
+    .dblclick();
   await page.getByLabel("Filter sounds").fill("port");
   await expect(page.locator(".soundRegion")).toHaveCount(1);
-  await page.getByTitle("Add sound Portal").click();
+  const portal = page.getByTitle("Drag sound Portal");
+  await portal.click();
+  await expect(portal).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".stage .soundMarker")).toHaveCount(0);
+  await portal.dragTo(page.locator(".viewport"));
+  await page.getByText("Timeline", { exact: true }).click();
+  await page.getByTitle("Edit sound Portal").click();
   await expect(page.getByLabel("Audio sprite")).toHaveValue("Portal");
   await expect(
     page.getByRole("checkbox", { name: "Loop", exact: true }),
@@ -1337,7 +1363,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
         buffer: Buffer.from(JSON.stringify({ sprite: { Pulse: [300, 400] } })),
       },
     ]);
-  const pulse = page.getByTitle("Add sound Pulse");
+  const pulse = page.getByTitle("Drag sound Pulse");
   await pulse.dragTo(page.locator(".viewport"));
   await expect(page.getByLabel("Sound start")).toHaveValue("1.25");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -1369,7 +1395,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
     .last()
     .setInputFiles("public/examples/orbit-sfx/orbit.wav");
   await page.getByText("Cancel", { exact: true }).click();
-  const single = page.getByTitle("Add sound orbit.wav");
+  const single = page.getByTitle("Drag sound orbit.wav");
   for (let i = 0; i < 5; i++) await single.dragTo(page.locator(".viewport"));
   await expect(markers).toHaveCount(1);
   await expect(markers).toHaveText("6");
