@@ -26,7 +26,8 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 - Container ile grupla, kilitle, gizle. Izgaraya ve nesne kenarlarına hizala.
 - Render Layer oluştur, nesne bağla veya ayır. Örneğin karaktere bağlı bir etiketi ön planda çiz. Karakter hareket ettiğinde etiket onu takip etsin.
-- Sprite sheet JSON ve atlas görsellerini eşleştir. Tek kare seç veya AnimatedSprite için kare sırası, FPS ve loop belirle.
+- Assets üzerinden tek sayfalı atlas oluştur, içe aktar ve dışa aktar. Kareyi Inspector üzerinden seç. AnimatedSprite kare sırası, FPS ve loop ileride eklenecek.
+- Seçim çerçevesinde sekiz ölçek tutamacı, dış köşelerde döndürme alanları ve taşınabilir pivot kullan.
 - Bitmap Font dosyasını ve sayfalarını içe aktar. Bitmap Text üzerinde metin, boyut, hizalama ve harf aralığını düzenle.
 - Graphics alt araç çubuğundan dikdörtgen, yuvarlatılmış dikdörtgen, daire, elips, yıldız veya çokgen seç. Dolgu ve konturu sonradan düzenle.
 - Spine için JSON veya SKEL, atlas ve dokuları birlikte yükle. Skin ve animasyon listelerini dosyadan oku. Loop, hız ve önizleme zamanı sun.

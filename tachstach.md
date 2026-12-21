@@ -23,7 +23,7 @@ GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin k
 - Seçim, yakınlaştırma ve aktif araç editör durumunda kalır. Play ayrı bir çalışma kopyası kullanır. Stop bu kopyayı bırakır.
 - Inspector ve tuval aynı değişiklik komutlarını kullanır. Bir sürükleme tek geri alma adımıdır.
 - Nesne türü eklerken varsayılan verisini, çizimini ve Inspector alanlarını birlikte tanımlarız. İlk aşamada harici eklenti sistemi kurmayız.
-- Hiyerarşi için parentId, çizim katmanı için renderLayerId saklanır. [PixiJS Render Layers](https://pixijs.com/8.x/guides/concepts/render-layers) bağlantıları sahne yeniden kurulurken tekrar uygulanır.
+- Hiyerarşi için parent, çizim katmanı için layer saklanır. [PixiJS Render Layers](https://pixijs.com/8.x/guides/concepts/render-layers) bağlantıları sahne yeniden kurulurken tekrar uygulanır.
 
 ## Modül adayları
 

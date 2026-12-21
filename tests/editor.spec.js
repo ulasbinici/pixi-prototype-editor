@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { unzipSync, strFromU8 } from "fflate";
+import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import { build } from "vite";
 test.use({
   launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
@@ -83,6 +83,14 @@ test("edit, preview, export and reopen", async ({ page }) => {
   const zip = await save(page.getByTitle("Save project ZIP"));
   const data = unzipSync(zip);
   expect(JSON.parse(strFromU8(data["scene.json"]))).toEqual(doc);
+  expect(doc.assets.every((a) => !("frames" in a))).toBe(true);
+  expect(doc.assets.find((a) => a.name === "Space Kit").path).toBe(
+    "assets/space-kit.json",
+  );
+  const kit = JSON.parse(strFromU8(data["assets/space-kit.json"]));
+  expect(kit.meta.image).toBe("space-kit.png");
+  expect(Object.keys(kit.frames)).toHaveLength(6);
+  expect(data["assets/space-kit.png"]).toBeDefined();
   const inputs = page.locator("input[type=file]");
   await inputs.last().setInputFiles({
     name: "test.png",
@@ -90,12 +98,15 @@ test("edit, preview, export and reopen", async ({ page }) => {
     buffer: Buffer.from(data["assets/rocket.png"]),
   });
   await expect(page.locator(".row")).toHaveCount(6);
-  page.on("dialog", (d) => d.accept());
   await inputs.first().setInputFiles({
     name: "scene.zip",
     mimeType: "application/zip",
     buffer: zip,
   });
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
   await expect(page.locator(".row")).toHaveCount(5);
   // Run the exported scene in an empty document with only the runtime bundle.
   const result = await build({
@@ -143,4 +154,290 @@ test("edit, preview, export and reopen", async ({ page }) => {
   expect(positions[1]).toBeGreaterThan(477);
   expect(positions[2]).toBe(830);
   expect(errors).toEqual([]);
+});
+test("hierarchy, tools and render layers survive project reload", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  const row = (name) => page.locator(".row .name").filter({ hasText: name });
+  await row("Moon").click({ modifiers: ["Shift"] });
+  await page.keyboard.press("Control+g");
+  await expect(row("Container")).toHaveCount(1);
+  await page.getByTitle("Toggle container").click();
+  await expect(row("Rocket")).toHaveCount(0);
+  await page.getByTitle("Toggle container").click();
+  await page.keyboard.press("w");
+  const axis = page.getByTitle("Move X", { exact: true });
+  const box = await axis.boundingBox();
+  await page.mouse.move(box.x + 10, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 65, box.y + 10);
+  await page.mouse.up();
+  await page.keyboard.press("Control+Shift+g");
+  await row("Rocket").click();
+  expect(
+    Number(await page.locator(".props input").first().inputValue()),
+  ).toBeGreaterThan(477);
+  await page.keyboard.press("Control+z");
+  await row("Saturn").dragTo(row("Container"));
+  await row("Saturn").click();
+  const parent = page.getByLabel("Parent", { exact: true });
+  await expect(parent).not.toHaveValue("");
+  await parent.selectOption("");
+  await expect(page.locator(".props input").first()).toHaveValue("949");
+  await row("Container").click();
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Control+v");
+  await expect(page.locator(".row")).toHaveCount(9);
+  await page.keyboard.press("Control+z");
+  await row("Rocket").click();
+  await page.getByTitle("Create render layer").click();
+  await page
+    .getByLabel("Render layer", { exact: true })
+    .selectOption({ label: "Layer 1" });
+  await page.getByRole("button", { name: "Hierarchy", exact: true }).click();
+  await page.keyboard.press("e");
+  await expect(page.locator(".ring")).toBeVisible();
+  await page.screenshot({ path: "test-results/scene.png" });
+  const ring = await page.locator(".ring").boundingBox();
+  await page.mouse.move(ring.x + 95, ring.y + 54);
+  await page.mouse.down();
+  await page.keyboard.down("Shift");
+  await page.mouse.move(ring.x + 54, ring.y + 95);
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(page.locator(".props input").nth(3)).toHaveValue("90");
+  await page.keyboard.press("r");
+  await expect(page.locator(".anchorDot.coincident")).toBeVisible();
+  await expect(page.locator(".scaleHandle")).toHaveCount(8);
+  const move = async (selector, dx, dy) => {
+    const b = await page.locator(selector).boundingBox();
+    const x = b.x + b.width / 2,
+      y = b.y + b.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 4 });
+    await page.mouse.up();
+  };
+  const boxBefore = await page.locator(".bounds").boundingBox();
+  await move('[aria-label="Resize e"]', 0, 36);
+  const boxAfter = await page.locator(".bounds").boundingBox();
+  expect(boxAfter.height - boxBefore.height).toBeCloseTo(36, 0);
+  expect(boxAfter.width).toBeCloseTo(boxBefore.width, 0);
+  await move('[aria-label="Resize se"]', -20, 24);
+  const resized = await page.locator(".bounds").boundingBox();
+  expect(resized.width).toBeGreaterThan(boxAfter.width + 18);
+  expect(resized.height).toBeGreaterThan(boxAfter.height + 22);
+  await move(".editPivot", 24, 16);
+  const fixed = await page.locator(".bounds").boundingBox();
+  expect(fixed.x).toBeCloseTo(resized.x, 1);
+  expect(fixed.y).toBeCloseTo(resized.y, 1);
+  await expect(page.getByLabel("Pivot X")).not.toHaveValue("0");
+  await expect(page.locator(".anchorDot.coincident")).toHaveCount(0);
+  const anchor = await page.locator(".anchorDot").boundingBox();
+  expect(anchor.x + anchor.width / 2).toBeCloseTo(fixed.x + fixed.width / 2, 1);
+  expect(anchor.y + anchor.height / 2).toBeCloseTo(
+    fixed.y + fixed.height / 2,
+    1,
+  );
+  await page.screenshot({ path: "test-results/handles.png" });
+  await move('[aria-label="Rotate nw"]', 35, 0);
+  await expect(page.locator(".props input").nth(3)).not.toHaveValue("90");
+  const pending = page.waitForEvent("download");
+  await page.getByTitle("Save project ZIP").click();
+  const file = await (await pending).path();
+  await page.getByTitle("New scene").click();
+  await page.getByRole("dialog").getByText("Create scene").click();
+  await expect(page.locator(".row")).toHaveCount(0);
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "test.zip",
+      mimeType: "application/zip",
+      buffer: await readFile(file),
+    });
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
+  await expect(page.getByTitle("Toggle container")).toHaveCount(1);
+  await row("Rocket").click();
+  await expect(parent).not.toHaveValue("");
+  await expect(
+    page.getByLabel("Render layer", { exact: true }),
+  ).not.toHaveValue("");
+  expect(errors).toEqual([]);
+});
+test("pack, browse, drag, replace and reload atlas frames", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  await page.getByTitle("Open atlas Space Kit").click();
+  await expect(page.locator(".frameTile")).toHaveCount(6);
+  await page
+    .locator(".frameTile")
+    .filter({ hasText: "Astronaut.png" })
+    .dragTo(page.locator(".viewport"));
+  const sample = page.getByLabel("Sprite frame");
+  await expect(sample).toHaveValue("Astronaut.png");
+  await page.screenshot({ path: "test-results/space-kit.png" });
+  const kit = page.waitForEvent("download");
+  await page.getByTitle("Export atlas ZIP").click();
+  await (await kit).saveAs("test-results/Space-Kit.zip");
+  await sample.selectOption("Asteroid.png");
+  await expect(sample).toHaveValue("Asteroid.png");
+  await page.getByText("‹ All assets").click();
+  await page.getByText("Create atlas").click();
+  await page.getByLabel("Atlas name").fill("Space");
+  await page.getByText("Pack 5 images").click();
+  const frames = page.locator(".frameTile");
+  await expect(frames).toHaveCount(5);
+  const getFile = async (button) => {
+    const pending = page.waitForEvent("download");
+    await button.click();
+    return readFile(await (await pending).path());
+  };
+  const packed = unzipSync(await getFile(page.getByTitle("Export atlas ZIP")));
+  expect(
+    Object.keys(JSON.parse(strFromU8(packed["Space.json"])).frames),
+  ).toHaveLength(5);
+  await page.getByPlaceholder("Filter frames").fill("Rock");
+  await expect(frames).toHaveCount(1);
+  await frames.first().dragTo(page.locator(".viewport"));
+  const frame = page.getByLabel("Sprite frame");
+  await expect(frame).toHaveValue("Rocket.png");
+  await frame.selectOption("Moon.png");
+  await page.getByPlaceholder("Filter frames").fill("");
+  await page.screenshot({ path: "test-results/atlas.png" });
+  await page.getByLabel("Texture source").selectOption({ label: "Rocket.png" });
+  await expect(frame).toHaveCount(0);
+  await page.getByLabel("Texture source").selectOption({ label: "▦ Space" });
+  await frame.selectOption("Saturn.png");
+  const saved = await getFile(page.getByTitle("Save project ZIP"));
+  await page.getByTitle("New scene").click();
+  await page.getByRole("dialog").getByText("Create scene").click();
+  await page.locator("input[type=file]").first().setInputFiles({
+    name: "saved.zip",
+    mimeType: "application/zip",
+    buffer: saved,
+  });
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
+  await expect(frame).toHaveValue("Saturn.png");
+  const files = unzipSync(saved);
+  const scene = JSON.parse(strFromU8(files["scene.json"]));
+  const atlas = scene.assets.find((a) => a.name === "Space");
+  const meta = JSON.parse(strFromU8(files[atlas.path]));
+  const pair = {
+    [atlas.path.slice(7)]: files[atlas.path],
+    [meta.meta.image]: files["assets/" + meta.meta.image],
+  };
+  expect(meta.frames).toEqual(
+    JSON.parse(strFromU8(packed["Space.json"])).frames,
+  );
+  delete files[atlas.path];
+  atlas.path = "assets/" + meta.meta.image;
+  atlas.frames = Object.entries(meta.frames).map(([name, f]) => ({
+    name,
+    ...f.frame,
+    rotated: false,
+    ox: 0,
+    oy: 0,
+    width: f.frame.w,
+    height: f.frame.h,
+  }));
+  files["scene.json"] = strToU8(JSON.stringify(scene));
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "legacy.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from(zipSync(files)),
+    });
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
+  await expect(frame).toHaveValue("Saturn.png");
+  await expect(page.locator(".notice")).toHaveCount(0);
+  await page.getByTitle("New scene").click();
+  await page.getByRole("dialog").getByText("Create scene").click();
+  await page
+    .locator("input[type=file]")
+    .last()
+    .setInputFiles(
+      Object.entries(pair).map(([name, bytes]) => ({
+        name,
+        mimeType: name.endsWith("json") ? "application/json" : "image/png",
+        buffer: Buffer.from(bytes),
+      })),
+    );
+  await expect(frames).toHaveCount(5);
+  await frames.filter({ hasText: "Rocket.png" }).click();
+  await expect(frame).toHaveValue("Rocket.png");
+  expect(errors).toEqual([]);
+});
+test("ungroup confirms deletion of container tracks only and undoes in one step", async ({
+  page,
+}) => {
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  await page.keyboard.press("Control+g");
+  await page.getByText("Timeline", { exact: true }).click();
+  await page.getByLabel("Playhead seconds").fill("1");
+  await page.getByLabel("Playhead seconds").press("Tab");
+  await page.getByTitle("Keyframe Rotation").click();
+  const snapshot = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByText("Export JSON").click();
+    return JSON.parse(await readFile(await (await pending).path(), "utf8"));
+  };
+  const before = await snapshot();
+  const group = before.items.find((i) => i.group);
+  expect(before.clips.some((c) => c.target === group.id)).toBe(true);
+  const modal = page.getByRole("dialog");
+  await page.getByTitle("Ungroup (Ctrl+Shift+G)").click();
+  await expect(modal).toContainText("delete its animation");
+  await expect(modal.getByText("Cancel")).toBeFocused();
+  await page.screenshot({ path: "test-results/modal.png" });
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Escape");
+  await expect(modal).toHaveCount(0);
+  expect(await snapshot()).toEqual(before);
+  await page.keyboard.press("Control+Shift+g");
+  await modal.getByText("Ungroup & delete animation").click();
+  const after = await snapshot();
+  expect(after.items.some((i) => i.group)).toBe(false);
+  expect(after.clips.map((c) => c.id)).toEqual(
+    before.clips.filter((c) => c.target !== group.id).map((c) => c.id),
+  );
+  await page.keyboard.press("Control+z");
+  expect(await snapshot()).toEqual(before);
 });

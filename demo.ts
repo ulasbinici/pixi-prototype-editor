@@ -1,4 +1,5 @@
 import type { Scene, Item } from "./runtime";
+import { spaceKit } from "./space-kit";
 export const uid = () => crypto.randomUUID();
 export const blank = (): Scene => ({
   version: 1,
@@ -196,5 +197,8 @@ export function demo() {
       ease: "sine.inOut",
     },
   );
+  const kit = spaceKit();
+  s.assets.push(kit.asset);
+  images.set(kit.asset.id, kit.src);
   return { s, images };
 }

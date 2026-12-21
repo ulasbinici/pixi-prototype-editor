@@ -1,15 +1,26 @@
+import { world, drawOrder, ancestors, subtree, matrix } from "./scene";
+import type { Item } from "./runtime";
 import { Application, Texture } from "pixi.js";
-import { player, check, type Scene } from "./runtime";
+import {
+  atlasJSON,
+  resolveSheets,
+  player,
+  check,
+  validateRegions,
+  type Scene,
+} from "./runtime";
 import { unzipSync, zipSync, strToU8, strFromU8 } from "fflate";
 
 export const app = new Application();
 export const sources = new Map<string, string>();
+export const images = new Map<string, HTMLImageElement>();
 const textures = new Map<string, Texture>();
 let view: ReturnType<typeof player> | undefined;
 export async function register(id: string, src: string) {
   const img = new Image();
   img.src = src;
   await img.decode();
+  images.set(id, img);
   sources.set(id, src);
   textures.set(id, Texture.from(img));
   return img;
@@ -27,42 +38,97 @@ export function render(time: number) {
   app.render();
 }
 export function hit(s: Scene, x: number, y: number) {
-  return [...s.items].reverse().find((i) => {
-    if (!i.visible || i.locked) return false;
-    const a = (i.rotation * Math.PI) / 180,
-      dx = x - i.x,
-      dy = y - i.y;
-    const t = textures.get(i.asset)!;
-    const u =
-      (dx * Math.cos(a) + dy * Math.sin(a)) / i.scale / t.width + i.anchorX;
-    const v =
-      (dy * Math.cos(a) - dx * Math.sin(a)) / i.scale / t.height + i.anchorY;
-    return u >= 0 && u <= 1 && v >= 0 && v <= 1;
-  });
+  return drawOrder(s)
+    .reverse()
+    .find((node) => {
+      if ([node, ...ancestors(s, node)].some((n) => !n.visible || n.locked))
+        return false;
+      const p = matrix(world(s, node.id)).applyInverse({ x, y });
+      const [w, h] = dimensions(s, node);
+      const u = p.x / w + node.anchorX,
+        v = p.y / h + node.anchorY;
+      return u >= 0 && u <= 1 && v >= 0 && v <= 1;
+    });
 }
-export function dimensions(id: string) {
-  const t = textures.get(id)!;
+export function bounds(s: Scene, item: Item, relative = false) {
+  const inverse = relative ? matrix(world(s, item.id)).invert() : null;
+  const points = subtree(s, [item.id])
+    .filter((i) => !i.group)
+    .flatMap((i) => {
+      const w = world(s, i.id),
+        [width, height] = dimensions(s, i);
+      return [0, 1].flatMap((x) =>
+        [0, 1].map((y) =>
+          (inverse ? inverse.clone().append(matrix(w)) : matrix(w)).apply({
+            x: (x - i.anchorX) * width,
+            y: (y - i.anchorY) * height,
+          }),
+        ),
+      );
+    });
+  if (!points.length)
+    points.push(matrix(world(s, item.id)).apply({ x: 0, y: 0 }));
+  const xs = points.map((p) => p.x),
+    ys = points.map((p) => p.y);
+  const left = Math.min(...xs),
+    right = Math.max(...xs),
+    top = Math.min(...ys),
+    bottom = Math.max(...ys);
+  return {
+    left,
+    right,
+    top,
+    bottom,
+    width: right - left,
+    height: bottom - top,
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+  };
+}
+function dimensions(s: Scene, i: Item) {
+  if (i.frame) {
+    const frame = s.assets
+      .find((a) => a.id === i.asset)!
+      .frames!.find((f) => f.name === i.frame)!;
+    return [frame.width, frame.height];
+  }
+  const t = textures.get(i.asset)!;
   return [t.width, t.height];
 }
 export function download(s: Scene, zip: boolean) {
   check(s);
-  const json = JSON.stringify(s, null, 2);
+  const assets = s.assets.map(({ frames, ...asset }) =>
+    frames
+      ? { ...asset, path: asset.path.replace(/\.(png|webp)$/i, ".json") }
+      : asset,
+  );
+  if (new Set(assets.map((a) => a.path)).size !== assets.length)
+    throw Error("Duplicate asset path");
+  const json = JSON.stringify({ ...s, assets }, null, 2);
   const files: Record<string, Uint8Array> = { "scene.json": strToU8(json) };
   if (zip)
-    for (const a of s.assets) {
+    for (const [index, a] of s.assets.entries()) {
+      if (a.frames)
+        files[assets[index].path] = strToU8(
+          atlasJSON(a, a.path.slice("assets/".length)),
+        );
       const src = sources.get(a.id);
       if (!src) throw Error("Missing " + a.name);
       files[a.path] = Uint8Array.from(atob(src.split(",")[1]), (ch) =>
         ch.charCodeAt(0),
       );
     }
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
+  saveBlob(
+    zip ? s.name + ".zip" : "scene.json",
     zip
       ? new Blob([new Uint8Array(zipSync(files, { level: 0 }))])
       : new Blob([json], { type: "application/json" }),
   );
-  link.download = zip ? s.name + ".zip" : "scene.json";
+}
+export function saveBlob(name: string, blob: Blob) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
@@ -77,7 +143,10 @@ export function readFile(file: Blob): Promise<string> {
 export async function openProject(file: File) {
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
   const s: Scene = JSON.parse(strFromU8(files["scene.json"]));
-  check(s);
+  await resolveSheets(s, async (path) => {
+    if (!files[path]) throw Error("Missing " + path);
+    return strFromU8(files[path]);
+  });
   const replacements = new Map<string, string>();
   for (const a of s.assets) {
     if (!files[a.path]) throw Error("Missing " + a.path);
@@ -85,14 +154,15 @@ export async function openProject(file: File) {
     const type = a.path.toLowerCase().endsWith(".png")
       ? "image/png"
       : "image/webp";
-    await register(
+    const img = await register(
       key,
       await readFile(new Blob([new Uint8Array(files[a.path])], { type })),
     );
+    if (a.frames) validateRegions(a.frames, img.width, img.height);
     replacements.set(a.id, key);
     a.id = key;
   }
-  for (const i of s.items) i.asset = replacements.get(i.asset)!;
+  for (const i of s.items) if (!i.group) i.asset = replacements.get(i.asset)!;
   return s;
 }
 export function prune(keep: Set<string>) {
@@ -100,6 +170,7 @@ export function prune(keep: Set<string>) {
     if (!keep.has(id)) {
       t.destroy(true);
       textures.delete(id);
+      images.delete(id);
       sources.delete(id);
     }
 }

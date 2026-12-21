@@ -9,8 +9,15 @@
     round,
     type Frame,
   } from "./keyframes";
+  import { pack, importSheet, exportSheet, thumbnail } from "./atlas";
   import { onMount } from "svelte";
   import {
+    Magnet,
+    FolderPlus,
+    Scaling,
+    Group,
+    Ungroup,
+    Crosshair,
     Orbit,
     FolderOpen,
     Save,
@@ -46,7 +53,27 @@
     RotateCcw,
   } from "lucide-svelte";
   import { blank, demo, sprite, uid } from "./demo";
-  import { check, fields, type Scene, type Item, type Field } from "./runtime";
+  import {
+    matrix,
+    world,
+    local,
+    compose,
+    ancestors,
+    roots,
+    subtree,
+    paste,
+    group,
+    ungroup,
+    reparent,
+  } from "./scene";
+  import {
+    check,
+    tree,
+    fields,
+    type Scene,
+    type Item,
+    type Field,
+  } from "./runtime";
   import {
     app,
     sources,
@@ -54,7 +81,7 @@
     render,
     register,
     hit,
-    dimensions,
+    bounds,
     download,
     readFile,
     openProject,
@@ -104,11 +131,17 @@
     time = 0;
   }
   function select(id = "") {
+    selection = id ? [id] : [];
     selected = id;
     clipId = "";
     stop();
   }
   function install(doc: Scene) {
+    sheetId = "";
+    search = "";
+    clipboard = undefined;
+    collapsed = [];
+    layerPanel = false;
     length = 3;
     s = doc;
     select(s.items.at(-1)?.id);
@@ -148,7 +181,6 @@
     return () => cancelAnimationFrame(frame);
   });
   const obj = $derived(s.items.find((i) => i.id === selected));
-  const dims = $derived(obj ? dimensions(obj.asset) : [0, 0]);
   const z = $derived(
     Math.max(0.01, Math.min((vw - 70) / s.width, (vh - 70) / s.height)) * zoom,
   );
@@ -188,7 +220,7 @@
     update((d) => writeTrack(d, selected, f, list), record);
   }
   function insert(f: Field, t = time, v?: number) {
-    if (!obj || obj.locked) return;
+    if (!obj || blocked(obj)) return;
     const at = round(t);
     const list = [...tracks.get(f)!];
     const found = list.find((k) => Math.abs(k.time - at) < 1e-6);
@@ -225,7 +257,7 @@
     else edit({ [k]: v });
   }
   function modify(patch: Partial<Frame>, record = true) {
-    if (!current || obj?.locked) return;
+    if (!current || (obj && blocked(obj))) return;
     const i = keys.indexOf(current);
     const k = { ...current, ...patch };
     if (!Number.isFinite(k.time) || !Number.isFinite(k.value)) return;
@@ -247,7 +279,7 @@
     focusKey(field, k);
   }
   function deleteKey() {
-    if (!current || obj?.locked) return;
+    if (!current || (obj && blocked(obj))) return;
     if (current.time === 0 && keys.length > 1) {
       notify(
         "The first key holds the starting value. Remove later keys first.",
@@ -263,7 +295,7 @@
   }
   function slide(e: PointerEvent, f: Field, k: Frame) {
     focusKey(f, k);
-    if (k.time === 0 || obj?.locked) return;
+    if (k.time === 0 || (obj && blocked(obj))) return;
     length = span;
     const width = (e.currentTarget as HTMLElement).parentElement!.clientWidth;
     const origin = s,
@@ -346,93 +378,317 @@
       record,
     );
   }
+  let selection = $state.raw<string[]>([]);
+  let collapsed = $state.raw<string[]>([]);
+  let layerPanel = $state(false);
+  let tool = $state("v");
+  let snap = $state(false);
+  let clipboard: { scene: Scene; ids: string[] } | undefined;
+  const rows = $derived(tree(s, collapsed, true));
+  const chosen = $derived(roots(s, selection));
+  const outlines = $derived(
+    chosen
+      .filter((i) => [i, ...ancestors(s, i)].every((n) => n.visible))
+      .map(outline),
+  );
+  function choose(ids: string[]) {
+    const at = time;
+    select(ids.at(-1));
+    selection = ids;
+    if (tab === "Timeline") seek(at);
+  }
+  function pick(id: string, e: MouseEvent) {
+    choose(
+      e.ctrlKey || e.shiftKey || e.metaKey
+        ? selection.includes(id)
+          ? selection.filter((n) => n !== id)
+          : [...selection, id]
+        : [id],
+    );
+  }
+  function blocked(i: Item) {
+    return [i, ...ancestors(s, i)].some((a) => a.locked);
+  }
+  function createGroup(empty = false) {
+    const id = uid();
+    if (!empty && (!chosen.length || chosen.some(blocked))) return;
+    update((d) => group(d, empty ? [] : selection, id));
+    if (s.items.some((i) => i.id === id)) select(id);
+    layerPanel = false;
+  }
+  import Modal from "./Modal.svelte";
+  type Question = {
+    title: string;
+    message: string;
+    detail: string;
+    action: string;
+  };
+  let question = $state.raw<
+    (Question & { finish: (ok: boolean) => void }) | null
+  >(null);
+  function ask(options: Question) {
+    return new Promise<boolean>((resolve) => {
+      question = {
+        ...options,
+        finish(ok) {
+          question = null;
+          resolve(ok);
+        },
+      };
+    });
+  }
+  async function dissolve() {
+    if (!obj?.group || blocked(obj)) return;
+    const animated =
+      obj.keyed?.length || s.clips.some((c) => c.target === obj.id);
+    if (
+      animated &&
+      !(await ask({
+        title: "Ungroup container?",
+        message: `Ungroup “${obj.name}” and delete its animation?`,
+        detail: "Child objects will keep their own animations.",
+        action: "Ungroup & delete animation",
+      }))
+    )
+      return;
+    const ids = s.items.filter((i) => i.parent === selected).map((i) => i.id);
+    const g = obj;
+    update((d) => ungroup(d, g));
+    if (!s.items.some((i) => i.id === g.id)) choose(ids);
+  }
+  function copySelection() {
+    if (chosen.length) clipboard = { scene: s, ids: selection };
+  }
+  function pasteSelection(source = clipboard) {
+    if (!source) return;
+    let ids: string[] = [];
+    update((d) => {
+      ids = paste(d, source.scene, source.ids);
+    });
+    choose(ids);
+  }
+  function duplicate() {
+    if (chosen.length) pasteSelection({ scene: s, ids: selection });
+  }
   function remove() {
     if (current && tab === "Timeline") {
       deleteKey();
       return;
     }
-    if (!obj || obj.locked) return;
+    if (!chosen.length || chosen.some(blocked)) return;
+    const ids = new Set(subtree(s, selection).map((i) => i.id));
     update((d) => {
-      d.items = d.items.filter((i) => i.id !== selected);
-      d.clips = d.clips.filter((c) => c.target !== selected);
+      d.items = d.items.filter((i) => !ids.has(i.id));
+      d.clips = d.clips.filter((c) => !ids.has(c.target));
     });
     select();
   }
-  function duplicate() {
-    if (!obj) return;
-    const copy = {
-      ...obj,
-      id: uid(),
-      name: obj.name + " copy",
-      x: obj.x + 24,
-      y: obj.y + 24,
-      locked: false,
-    };
-    update((d) => {
-      d.items.push(copy);
-      d.clips.push(
-        ...d.clips
-          .filter((c) => c.target === selected)
-          .map((c) => ({ ...c, target: copy.id, id: uid() })),
-      );
-    });
-    select(copy.id);
-  }
-  let moving = $state("");
-  let slot = $state(-1);
-
+  let moving = $state(""),
+    inside = $state(""),
+    slot = $state(-1);
   function order(delta: number) {
-    const from = s.items.findIndex((i) => i.id === selected);
-    const to = from + delta;
-    if (from < 0 || to === from || to < 0 || to >= s.items.length) return;
+    if (!obj) return;
+    const siblings = s.items.filter((i) => i.parent === obj?.parent);
+    const target = siblings[siblings.indexOf(obj) + delta];
+    if (!target) return;
     update((d) => {
-      const [item] = d.items.splice(from, 1);
-      d.items.splice(to, 0, item);
+      const a = d.items.findIndex((i) => i.id === selected),
+        b = d.items.findIndex((i) => i.id === target.id);
+      [d.items[a], d.items[b]] = [d.items[b], d.items[a]];
     });
   }
-
+  let afterRow = false;
   function locateSlot(e: DragEvent) {
     if (!moving) return;
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-    const rows = (e.currentTarget as HTMLElement).querySelectorAll(".row");
-    const index = Array.from(rows).findIndex((row) => {
-      const rect = row.getBoundingClientRect();
-      return e.clientY < rect.top + rect.height / 2;
-    });
-    slot = index < 0 ? rows.length : index;
+    inside = "";
+    slot = rows.length;
+    afterRow = false;
+    const elements = (e.currentTarget as HTMLElement).querySelectorAll(".row");
+    for (let j = 0; j < elements.length; j++) {
+      const rect = elements[j].getBoundingClientRect();
+      const fraction = (e.clientY - rect.top) / rect.height;
+      if (fraction > 1) continue;
+      if (rows[j].item.group && fraction > 0.22 && fraction < 0.78) {
+        inside = rows[j].item.id;
+        slot = -1;
+      } else {
+        afterRow =
+          fraction > 0.5 &&
+          (!rows[j].item.group || rows[j + 1]?.depth !== rows[j].depth + 1);
+        slot = j + (afterRow ? 1 : 0);
+      }
+      return;
+    }
   }
-
   function endMove() {
     moving = "";
+    inside = "";
     slot = -1;
   }
-
   function dropRow(e: DragEvent) {
     if (!moving) return;
     locateSlot(e);
-    const from = s.items.findIndex((i) => i.id === moving);
-    // Hierarchy lists the last Pixi child first. Remove the source before inserting.
-    const boundary = s.items.length - slot;
-    if (from >= 0) {
-      select(moving);
-      order(boundary - (from < boundary ? 1 : 0) - from);
+    const reference = rows[slot - (afterRow ? 1 : 0)]?.item;
+    const parent = inside || reference?.parent;
+    const id = moving;
+    if (id !== reference?.id && id !== inside) {
+      update((d) => {
+        const i = d.items.find((n) => n.id === id)!;
+        reparent(d, i, parent);
+        d.items.splice(d.items.indexOf(i), 1);
+        const index = reference
+          ? d.items.findIndex((n) => n.id === reference.id) + (afterRow ? 0 : 1)
+          : inside
+            ? d.items.length
+            : 0;
+        d.items.splice(index, 0, i);
+      });
+      if (inside) collapsed = collapsed.filter((n) => n !== inside);
+      select(id);
     }
     endMove();
   }
-  function place(asset: string, x = s.width / 2, y = s.height / 2) {
+  function layerAction(id: string, action: number) {
+    update((d) => {
+      const layers = (d.layers ??= []);
+      const index = layers.findIndex((l) => l.id === id);
+      if (!id) {
+        layers.push({ id: uid(), name: "Layer " + (layers.length + 1) });
+        return;
+      }
+      if (!action) {
+        layers.splice(index, 1);
+        for (const item of d.items) if (item.layer === id) delete item.layer;
+      } else if (layers[index + action])
+        layers.splice(index + action, 0, ...layers.splice(index, 1));
+    });
+  }
+  function setTool(k: string) {
+    hand = false;
+    tool = k;
+  }
+  function focusSelected() {
+    if (!obj) return;
+    const b = bounds(s, obj),
+      fitScale = z / zoom;
+    zoom = Math.max(
+      0.1,
+      Math.min(
+        6,
+        (Math.min(vw / Math.max(1, b.width), vh / Math.max(1, b.height)) *
+          0.65) /
+          fitScale,
+      ),
+    );
+    px = (s.width / 2 - b.x) * z;
+    py = (s.height / 2 - b.y) * z;
+  }
+  function align(axis: "x" | "y", edge: number) {
+    if (!chosen.length || chosen.some(blocked)) return;
+    const boxes = chosen.map((i) => bounds(s, i));
+    const size = axis === "x" ? "width" : "height";
+    const low =
+      boxes.length === 1
+        ? 0
+        : Math.min(...boxes.map((b) => b[axis] - b[size] / 2));
+    const high =
+      boxes.length === 1
+        ? axis === "x"
+          ? s.width
+          : s.height
+        : Math.max(...boxes.map((b) => b[axis] + b[size] / 2));
+    update((d) =>
+      chosen.forEach((i, j) => {
+        const b = boxes[j],
+          w = world(s, i.id);
+        w[axis] +=
+          (low + high) / 2 + (edge * (high - low - b[size])) / 2 - b[axis];
+        Object.assign(
+          d.items.find((n) => n.id === i.id)!,
+          local(world(s, i.parent), w),
+        );
+      }),
+    );
+  }
+  let sheetId = $state(""),
+    search = $state(""),
+    sheetName = $state(""),
+    packing = $state(false);
+  let packOpen = $state(false);
+  let picked = $state.raw<string[]>([]);
+  const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
+  const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
+  const region = $derived(
+    sourceAsset?.frames?.find((f) => f.name === obj?.frame),
+  );
+  function browseSheet(id: string) {
+    sheetId = id;
+    search = "";
+    tab = "Assets";
+  }
+  function packStart() {
+    picked = s.assets.filter((a) => !a.frames).map((a) => a.id);
+    sheetName = "Atlas " + (1 + s.assets.filter((a) => a.frames).length);
+    packOpen = true;
+  }
+  async function createAtlas() {
+    packing = true;
+    try {
+      const asset = await pack(
+        sheetName.trim(),
+        s.assets.filter((a) => picked.includes(a.id)),
+      );
+      update((d) => d.assets.push(asset));
+      browseSheet(asset.id);
+      packOpen = false;
+    } catch (e) {
+      packOpen = false;
+      error(e);
+    } finally {
+      packing = false;
+    }
+  }
+  function changeAsset(id: string) {
+    const asset = s.assets.find((a) => a.id === id)!;
+    edit({ asset: id, frame: asset.frames?.[0].name });
+    if (asset.frames) browseSheet(id);
+    else browseSheet("");
+  }
+  function place(
+    asset: string,
+    x = s.width / 2,
+    y = s.height / 2,
+    frame?: string,
+  ) {
     const a = s.assets.find((a) => a.id === asset);
     if (!a) return;
     const i = sprite(
       asset,
-      a.name.replace(/\.[^.]+$/, ""),
+      (frame ?? a.name).replace(/\.[^.]+$/, ""),
       Math.round(x),
       Math.round(y),
     );
+    if (frame) i.frame = frame;
     update((d) => d.items.push(i));
     select(i.id);
   }
   async function importImages(list: File[], x?: number, y?: number) {
+    const json = list.filter((f) => /\.json$/i.test(f.name));
+    if (json.length) {
+      try {
+        const sheets = await Promise.all(json.map((f) => importSheet(f, list)));
+        update((d) => d.assets.push(...sheets.map((v) => v.asset)));
+        browseSheet(sheets[0].asset.id);
+        list = list.filter(
+          (f) => !json.includes(f) && !sheets.some((v) => v.input === f),
+        );
+      } catch (e) {
+        error(e);
+        return;
+      }
+    } else if (list.length) browseSheet("");
     for (const file of list) {
       try {
         if (!["image/png", "image/webp"].includes(file.type))
@@ -467,7 +723,8 @@
     const box = stage.getBoundingClientRect();
     const x = (e.clientX - box.left) / z,
       y = (e.clientY - box.top) / z;
-    if (scene && dt.getData("asset")) place(dt.getData("asset"), x, y);
+    if (scene && dt.getData("asset"))
+      place(dt.getData("asset"), x, y, dt.getData("orbit-frame") || undefined);
     else
       importImages(
         [...dt.files],
@@ -490,19 +747,190 @@
     if (e.button !== 0 || preview) return;
     const box = stage.getBoundingClientRect();
     const target = hit(s, (x - box.left) / z, (y - box.top) / z);
-    select(target?.id);
-    if (!target) return;
-    let first = true;
+    if (e.ctrlKey || e.shiftKey || e.metaKey) {
+      if (target) pick(target.id, e);
+      return;
+    }
+    if (!target) {
+      select();
+      return;
+    }
+    if (
+      !selection.includes(target.id) &&
+      !ancestors(s, target).some((i) => selection.includes(i.id))
+    )
+      select(target.id);
+    gesture(e, tool === "r" && chosen.length === 1 ? "w" : tool);
+  }
+  const handles = [
+    { x: -1, y: -1, dir: "nw" },
+    { x: 0, y: -1, dir: "n" },
+    { x: 1, y: -1, dir: "ne" },
+    { x: 1, y: 0, dir: "e" },
+    { x: 1, y: 1, dir: "se" },
+    { x: 0, y: 1, dir: "s" },
+    { x: -1, y: 1, dir: "sw" },
+    { x: -1, y: 0, dir: "w" },
+  ];
+  function outline(i: Item) {
+    const w = world(s, i.id),
+      m = matrix(w),
+      box = bounds(s, i, true);
+    const start = m.apply({ x: box.left, y: box.top });
+    const sx = Math.hypot(m.a, m.b) || 1,
+      sy = Math.hypot(m.c, m.d) || 1;
+    return {
+      i,
+      w,
+      box,
+      left: start.x,
+      anchor: m.apply({ x: 0, y: 0 }),
+      top: start.y,
+      width: box.width * sx,
+      height: box.height * sy,
+      css:
+        "matrix(" +
+        [m.a / sx, m.b / sx, m.c / sy, m.d / sy, 0, 0].join(",") +
+        ")",
+    };
+  }
+  function setPivot(i: Item, x: number, y: number, origin = s) {
+    const fixed = matrix(i).apply({ x, y });
+    update((d) => {
+      const n = d.items.find((a) => a.id === i.id)!;
+      Object.assign(n, {
+        pivotX: round(x),
+        pivotY: round(y),
+        x: round(fixed.x),
+        y: round(fixed.y),
+      });
+      for (const c of d.clips)
+        if (c.target === i.id && (c.field === "x" || c.field === "y")) {
+          const original = origin.clips.find((k) => k.id === c.id)!;
+          c.to = round(original.to + n[c.field] - i[c.field]);
+        }
+    }, origin === s);
+  }
+  function pivotDrag(e: PointerEvent, i: Item) {
+    e.stopPropagation();
+    const origin = s,
+      inv = matrix(world(s, i.id)).invert();
     drag = (m) => {
+      const dx = (m.clientX - e.clientX) / z,
+        dy = (m.clientY - e.clientY) / z;
+      setPivot(
+        i,
+        (i.pivotX ?? 0) + inv.a * dx + inv.c * dy,
+        (i.pivotY ?? 0) + inv.b * dx + inv.d * dy,
+        origin,
+      );
+    };
+  }
+  function resize(e: PointerEvent, i: Item, h: (typeof handles)[number]) {
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    const origin = s,
+      inv = matrix(world(s, i.id)).invert(),
+      box = bounds(s, i, true);
+    const fixed = {
+      x: h.x > 0 ? box.left : h.x < 0 ? box.right : box.x,
+      y: h.y > 0 ? box.top : h.y < 0 ? box.bottom : box.y,
+    };
+    const point = matrix(i).apply(fixed);
+    drag = (m) => {
+      const dx = (m.clientX - e.clientX) / z,
+        dy = (m.clientY - e.clientY) / z;
+      let fx = Math.max(
+        0.01,
+        1 + (h.x * (inv.a * dx + inv.c * dy)) / box.width,
+      );
+      let fy = Math.max(
+        0.01,
+        1 + (h.y * (inv.b * dx + inv.d * dy)) / box.height,
+      );
+      if (m.shiftKey && h.x && h.y)
+        fx = fy = Math.abs(fx - 1) > Math.abs(fy - 1) ? fx : fy;
+      const stretchX = Math.max(0.001, round((i.stretchX ?? 1) * fx)),
+        stretchY = Math.max(0.001, round((i.stretchY ?? 1) * fy));
+      const moved = matrix({ ...i, stretchX, stretchY }).apply(fixed);
       edit(
         {
-          x: Math.round(target.x + (m.clientX - x) / z),
-          y: Math.round(target.y + (m.clientY - y) / z),
+          stretchX,
+          stretchY,
+          x: round(i.x + point.x - moved.x),
+          y: round(i.y + point.y - moved.y),
         },
-        target.id,
-        first,
+        i.id,
+        origin === s,
       );
-      first = false;
+    };
+  }
+  function gesture(e: PointerEvent, mode: string) {
+    e.stopPropagation();
+    if (e.button !== 0 || !chosen.length || chosen.some(blocked) || preview)
+      return;
+    const origin = s,
+      items = chosen;
+    const pivot = world(origin, items.at(-1)!.id);
+    const box = stage.getBoundingClientRect();
+    const cx = box.left + pivot.x * z,
+      cy = box.top + pivot.y * z;
+    const x = e.clientX - cx,
+      y = e.clientY - cy;
+    drag = (m) => {
+      let dx = (m.clientX - e.clientX) / z,
+        dy = (m.clientY - e.clientY) / z;
+      if (snap && !m.altKey) {
+        dx = Math.round((pivot.x + dx) / 64) * 64 - pivot.x;
+        dy = Math.round((pivot.y + dy) / 64) * 64 - pivot.y;
+      }
+      const a = m.clientX - cx,
+        b = m.clientY - cy;
+      const angle = (Math.atan2(b * x - a * y, a * x + b * y) * 180) / Math.PI;
+      const scale = Math.max(
+        0.01,
+        Math.hypot(a, b) / Math.max(1, Math.hypot(x, y)),
+      );
+      update((d) => {
+        for (const item of items) {
+          const w = world(origin, item.id);
+          if (mode === "e" || mode === "r") {
+            const frame = { x: pivot.x, y: pivot.y, scale: 1, rotation: 0 };
+            Object.assign(
+              w,
+              compose(
+                {
+                  ...frame,
+                  rotation:
+                    mode === "e"
+                      ? m.shiftKey
+                        ? Math.round(angle / 15) * 15
+                        : angle
+                      : 0,
+                  scale: mode === "r" ? scale : 1,
+                },
+                local(frame, w),
+              ),
+            );
+          } else {
+            if (mode !== "y") w.x += dx;
+            if (mode !== "x") w.y += dy;
+          }
+          const pose = local(world(origin, item.parent), w);
+          Object.assign(
+            d.items.find((i) => i.id === item.id)!,
+            {
+              x: round(pose.x),
+              y: round(pose.y),
+              scale: round(pose.scale),
+              rotation: round(pose.rotation),
+              stretchX: pose.stretchX,
+              stretchY: pose.stretchY,
+              skewX: pose.skewX,
+            },
+          );
+        }
+      }, s === origin);
     };
   }
   function toggle() {
@@ -521,6 +949,7 @@
     playing = true;
   }
   function key(e: KeyboardEvent) {
+    if (question || packOpen) return;
     if (
       e.target instanceof HTMLInputElement ||
       e.target instanceof HTMLSelectElement
@@ -528,13 +957,19 @@
       return;
     if (e.ctrlKey || e.metaKey) {
       const k = e.key.toLowerCase();
-      if (k === "z") undo(e.shiftKey);
+      if (k === "g") e.shiftKey ? dissolve() : createGroup();
+      else if (k === "c") copySelection();
+      else if (k === "v") pasteSelection();
+      else if (k === "z") undo(e.shiftKey);
       else if (k === "y") undo(true);
       else if (k === "d") duplicate();
       else if (k === "s") download(s, true);
       else return;
       e.preventDefault();
-    } else if (e.code === "Space") {
+    } else if (["v", "w", "e", "r", "p"].includes(e.key.toLowerCase()))
+      setTool(e.key.toLowerCase());
+    else if (e.key.toLowerCase() === "f") focusSelected();
+    else if (e.code === "Space") {
       toggle();
       e.preventDefault();
     } else if (e.key === "Delete") remove();
@@ -579,8 +1014,15 @@
   <strong><Orbit size={23} /> Orbit</strong>
   <button
     title="New scene"
-    onclick={() => {
-      if (confirm("Start a new scene? Unsaved edits will be lost."))
+    onclick={async () => {
+      if (
+        await ask({
+          title: "New scene",
+          message: "Start a new scene?",
+          detail: "Unsaved changes to the current scene will be lost.",
+          action: "Create scene",
+        })
+      )
         install(blank());
     }}
   >
@@ -618,7 +1060,15 @@
   onchange={async (e) => {
     const f = e.currentTarget.files?.[0];
     project.value = "";
-    if (f && confirm("Replace the current scene?"))
+    if (
+      f &&
+      (await ask({
+        title: "Open project",
+        message: `Replace the current scene with “${f.name}”?`,
+        detail: "Unsaved changes to the current scene will be lost.",
+        action: "Open project",
+      }))
+    )
       try {
         install(await openProject(f));
       } catch (err) {
@@ -630,7 +1080,7 @@
   hidden
   type="file"
   multiple
-  accept="image/png,image/webp"
+  accept="image/png,image/webp,.json"
   bind:this={files}
   onchange={(e) => {
     importImages([...(e.currentTarget.files ?? [])], s.width / 2, s.height / 2);
@@ -652,11 +1102,38 @@
 <main class={{ animating: tab === "Timeline" }}>
   <nav>
     <button
-      title="Select & move"
-      class={{ active: !hand }}
-      onclick={() => (hand = false)}
+      title="Select (V)"
+      class={{ active: !hand && tool === "v" }}
+      onclick={() => setTool("v")}
     >
       <MousePointer2 />
+    </button>
+    <button
+      title="Move (W)"
+      class={{ active: !hand && tool === "w" }}
+      onclick={() => setTool("w")}
+    >
+      <Move />
+    </button>
+    <button
+      title="Rotate (E)"
+      class={{ active: !hand && tool === "e" }}
+      onclick={() => setTool("e")}
+    >
+      <RotateCcw />
+    </button>
+    <button
+      title="Scale (R)"
+      class={{ active: !hand && tool === "r" }}
+      onclick={() => setTool("r")}
+    >
+      <Scaling />
+    </button><button
+      title="Edit pivot (P)"
+      class={{ active: !hand && tool === "p" }}
+      onclick={() => setTool("p")}
+    >
+      <Crosshair />
     </button>
     <button title="Pan" class={{ active: hand }} onclick={() => (hand = true)}>
       <Hand />
@@ -665,10 +1142,27 @@
     <button title="Add sprite" onclick={() => files.click()}>
       <ImagePlus />
     </button>
+    <button title="New container" onclick={() => createGroup(true)}>
+      <FolderPlus />
+    </button>
+    <button
+      title="Group (Ctrl+G)"
+      disabled={!obj}
+      onclick={() => createGroup()}
+    >
+      <Group />
+    </button>
+    <button
+      title="Ungroup (Ctrl+Shift+G)"
+      disabled={!obj?.group}
+      onclick={dissolve}
+    >
+      <Ungroup />
+    </button>
     <button title="Duplicate" disabled={!obj} onclick={duplicate}>
       <Copy />
     </button>
-    <button title="Delete" disabled={!obj || obj.locked} onclick={remove}>
+    <button title="Delete" disabled={!obj || blocked(obj)} onclick={remove}>
       <Trash2 />
     </button>
   </nav>
@@ -679,69 +1173,150 @@
     }}
     ondrop={dropRow}
   >
-    <h3>
-      <Layers /> Hierarchy
-      <button title="Add image" onclick={() => files.click()}><Plus /></button>
-    </h3>
-    <button class="scene" onclick={() => select()}>
-      <ChevronDown /><Folder />{s.name}
-    </button>
-    {#each [...s.items].reverse() as i, index (i.id)}
-      <div
-        class={[
-          "row",
-          {
-            active: selected === i.id,
-            before: slot === index,
-            after: slot === s.items.length && index === slot - 1,
-          },
-        ]}
+    <div class="panelTabs">
+      <button
+        class={{ chosen: !layerPanel }}
+        onclick={() => (layerPanel = false)}
       >
-        <button
-          class="name"
-          draggable="true"
-          ondragstart={(e) => {
-            moving = i.id;
-            e.dataTransfer!.effectAllowed = "move";
-            e.dataTransfer!.setData("application/x-orbit-item", i.id);
-          }}
-          ondragend={endMove}
-          onclick={() => {
-            const at = time;
-            select(i.id);
-            if (tab === "Timeline") seek(at);
-          }}
-        >
-          <Picture /><span>{i.name}</span>
-        </button>
-        <button title="Lock" onclick={() => edit({ locked: !i.locked }, i.id)}>
-          {#if i.locked}<Lock />{:else}<LockOpen />{/if}
-        </button>
-        <button
-          title="Visibility"
-          onclick={() => edit({ visible: !i.visible }, i.id)}
-        >
-          {#if i.visible}<Eye />{:else}<EyeOff />{/if}
-        </button>
-      </div>
-    {/each}
-    <div class="order">
-      <button disabled={!obj} title="Bring forward" onclick={() => order(1)}>
-        <ChevronUp />
+        Hierarchy
       </button><button
-        disabled={!obj}
-        title="Send backward"
-        onclick={() => order(-1)}
+        class={{ chosen: layerPanel }}
+        onclick={() => (layerPanel = true)}
       >
-        <ChevronDown />
-      </button>{s.items.length} objects
+        Layers
+      </button>
     </div>
+    {#if layerPanel}
+      <h3>
+        Render Layers <button
+          title="New layer"
+          onclick={() => layerAction("", 1)}
+        >
+          <Plus />
+        </button>
+      </h3>
+      {#each [...(s.layers ?? [])].reverse() as layer}
+        <div class="layerRow">
+          <input
+            aria-label="Layer name"
+            value={layer.name}
+            onchange={(e) =>
+              update(
+                (d) =>
+                  (d.layers!.find((l) => l.id === layer.id)!.name =
+                    e.currentTarget.value.trim() || layer.name),
+              )}
+          />
+          <button title="Raise layer" onclick={() => layerAction(layer.id, 1)}>
+            <ChevronUp />
+          </button>
+          <button title="Lower layer" onclick={() => layerAction(layer.id, -1)}>
+            <ChevronDown />
+          </button>
+          <button title="Delete layer" onclick={() => layerAction(layer.id, 0)}>
+            <Trash2 />
+          </button>
+        </div>
+        {#each s.items.filter((i) => i.layer === layer.id) as member}
+          <button
+            class={{ active: selection.includes(member.id) }}
+            onclick={(e) => pick(member.id, e)}
+          >
+            {member.name}
+          </button>
+        {/each}
+      {/each}
+      <small class="hint">
+        Layers draw above Scene. Assign objects in Inspector.
+      </small>
+    {:else}
+      <button class="scene" onclick={() => select()}>
+        <ChevronDown /><Folder />{s.name}
+      </button>
+      {#each rows as { item: i, depth }, index (i.id)}
+        <div
+          class={[
+            "row",
+            {
+              active: selection.includes(i.id),
+              nest: inside === i.id,
+              before: slot === index,
+              after: slot === rows.length && index === slot - 1,
+            },
+          ]}
+          style:padding-left={depth * 12 + 3 + "px"}
+        >
+          {#if i.group}<button
+              title="Toggle container"
+              onclick={() =>
+                (collapsed = collapsed.includes(i.id)
+                  ? collapsed.filter((n) => n !== i.id)
+                  : [...collapsed, i.id])}
+            >
+              {collapsed.includes(i.id) ? "▸" : "▾"}
+            </button>{/if}
+          <button
+            class="name"
+            draggable="true"
+            ondragstart={(e) => {
+              moving = i.id;
+              e.dataTransfer!.effectAllowed = "move";
+              e.dataTransfer!.setData("application/x-orbit-item", i.id);
+            }}
+            ondragend={endMove}
+            onclick={(e) => pick(i.id, e)}
+          >
+            {#if i.group}<Folder />{:else}<Picture />{/if}<span>{i.name}</span>
+          </button>
+          <button
+            title="Lock"
+            onclick={() => edit({ locked: !i.locked }, i.id)}
+          >
+            {#if i.locked}<Lock />{:else}<LockOpen />{/if}
+          </button>
+          <button
+            title="Visibility"
+            onclick={() => edit({ visible: !i.visible }, i.id)}
+          >
+            {#if i.visible}<Eye />{:else}<EyeOff />{/if}
+          </button>
+        </div>
+      {/each}
+      <div class="order">
+        <button disabled={!obj} title="Bring forward" onclick={() => order(1)}>
+          <ChevronUp />
+        </button><button
+          disabled={!obj}
+          title="Send backward"
+          onclick={() => order(-1)}
+        >
+          <ChevronDown />
+        </button>{s.items.length} objects
+      </div>
+    {/if}
   </aside>
   <section>
     <div class="bar">
       <button onclick={() => select()}><Layers /> Scene</button><small>
         {s.width} × {s.height}
       </small><b></b>
+      <button
+        title="Focus selection (F)"
+        disabled={!obj}
+        onclick={focusSelected}
+      >
+        F
+      </button>
+      <button
+        title="Snap to 64px grid"
+        class={{ active: snap }}
+        onclick={() => {
+          snap = !snap;
+          if (snap) grid = true;
+        }}
+      >
+        <Magnet />
+      </button>
       <button
         title="Grid"
         class={{ active: grid }}
@@ -782,27 +1357,123 @@
             class="grid"
             style:background-size={64 * z + "px " + 64 * z + "px"}
           ></div>{/if}
-        {#if ready && obj && obj.visible && !preview}
-          <div
-            class="bounds"
-            style:left={obj.x * z + "px"}
-            style:top={obj.y * z + "px"}
-            style:width={dims[0] * z * obj.scale + "px"}
-            style:height={dims[1] * z * obj.scale + "px"}
-            style:transform-origin={obj.anchorX * 100 +
-              "% " +
-              obj.anchorY * 100 +
-              "%"}
-            style:transform={"translate(" +
-              -obj.anchorX * 100 +
-              "%," +
-              -obj.anchorY * 100 +
-              "%) rotate(" +
-              obj.rotation +
-              "deg)"}
-          >
-            <em></em><em></em><em></em><em></em>
-          </div>
+        {#if ready && !preview}
+          {#each outlines as o}
+            <div
+              class="bounds"
+              style:left={o.left * z + "px"}
+              style:top={o.top * z + "px"}
+              style:width={Math.max(1, o.width * z) + "px"}
+              style:height={Math.max(1, o.height * z) + "px"}
+              style:transform={o.css}
+            >
+              {#if !hand && !blocked(o.i) && chosen.length === 1 && (tool === "r" || tool === "v") && o.width && o.height}
+                {#each handles as h}
+                  {#if h.x && h.y}
+                    <button
+                      class="rotateZone"
+                      aria-label={"Rotate " + h.dir}
+                      title="Rotate · Shift snaps to 15°"
+                      style:left={"calc(" +
+                        (h.x + 1) * 50 +
+                        "% + " +
+                        h.x * 12 +
+                        "px)"}
+                      style:top={"calc(" +
+                        (h.y + 1) * 50 +
+                        "% + " +
+                        h.y * 12 +
+                        "px)"}
+                      onpointerdown={(e) => gesture(e, "e")}
+                    >
+                      ↻
+                    </button>
+                  {/if}
+                  <button
+                    class="scaleHandle"
+                    aria-label={"Resize " + h.dir}
+                    title={h.x && h.y
+                      ? "Scale X & Y · Shift locks ratio"
+                      : h.x
+                        ? "Scale X"
+                        : "Scale Y"}
+                    style:cursor={h.dir + "-resize"}
+                    style:left={(h.x + 1) * 50 + "%"}
+                    style:top={(h.y + 1) * 50 + "%"}
+                    onpointerdown={(e) => resize(e, o.i, h)}
+                  ></button>
+                {/each}
+              {:else}<em></em><em></em><em></em><em></em>{/if}
+            </div>
+          {/each}
+          {#each outlines as o}
+            {#if !o.i.group}
+              <div
+                class={[
+                  "anchorDot",
+                  {
+                    coincident:
+                      !hand &&
+                      !chosen.some(blocked) &&
+                      o === outlines.at(-1) &&
+                      tool !== "v" &&
+                      Math.hypot(o.anchor.x - o.w.x, o.anchor.y - o.w.y) * z <
+                        14,
+                  },
+                ]}
+                role="img"
+                aria-label={"Anchor · " + o.i.name}
+                style:left={o.anchor.x * z + "px"}
+                style:top={o.anchor.y * z + "px"}
+              ></div>
+            {/if}
+          {/each}
+          {#if outlines.length && !hand && !chosen.some(blocked)}
+            <div
+              class="gizmo"
+              style:left={outlines.at(-1)!.w.x * z + "px"}
+              style:top={outlines.at(-1)!.w.y * z + "px"}
+            >
+              {#if tool === "w"}
+                <button
+                  class="axisX"
+                  title="Move X"
+                  onpointerdown={(e) => gesture(e, "x")}
+                >
+                  →
+                </button>
+                <button
+                  class="axisY"
+                  title="Move Y"
+                  onpointerdown={(e) => gesture(e, "y")}
+                >
+                  ↑
+                </button>
+              {:else if tool === "e"}
+                <button
+                  class="ring"
+                  title="Drag to rotate"
+                  onpointerdown={(e) => gesture(e, "e")}
+                ></button>
+              {/if}
+              {#if chosen.length === 1 && (tool === "r" || tool === "p")}
+                <button
+                  class="pivot editPivot"
+                  title="Drag pivot · Double-click to reset"
+                  onpointerdown={(e) => pivotDrag(e, chosen[0])}
+                  ondblclick={() => setPivot(chosen[0], 0, 0)}
+                >
+                  <Crosshair />
+                </button>
+              {:else if tool !== "v" || obj?.group}
+                <button
+                  class="pivot"
+                  title="Move selection"
+                  onpointerdown={(e) => gesture(e, "w")}
+                ></button>
+              {/if}
+            </div>
+          {/if}
         {/if}
         {#if !s.items.length && ready}<div class="empty">
             Drop PNG or WebP here
@@ -817,17 +1488,112 @@
     {#if obj}
       <div class="panel">
         <div class="identity">
-          <img src={sources.get(obj.asset)} alt="" /><input
+          {#if obj.group}<Folder />{:else if region}<canvas
+              class="thumb"
+              {@attach thumbnail(obj.asset, region)}
+            ></canvas>{:else}<img
+              src={sources.get(obj.asset)}
+              alt=""
+            />{/if}<input
             aria-label="Object name"
             value={obj.name}
             onchange={(e) => edit({ name: e.currentTarget.value })}
           />
         </div>
-        <fieldset disabled={obj.locked}>
+        <fieldset disabled={blocked(obj)}>
+          {#if !obj.group}
+            <label>
+              Texture<select
+                aria-label="Texture source"
+                value={obj.asset}
+                onchange={(e) => changeAsset(e.currentTarget.value)}
+              >
+                {#each s.assets as a}<option value={a.id}>
+                    {a.frames ? "▦ " : ""}{a.name}
+                  </option>{/each}
+              </select>
+            </label>
+            {#if sourceAsset?.frames && region}
+              <label>
+                Frame<select
+                  aria-label="Sprite frame"
+                  value={obj.frame}
+                  onchange={(e) => edit({ frame: e.currentTarget.value })}
+                >
+                  {#each sourceAsset.frames as f}<option value={f.name}>
+                      {f.name}
+                    </option>{/each}
+                </select>
+              </label>
+              <button
+                class="sheetBrowse"
+                onclick={() => browseSheet(obj!.asset)}
+              >
+                <Grid2X2 /> Browse frames · {region.width} × {region.height}
+              </button>
+            {/if}
+          {/if}
+          <label>
+            Parent<select
+              aria-label="Parent"
+              value={obj.parent ?? ""}
+              onchange={(e) =>
+                update((d) =>
+                  reparent(
+                    d,
+                    d.items.find((i) => i.id === selected)!,
+                    e.currentTarget.value || undefined,
+                  ),
+                )}
+            >
+              <option value="">Scene</option>
+              {#each s.items.filter((n) => n.group && !subtree( s, [selected] ).includes(n)) as parent}<option
+                  value={parent.id}
+                >
+                  {parent.name}
+                </option>{/each}
+            </select>
+          </label>
+          <label>
+            Layer<select
+              aria-label="Render layer"
+              value={obj.layer ?? ""}
+              onchange={(e) => {
+                const layer = e.currentTarget.value || undefined;
+                update((d) => {
+                  for (const i of d.items)
+                    if (selection.includes(i.id)) i.layer = layer;
+                });
+              }}
+            >
+              <option value="">Scene</option>
+              {#each s.layers ?? [] as l}<option value={l.id}>
+                  {l.name}
+                </option>{/each}
+            </select><button
+              title="Create render layer"
+              onclick={() => {
+                layerPanel = true;
+                layerAction("", 1);
+              }}
+            >
+              <Plus />
+            </button>
+          </label>
+          <div class="align">
+            {#each ["Left", "Center", "Right", "Top", "Middle", "Bottom"] as name, j}
+              <button
+                title={"Align " + name}
+                onclick={() => align(j < 3 ? "x" : "y", (j % 3) - 1)}
+              >
+                {["⇤", "↔", "⇥", "⤒", "↕", "⤓"][j]}
+              </button>
+            {/each}
+          </div>
           <h4><Move /> Transform</h4>
           <div class="props">
             {#each props as k, j}
-              {#if j < 6}
+              {#if j < (obj.group ? 4 : 6)}
                 <div class="propfield">
                   {#if k !== "anchorX" && k !== "anchorY"}{@render keyButton(
                       k,
@@ -845,6 +1611,49 @@
                   </label>
                 </div>
               {/if}
+            {/each}
+          </div>
+          <div class="props extraTransform">
+            {#each ["stretchX", "stretchY"] as axis}
+              <label>
+                Scale {axis === "stretchX" ? "X" : "Y"}<input
+                  type="number"
+                  min=".001"
+                  step=".01"
+                  value={round((obj[axis as "stretchX"] ?? 1) * value("scale"))}
+                  onchange={(e) => {
+                    if (
+                      obj &&
+                      obj.scale &&
+                      Number.isFinite(e.currentTarget.valueAsNumber)
+                    )
+                      edit({
+                        [axis]: Math.max(
+                          0.001,
+                          e.currentTarget.valueAsNumber / obj.scale,
+                        ),
+                      });
+                  }}
+                />
+              </label>
+            {/each}
+            {#each ["pivotX", "pivotY"] as axis}
+              <label>
+                Pivot {axis === "pivotX" ? "X" : "Y"}<input
+                  type="number"
+                  step="1"
+                  value={obj[axis as "pivotX"] ?? 0}
+                  onchange={(e) => {
+                    const v = e.currentTarget.valueAsNumber;
+                    if (obj && Number.isFinite(v))
+                      setPivot(
+                        obj,
+                        axis === "pivotX" ? v : (obj.pivotX ?? 0),
+                        axis === "pivotY" ? v : (obj.pivotY ?? 0),
+                      );
+                  }}
+                />
+              </label>
             {/each}
           </div>
           <h4><Eye /> Appearance</h4>
@@ -939,7 +1748,27 @@
       >
         <Film /> Timeline
       </button><b></b>
-      {#if tab === "Assets"}<button onclick={() => files.click()}>
+      {#if tab === "Assets"}
+        {#if sheet}
+          <button onclick={() => browseSheet("")}>‹ All assets</button>
+          <input
+            class="sheetSearch"
+            placeholder="Filter frames"
+            bind:value={search}
+          />
+          <button title="Export atlas ZIP" onclick={() => exportSheet(sheet!)}>
+            <Download /> Atlas
+          </button>
+        {:else}
+          <button onclick={packStart}><Grid2X2 /> Create atlas</button>
+          <button
+            title="Select atlas JSON and PNG or WebP together"
+            onclick={() => files.click()}
+          >
+            Import atlas
+          </button>
+        {/if}
+        <button onclick={() => files.click()}>
           <Plus /> Import
         </button>
       {:else}
@@ -985,21 +1814,61 @@
     </div>
     {#if tab === "Assets"}
       <div class="assets">
-        {#each s.assets as a}
-          <button
-            title="Drag onto scene or click to add"
-            draggable="true"
-            ondragstart={(e) => e.dataTransfer?.setData("asset", a.id)}
-            onclick={() => place(a.id)}
-          >
-            <img draggable="false" src={sources.get(a.id)} alt="" /><span>
-              {a.name}
-            </span>
-          </button>
-        {/each}
-        <button class="import" onclick={() => files.click()}>
-          <ImagePlus /> Browse
-        </button>
+        {#if sheet}
+          {#each sheet.frames!.filter((f) => f.name
+              .toLowerCase()
+              .includes(search.toLowerCase())) as f (f.name)}
+            <button
+              class={[
+                "frameTile",
+                { active: obj?.asset === sheet.id && obj?.frame === f.name },
+              ]}
+              title={f.name +
+                " · " +
+                f.width +
+                " × " +
+                f.height +
+                " · Click to add or drag to scene"}
+              draggable="true"
+              ondragstart={(e) => {
+                e.dataTransfer?.setData("asset", sheet!.id);
+                e.dataTransfer?.setData("orbit-frame", f.name);
+              }}
+              onclick={() => place(sheet!.id, undefined, undefined, f.name)}
+            >
+              <div class="frameBox">
+                <canvas class="thumb" {@attach thumbnail(sheet.id, f)}></canvas>
+              </div>
+              <span>{f.name}</span>
+            </button>
+          {:else}<small>No matching frames</small>{/each}
+        {:else}
+          {#each s.assets as a}
+            {#if a.frames}
+              <button
+                class="atlasTile"
+                title={"Open atlas " + a.name}
+                onclick={() => browseSheet(a.id)}
+              >
+                <img draggable="false" src={sources.get(a.id)} alt="" /><small>
+                  ▦ {a.frames.length}
+                </small><span>{a.name}</span>
+              </button>
+            {:else}
+              <button
+                title="Drag onto scene or click to add"
+                draggable="true"
+                ondragstart={(e) => e.dataTransfer?.setData("asset", a.id)}
+                onclick={() => place(a.id)}
+              >
+                <img draggable="false" src={sources.get(a.id)} alt="" /><span>
+                  {a.name}
+                </span>
+              </button>
+            {/if}{/each}
+          <button class="import" onclick={() => files.click()}>
+            <ImagePlus /> Browse
+          </button>{/if}
       </div>
     {:else}
       <div class="timeline">
@@ -1025,7 +1894,7 @@
                 <div class="property">
                   <button
                     title={"Add keyframe: " + names[f]}
-                    disabled={obj.locked}
+                    disabled={blocked(obj)}
                     onclick={() => insert(f)}
                     class={[
                       "diamond",
@@ -1109,13 +1978,13 @@
               <div class="keytitle">
                 ◆ {names[field]} <b></b><button
                   title="Delete keyframe"
-                  disabled={obj.locked}
+                  disabled={blocked(obj)}
                   onclick={deleteKey}
                 >
                   <Trash2 />
                 </button>
               </div>
-              <fieldset disabled={obj.locked}>
+              <fieldset disabled={blocked(obj)}>
                 <div class="pair">
                   <label>
                     Time (s)<input
@@ -1182,7 +2051,7 @@
               </p>
               <button
                 class="add"
-                disabled={obj.locked}
+                disabled={blocked(obj)}
                 onclick={() => insert(field)}
               >
                 + Key at {time.toFixed(2)}s
@@ -1200,3 +2069,51 @@
   <span>●</span>
   {preview ? "Preview" : "Edit mode"}<b></b>PixiJS 8 <i></i> WebGL <i></i> GSAP
 </footer>
+{#if question}
+  <Modal
+    title={question.title}
+    danger
+    action={question.action}
+    cancel={() => question?.finish(false)}
+    accept={() => question?.finish(true)}
+  >
+    {question.message}
+    <p>{question.detail}</p>
+  </Modal>
+{:else if packOpen}
+  <Modal
+    title="Create sprite atlas"
+    action={packing ? "Packing…" : "Pack " + picked.length + " images"}
+    accept={createAtlas}
+    cancel={() => (packOpen = false)}
+    busy={packing}
+    disabled={!picked.length || !sheetName.trim()}
+  >
+    <label>Name<input aria-label="Atlas name" bind:value={sheetName} /></label>
+    <p>Choose source images. Original sprites stay unchanged.</p>
+    <div class="packList">
+      {#each s.assets.filter((a) => !a.frames) as a}
+        <label>
+          <input
+            type="checkbox"
+            checked={picked.includes(a.id)}
+            onchange={(e) =>
+              (picked = e.currentTarget.checked
+                ? [...picked, a.id]
+                : picked.filter((id) => id !== a.id))}
+          /><img src={sources.get(a.id)} alt="" />{a.name}
+        </label>
+      {:else}<small>Import PNG or WebP images first.</small>{/each}
+    </div>
+    {#snippet extra()}
+      <button
+        onclick={() =>
+          (picked = picked.length
+            ? []
+            : s.assets.filter((a) => !a.frames).map((a) => a.id))}
+      >
+        {picked.length ? "Clear" : "Select all"}
+      </button>
+    {/snippet}
+  </Modal>
+{/if}

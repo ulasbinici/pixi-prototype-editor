@@ -1,8 +1,76 @@
-import { Container, Sprite, Texture } from "pixi.js";
+import { Rectangle, Container, RenderLayer, Sprite, Texture } from "pixi.js";
 import { gsap } from "gsap";
 
-export type Asset = { id: string; name: string; path: string };
+export type Region = {
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotated: boolean;
+  ox: number;
+  oy: number;
+  width: number;
+  height: number;
+};
+export type Asset = {
+  id: string;
+  name: string;
+  path: string;
+  frames?: Region[];
+};
+export function validateRegions(
+  frames: Region[],
+  width = Infinity,
+  height = Infinity,
+) {
+  const names = new Set<string>();
+  if (!Array.isArray(frames) || !frames.length)
+    throw Error("Empty sprite sheet");
+  for (const f of frames) {
+    if (
+      typeof f.name !== "string" ||
+      !f.name ||
+      names.has(f.name) ||
+      ![f.x, f.y, f.w, f.h, f.ox, f.oy, f.width, f.height].every(
+        Number.isSafeInteger,
+      ) ||
+      Math.min(f.x, f.y, f.ox, f.oy) < 0 ||
+      Math.min(f.w, f.h) < 1 ||
+      f.ox + f.w > f.width ||
+      f.oy + f.h > f.height ||
+      f.x + (f.rotated ? f.h : f.w) > width ||
+      f.y + (f.rotated ? f.w : f.h) > height
+    )
+      throw Error("Invalid or duplicate atlas frame: " + f.name);
+    names.add(f.name);
+  }
+}
+function regionTexture(sheet: Texture, f: Region) {
+  return new Texture({
+    source: sheet.source,
+    label: f.name,
+    frame: new Rectangle(
+      f.x,
+      f.y,
+      f.rotated ? f.h : f.w,
+      f.rotated ? f.w : f.h,
+    ),
+    orig: new Rectangle(0, 0, f.width, f.height),
+    trim: new Rectangle(f.ox, f.oy, f.w, f.h),
+    rotate: f.rotated ? 2 : 0,
+  });
+}
 export type Item = {
+  stretchX?: number;
+  stretchY?: number;
+  pivotX?: number;
+  pivotY?: number;
+  skewX?: number;
+  frame?: string;
+  group?: boolean;
+  parent?: string;
+  layer?: string;
   keyed?: Field[];
   id: string;
   name: string;
@@ -30,6 +98,7 @@ export type Clip = {
   ease: string;
 };
 export type Scene = {
+  layers?: { id: string; name: string }[];
   version: 1;
   name: string;
   width: number;
@@ -40,8 +109,36 @@ export type Scene = {
   clips: Clip[];
 };
 export const fields: Field[] = ["x", "y", "scale", "rotation", "alpha"];
+export function tree(s: Scene, collapsed: string[] = [], front = false) {
+  const children = new Map<string | undefined, Item[]>();
+  for (const i of s.items) {
+    if (!children.has(i.parent)) children.set(i.parent, []);
+    children.get(i.parent)!.push(i);
+  }
+  const rows: { item: Item; depth: number }[] = [];
+  function visit(parent?: string, depth = 0) {
+    const siblings = children.get(parent) ?? [];
+    for (const item of front ? [...siblings].reverse() : siblings) {
+      rows.push({ item, depth });
+      if (item.group && !collapsed.includes(item.id)) visit(item.id, depth + 1);
+    }
+  }
+  visit();
+  return rows;
+}
 export function check(s: Scene) {
+  for (const a of s.assets) if (a.frames) validateRegions(a.frames);
   const ids = new Set(s.items.map((i) => i.id));
+  const layers = new Set(s.layers?.map((l) => l.id));
+  if (
+    ids.size !== s.items.length ||
+    tree(s).length !== s.items.length ||
+    layers.size !== (s.layers?.length ?? 0) ||
+    s.items.some(
+      (i) => !i.id || (i.layer !== undefined && !layers.has(i.layer)),
+    )
+  )
+    throw Error("Invalid hierarchy or render layer");
   if (
     s.version !== 1 ||
     ![s.width, s.height].every(
@@ -52,10 +149,28 @@ export function check(s: Scene) {
     s.assets.some((a) => !/^assets\/[\w.-]+\.(png|webp)$/i.test(a.path)) ||
     s.items.some(
       (i) =>
-        !s.assets.some((a) => a.id === i.asset) ||
-        ![i.x, i.y, i.scale, i.rotation, i.alpha, i.anchorX, i.anchorY].every(
-          Number.isFinite,
-        ),
+        (!i.group &&
+          !s.assets.some(
+            (a) =>
+              a.id === i.asset &&
+              (a.frames
+                ? a.frames.some((f) => f.name === i.frame)
+                : i.frame === undefined),
+          )) ||
+        ![
+          i.stretchX ?? 1,
+          i.stretchY ?? 1,
+          i.skewX ?? 0,
+          i.pivotX ?? 0,
+          i.pivotY ?? 0,
+          i.x,
+          i.y,
+          i.scale,
+          i.rotation,
+          i.alpha,
+          i.anchorX,
+          i.anchorY,
+        ].every(Number.isFinite),
     ) ||
     s.clips.some(
       (c) =>
@@ -80,30 +195,55 @@ export function check(s: Scene) {
     )
       throw Error("Clips on the same property cannot overlap");
 }
-export function pose(p: Sprite, i: Item) {
+export function pose(p: Container, i: Item) {
   p.position.set(i.x, i.y);
-  p.scale.set(i.scale);
+  p.scale.set(i.scale * (i.stretchX ?? 1), i.scale * (i.stretchY ?? 1));
+  p.skew.set(i.skewX ?? 0, 0);
+  p.pivot.set(i.pivotX ?? 0, i.pivotY ?? 0);
   p.angle = i.rotation;
   p.alpha = i.alpha;
-  p.anchor.set(i.anchorX, i.anchorY);
+  if (p instanceof Sprite) p.anchor.set(i.anchorX, i.anchorY);
   p.tint = i.tint;
   p.blendMode = i.blend;
   p.visible = i.visible;
 }
 export function player(s: Scene, textures: Map<string, Texture>) {
   check(s);
+  const regions = new Map<string, Map<string, Texture>>();
+  for (const a of s.assets)
+    if (a.frames) {
+      const base = textures.get(a.id)!;
+      validateRegions(a.frames, base.width, base.height);
+      regions.set(a.id, new Map());
+    }
   const container = new Container();
   const sprites = new Map<string, Sprite>();
   const timeline = gsap.timeline({ paused: true });
   const states = new Map<string, Item>();
-  for (const i of s.items) {
-    const texture = textures.get(i.asset);
-    if (!texture) throw Error("Missing texture: " + i.name);
-    const p = container.addChild(new Sprite(texture));
+  const nodes = new Map<string, Container>();
+  const layers = new Map(s.layers?.map((l) => [l.id, new RenderLayer()]));
+  for (const { item: i } of tree(s)) {
+    const parent = i.parent ? nodes.get(i.parent)! : container;
+    let texture = textures.get(i.asset);
+    if (i.frame && texture) {
+      const cache = regions.get(i.asset)!;
+      if (!cache.has(i.frame)) {
+        const f = s.assets
+          .find((a) => a.id === i.asset)!
+          .frames!.find((f) => f.name === i.frame)!;
+        cache.set(i.frame, regionTexture(texture, f));
+      }
+      texture = cache.get(i.frame);
+    }
+    if (!i.group && !texture) throw Error("Missing texture: " + i.name);
+    const p = parent.addChild(i.group ? new Container() : new Sprite(texture!));
     pose(p, i);
-    sprites.set(i.id, p);
+    nodes.set(i.id, p);
+    if (p instanceof Sprite) sprites.set(i.id, p);
+    if (i.layer) layers.get(i.layer)!.attach(p);
     states.set(i.id, { ...i });
   }
+  for (const layer of layers.values()) container.addChild(layer);
   for (const c of [...s.clips].sort((a, b) => a.start - b.start)) {
     timeline.to(
       states.get(c.target)!,
@@ -112,12 +252,14 @@ export function player(s: Scene, textures: Map<string, Texture>) {
     );
   }
   function sync() {
-    states.forEach((v, id) => pose(sprites.get(id)!, v));
+    states.forEach((v, id) => pose(nodes.get(id)!, v));
   }
   timeline.eventCallback("onUpdate", sync);
   return {
     container,
     sprites,
+    nodes,
+    layers,
     timeline,
     seek(t: number) {
       timeline.time(t);
@@ -125,15 +267,82 @@ export function player(s: Scene, textures: Map<string, Texture>) {
     },
     destroy() {
       timeline.kill();
+      for (const layer of layers.values()) layer.detachAll();
       container.destroy({ children: true });
+      for (const frames of regions.values())
+        for (const t of frames.values()) t.destroy(false);
     },
   };
+}
+export function parseFrames(data: { frames: Record<string, any> | any[] }) {
+  const frames: Region[] = Object.entries<any>(data.frames).map(([key, v]) => {
+    const { x, y, w, h } = v.frame;
+    const trim = v.trimmed !== false;
+    return {
+      name: Array.isArray(data.frames) ? v.filename : key,
+      x,
+      y,
+      w,
+      h,
+      rotated: !!v.rotated,
+      ox: trim ? (v.spriteSourceSize?.x ?? 0) : 0,
+      oy: trim ? (v.spriteSourceSize?.y ?? 0) : 0,
+      width: trim ? (v.sourceSize?.w ?? w) : w,
+      height: trim ? (v.sourceSize?.h ?? h) : h,
+    };
+  });
+
+  return frames;
+}
+
+export function atlasJSON(a: Asset, file: string) {
+  const frames = Object.fromEntries(
+    a.frames!.map((f) => [
+      f.name,
+      {
+        frame: { x: f.x, y: f.y, w: f.w, h: f.h },
+        rotated: f.rotated,
+        trimmed: f.width !== f.w || f.height !== f.h,
+        spriteSourceSize: { x: f.ox, y: f.oy, w: f.w, h: f.h },
+        sourceSize: { w: f.width, h: f.height },
+      },
+    ]),
+  );
+
+  return JSON.stringify({ frames, meta: { image: file, scale: "1" } }, null, 2);
+}
+
+// Resolve external sheets before validation. Legacy v1 scenes already contain frames.
+export async function resolveSheets(
+  scene: Scene,
+  read: (path: string) => Promise<string>,
+) {
+  await Promise.all(
+    scene.assets.map(async (a) => {
+      if (!/^assets\/[\w.-]+\.json$/i.test(a.path)) return;
+      const sheet = JSON.parse(await read(a.path));
+      const file = sheet.meta?.image;
+      if (
+        typeof file !== "string" ||
+        !/^([\w.-]+)\.(png|webp)$/i.test(file) ||
+        !sheet.frames
+      )
+        throw Error("Invalid atlas: " + a.path);
+      a.frames = parseFrames(sheet);
+      a.path = "assets/" + file;
+    }),
+  );
+  check(scene);
 }
 export async function loadScene(url: string) {
   const response = await fetch(url);
   if (!response.ok) throw Error("Cannot load scene");
   const scene: Scene = await response.json();
-  check(scene);
+  await resolveSheets(scene, async (path) => {
+    const res = await fetch(new URL(path, response.url));
+    if (!res.ok) throw Error("Missing " + path);
+    return res.text();
+  });
   const textures = new Map<string, Texture>();
   await Promise.all(
     scene.assets.map(async (a) => {

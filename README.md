@@ -6,6 +6,33 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.2 · Sahne düzenleme
+
+| Kısayol | İşlem |
+| --- | --- |
+| V / W / E / R | Seç ve taşı / eksenlerde taşı / döndür / ölçekle |
+| F | Seçili nesneye odaklan |
+| Shift veya Ctrl + tıklama | Sahne veya Hierarchy üzerinden çoklu seçim |
+| Ctrl+G / Ctrl+Shift+G | Aynı parent altındaki nesneleri grupla / grubu çöz |
+| Ctrl+C / Ctrl+V / Ctrl+D | Proje içinde alt ağaçları animasyonlarıyla kopyala / yapıştır / çoğalt |
+
+Hierarchy içinde Container satırının ortasına bırakarak içine taşı. Inspector’daki Parent alanından Scene seçerek köke dön. Konum, açı ve ölçek parent’a göredir. Taşıma sırasında başlangıç pozu ve konum anahtarları dönüştürülür. Farklı eğrilere sahip eksenler döndürülmüş bir parent altında ara karelerde farklı bir yol izleyebilir. Hareketli bir parent’a bağlanan nesne onun hareketini de alır. Animasyonlu bir Container’ı çözerken onay istenir. Onayladığında yalnızca Container’ın animasyonu silinir. Ctrl+Z grubu ve animasyonunu birlikte geri getirir.
+
+Mıknatıs 64 piksel ızgaraya yapıştırır. Alt ile geçici olarak serbest taşı, Shift ile 15 derece adımlarla döndür. Inspector hizalama düğmeleri tek nesneyi sahneye, çoklu seçimi ortak sınırlara göre hizalar.
+
+Layers panelinde katman oluştur, adlandır ve sırala. Inspector’dan Layer seçerek çizim sırasını parent’tan bağımsız ayarla. Özel katmanlar normal sahnenin üzerinde çizilir.
+
+### Ölçekleme ve pivot
+
+Tek Sprite veya Container seçip V veya R ile kenar ortasından tek eksende, köşeden iki eksende ölçekle. Shift oranı korur. Karşı kenar veya köşe sabit kalır. Dönüş için imleci köşenin hemen dışına götürüp sürükle. R veya P ile sarı pivotu taşı. Çift tıklama pivotu yerel sıfıra döndürür. Anchor görselin başlangıç noktasını, pivot ise dönüş merkezini belirler. Scale anahtarları her iki eksene ortak çarpan uygular.
+
+### Sprite atlası
+
+1. PNG veya WebP dosyalarını Assets alanına bırak. Create atlas ile görselleri seçip adlandır. Pack seçilenleri tek bir PNG görselinde birleştirir. En büyük atlas 4096 × 4096 pikseldir.
+2. Mevcut bir atlas için Import atlas ile TexturePacker JSON dosyasını ve meta.image alanında belirtilen PNG veya WebP dosyasını birlikte seç. Tek sayfalı, piksel koordinatlı JSON Hash ve JSON Array desteklenir.
+3. Assets içinde atlası aç. Kareyi adla filtrele, sahneye sürükle veya tıklayarak ekle. Seçili nesneyi değiştirmek için Inspector içinde Texture ve Frame seç. İsim, dönüşüm ve animasyon korunur.
+4. Atlas düğmesi JSON ve görseli ayrı bir ZIP içinde indirir. Proje ZIP’inde her atlas kendi JSON ve görsel dosyasıyla saklanır. Örneğin assets/space-kit.json ve assets/space-kit.png birlikte başka projeye taşınabilir. scene.json atlasın JSON yolunu ve nesnelerin seçtiği kare adlarını tutar. Eski gömülü atlaslar yeniden kayıtta ayrılır. TexturePacker kurulumu gerekmez.
+
 ## İlk prototipi çalıştırma
 
 Node.js 24 ile test edildi. Proje klasöründe `npm ci` ve ardından `npm run dev` çalıştır. Terminaldeki yerel adresi aç. Üretim derlemesi için `npm run build`, ardından Chrome kurulu bir makinede tarayıcı testi için `npm test` çalıştır.
@@ -17,7 +44,7 @@ Node.js 24 ile test edildi. Proje klasöründe `npm ci` ve ardından `npm run de
 
 ## Başka bir PixiJS projesinde kullanma
 
-İlk aktarımda ZIP içeriğini hedef projenin statik dosya dizininde bir klasöre çıkar. Görseller ve yolları değişmediği sürece sonraki düzenlemelerde Export JSON ile sadece scene.json dosyasını güncelle.
+İlk aktarımda ZIP içeriğini hedef projenin statik dosya dizininde bir klasöre çıkar. Atlas dosyaları, görseller ve yolları değişmediği sürece sonraki düzenlemelerde Export JSON ile sadece scene.json dosyasını güncelle.
 
 PixiJS 8 ve GSAP 3 kullanan TypeScript projesine [runtime.ts](runtime.ts) dosyasını kopyala. Aşağıdaki örnekte app, başlatılmış PixiJS uygulamasıdır.
 
