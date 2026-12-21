@@ -143,9 +143,16 @@
   let solo = $state(false);
   let soloTime = $state(0);
   const obj = $derived(s.items.find((i) => i.id === selected));
+  let scrubbingClip = $state(false);
   const soloSettings = $derived(
     solo && obj?.playback
-      ? { ...obj.playback, start: 0, cues: [], autoPlay: true }
+      ? {
+          ...obj.playback,
+          start: 0,
+          cues: [],
+          autoPlay: true,
+          loop: !scrubbingClip && obj.playback.loop,
+        }
       : undefined,
   );
   function previewClip() {
@@ -153,14 +160,15 @@
       stop();
       solo = true;
       soloTime = 0;
-      preview = true;
     }
-    if (live && soloTime >= live.end) soloTime = 0;
+    if (!playing && live && soloTime >= live.end) soloTime = 0;
+    scrubbingClip = false;
     playing = !playing;
   }
   function stop() {
     continuous = false;
     solo = false;
+    scrubbingClip = false;
     playing = false;
     clipId = "";
     preview = false;
@@ -2419,14 +2427,16 @@
                 max={sourceAsset.spine.clips[obj.playback.name] /
                   obj.playback.speed}
                 value={solo
-                  ? obj.playback.loop
+                  ? obj.playback.loop && !scrubbingClip
                     ? soloTime %
                       (sourceAsset.spine.clips[obj.playback.name] /
                         obj.playback.speed || 1)
                     : soloTime
                   : 0}
                 oninput={(e) => {
-                  if (!solo) previewClip();
+                  if (!solo) stop();
+                  solo = true;
+                  scrubbingClip = true;
                   playing = false;
                   soloTime = +e.currentTarget.value;
                 }}

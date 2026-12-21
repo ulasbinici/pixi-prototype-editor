@@ -974,6 +974,23 @@ test("Spine import, animation keys and portable projects", async ({ page }) => {
   const anim = page.getByLabel("Spine animation", { exact: true });
   await expect(anim).toHaveValue("idle");
   await expect(page.locator(".assetBadge.spine")).toHaveCount(1);
+  const slider = page.getByLabel("Spine preview time");
+  await slider.press("End");
+  await expect(page.locator(".bounds")).toBeVisible();
+  expect(Number(await slider.inputValue())).toBeCloseTo(
+    Number(await slider.getAttribute("max")),
+    2,
+  );
+  const stage = await page.locator(".stage").boundingBox();
+  const clickScene = (x, y) =>
+    page.mouse.click(
+      stage.x + (stage.width * x) / 1280,
+      stage.y + (stage.height * y) / 720,
+    );
+  await clickScene(1080, 612);
+  await expect(page.getByLabel("Object name")).toHaveValue("Moon");
+  await clickScene(640, 360);
+  await expect(anim).toHaveValue("idle");
   await page.getByTitle("Preview Spine").click();
   await page.getByTitle("Reset Spine").click();
   await page.getByLabel("Debug bones & bounds").check();
