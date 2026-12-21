@@ -1,0 +1,41 @@
+# Current code map
+
+This page describes checked-in files. See the [migration plan](refactor.md) for proposed destinations. Search by symbol instead of line number.
+
+## Studio
+
+Paths below are relative to [apps/studio](../apps/studio/). The root [Vite config](../vite.config.js) selects this app. `index.html` loads `main.ts`, which mounts `App.svelte`.
+
+| Area | Entry point | Responsibility |
+| --- | --- | --- |
+| Shell and session | `App.svelte` | File actions, scene switching, selection, keyboard shortcuts, playback, undo and redo |
+| Hierarchy and viewport | `App.svelte`, `scene.ts` | Tree and layer UI, pointer gestures and gizmos. Scene functions handle local/world transforms, reparenting, grouping, paste and draw order |
+| Inspector | `App.svelte` | Scene fields, type-specific object fields, transform controls and script bindings |
+| Timeline | `App.svelte`, `keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
+| Animated sprite inspector | `AnimationPanel.svelte` | Sequence selection, frame ordering, preview and key callbacks. The main timeline lives in App |
+| Asset browser | `App.svelte`, `atlas.ts` | Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
+| Pixi and resources | `editor.ts` | Application, resource maps, registration, rendering, hit testing, bounds and cleanup. Also owns project import and download adapters |
+| Local folders | `project-folder.ts` | Browser directory handles, folder reads and writes |
+| Sound | `SoundFields.svelte`, `SoundClipModal.svelte`, `Waveform.svelte` | Inspector controls, clip editing dialog and waveform visualization |
+| Shared presentation | `Modal.svelte`, `style.css` | Dialog shell and global styling. Check global selectors when changing markup |
+| Script authoring | `ScriptPanel.svelte`, `scripts/ide.ts`, `scripts/types.worker.js` | Source editor, Monaco integration and TypeScript worker |
+| Script contracts | `scripts/model.ts`, `scripts/orbit.d.ts` | Field metadata, source template and author-facing API declarations |
+| Script playback | `scripts/play.ts`, `scripts/sandbox.ts`, `scripts/runner.js` | Preparation, execution bridge and worker-side behavior |
+
+## Packages
+
+| Owner | Files under its src directory | Responsibility |
+| --- | --- | --- |
+| [Core](../packages/core/src/index.ts) | `model.ts`, `factory.ts` | Shared types, animation channels, identifiers and initial data |
+| Core | `scene.ts`, `audio.ts` | Scene checks, geometry, tree, sheet parsing, audio regions and clip validation |
+| Core | `timing.ts`, `playback.ts` | Pose sampling, Spine time, sequence frames, duration and playback modes |
+| Core | `project.ts` | Manifest, path validation, serialization, project file assembly and reading |
+| [Runtime](../packages/runtime/src/index.ts) | `project.ts`, `runtime.ts` | `loadProjectScene` selects a project scene. `loadScene` builds the Pixi player and drives playback |
+| Runtime | `spine.ts`, `audio.ts` | Rig loading and display, audio decoding and playback |
+
+## Useful traces
+
+- **A drag changes the wrong key.** Start in App's pointer handlers. Trace the selected time and object through `keyframes.ts`, then compare the saved track with Core's sampling at that time.
+- **An edit disappears after reload.** Compare the draft passed to `commitScene` with `serializeScene`, `buildProjectFiles` and `readProjectFiles`. Check the Studio folder adapter if only directory saves fail.
+- **Preview differs from the standalone player.** Compare Studio's `editor.ts` with Runtime's `runtime.ts` using the same scene and timestamp. Inspect shared timing before adding a renderer-specific fix.
+- **An example needs changes.** Start at the [Space example manifest](../example-projects/space-example/demo.project.orbit). Follow its relative references. Keep examples independent of Studio imports.
