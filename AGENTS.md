@@ -9,6 +9,10 @@ Orbit is a web editor for prototyping PixiJS scenes. Designers author projects i
 3. Apply the [coding standards](agents/standards.md) and [feature workflow](agents/features.md). For structural changes, follow the [architecture guide](architecture.md).
 4. Check [features.md](features.md) for product scope and [tachstach.md](tachstach.md) for technology decisions. Keep contributor documentation in English.
 
+## PixiJS references
+
+For PixiJS work, start with the relevant project skill for [PixiJS v8](.agents/skills/pixijs/SKILL.md), [PixiJS 3D](.agents/skills/pixijs-3d/SKILL.md) or [PixiJS Sound](.agents/skills/pixijs-sound/SKILL.md). Verify version-sensitive behavior against the installed package. These files are copied from [pixijs-skills at 85b33ab](https://github.com/pixijs/pixijs-skills/tree/85b33ab522fb49069cb989d4cba47b59fbad6ed3/skills) with the [MIT license](.agents/skills/LICENSE-pixijs).
+
 ## Invariants
 
 - Studio starts with a blank project. Keep sample scripts, scenes, generators and media under `example-projects/<project>/`. Open examples through the regular project flow.
