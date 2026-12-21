@@ -6,6 +6,11 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## Sıradaki sürümler
+
+1. **v0.6 · Sound & Audio Sprite** — Yerel ses dosyaları, JSON audio sprite ve Timeline ile senkron oynatma.
+2. **v0.7 · Motion Path Editor** — Hareket yolu çizimi, düzenleme ve Timeline entegrasyonu.
+
 ## v0.5.3 · Sahne üzerinden key düzenleme
 
 Üst çubuktan **Spine Boy** örneğini aç. [Örnek dosyaları](public/examples/spine-boy) Spine 4.2 formatındadır. Karakter walk animasyonunu tekrarlarken 3 saniyede soldan sağa ilerler.

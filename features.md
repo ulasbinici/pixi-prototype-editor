@@ -32,7 +32,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 - Graphics alt araç çubuğundan dikdörtgen, yuvarlatılmış dikdörtgen, daire, elips, yıldız veya çokgen seç. Dolgu ve konturu sonradan düzenle.
 - Spine için JSON veya SKEL, atlas ve dokuları birlikte yükle. Skin ve animasyon listelerini dosyadan oku. Loop, Auto Play, hız, önizleme zamanı, mix ve track index ayarlarını sun. Animation, Skin ve Speed anahtarlarını Timeline üzerinden düzenle. Kemik ve bounding box görselleştirmesini Inspector’dan aç.
 
-## 3 · GSAP animasyon paneli ve Motion Path
+## 3 · GSAP animasyon paneli
 
 - Timeline duraklatıldığında sahnedeki güncel pozu seç ve sürükleyerek o zamandaki key’leri düzenle. Auto Key açıkken değişen konum, dönüş ve eşit ölçek kanallarına key ekle. Spine Boy örneğinde yürüyüşün bitiş konumunu sürükleyerek ayarla.
 
@@ -42,10 +42,16 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 - Anahtar kareyi sürükleyerek veya Time alanından zamanını değiştir. Value hedef değeri, Ease in önceki kareden geçişi belirler. Komşu kareler arasındaki zaman farkı GSAP süresini verir.
 - İlk deneme için yıldızı 0–0,8 saniyede sağa taşı ve 0,5–0,8 arasında soldur. İmleci 0,6 saniyeye getirince iki değişim birlikte görünmeli. Stop başlangıç konumunu ve alpha değerini geri getirmeli.
 - İlk sürümde cetvel saniye gösterir. Kare numaraları ve özel eğri çizimi ileride değerlendirilebilir.
-- Sonraki adımda Move klibine isteğe bağlı bir hareket yolu bağla.
+
+### v0.6 · Sound & Audio Sprite
+
+- Edit modunda yerel ses dosyalarını bağla ve Timeline üzerinde ileri geri sararken sahneyi sessiz tut. Play sırasında ses kliplerini ve JSON audio sprite aralıklarını Timeline ile eş zamanlı oynat. Stop tüm sesleri durdursun.
+
+### v0.7 · Motion Path Editor
+
+- Move klibine isteğe bağlı bir hareket yolu bağla.
 - Starfield projesindeki Path Studio’dan Freehand, Bézier, Arc, Swirl, Reverse, başlangıç oku ve bitiş işaretini taşı. Eğri tutamaçları tuval dışına uzanabilsin.
 - Sabit hız, easing ve yola göre yönelme seçenekleri sun. Yolun şeklini değiştirmek animasyon süresini değiştirmesin.
-- Timeline üzerinde ileri geri sar. Edit modunda ses dosyası bağlanabilsin ve sahne sessiz kalsın. Play sırasında ses kliplerini ve JSON audio sprite aralıklarını zamanında tetikle. Stop tüm sesleri durdursun.
 
 ### Başka bir PixiJS projesinde oynatma
 
