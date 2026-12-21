@@ -6,6 +6,15 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.5.3 · Sahne üzerinden key düzenleme
+
+Üst çubuktan **Spine Boy** örneğini aç. [Örnek dosyaları](public/examples/spine-boy) Spine 4.2 formatındadır. Karakter walk animasyonunu tekrarlarken 3 saniyede soldan sağa ilerler.
+
+1. Timeline’da **Position X** satırının son elmasını seç. Karakteri sahnede sürükle. İmleç aynı zamanda kalır, başlangıç pozu ve easing korunur.
+2. **Auto Key** kapalıyken bitiş zamanında yalnızca X key’i varsa dikey sürükleme Y’yi değiştirmez. İki eksende hareket için aynı zamana Y key’i de ekle.
+3. **Auto Key** açıkken ara bir zamana git ve nesneyi sürükle. Değişen konum, dönüş veya eşit ölçek değerleri için key oluşur. Yeni bir kanalın başlangıç değeri 0. saniyeye alınır. Tek bir sürüklemeyi tek bir Undo ile geri al.
+4. Stop ile başa dönüp Play’e bas. Kendi projen için Inspector’da Spine animasyonunu seç, Timeline’da 0. saniyede ve hedef zamanda **Position X** yanındaki elmasla key oluştur.
+
 ## v0.5.2 · Klip başına oynatma ayarları
 
 Spine veya AnimatedSprite üzerinde Timeline → Animation satırındaki elmasa tıkla. Yeni bir klip eklemek için satırın boş bir yerine çift tıkla.

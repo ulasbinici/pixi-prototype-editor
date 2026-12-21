@@ -1,5 +1,7 @@
 <script lang="ts">
   import {
+    poseAt,
+    setPoseKey,
     curve,
     eases,
     names,
@@ -182,7 +184,55 @@
     clipId = "";
     stop();
   }
+  async function openWalk() {
+    if (
+      !(await ask({
+        title: "Spine Boy",
+        message: "Open the walk example?",
+        detail: "Unsaved changes to the current scene will be lost.",
+        action: "Open example",
+      }))
+    )
+      return;
+    try {
+      const files = await Promise.all(
+        ["skel", "atlas", "png"].map(async (ext) => {
+          const name = "spineboy-pro." + ext;
+          const response = await fetch(
+            import.meta.env.BASE_URL + "examples/spine-boy/" + name,
+          );
+          if (!response.ok) throw Error("Missing " + name);
+          return new File([await response.blob()], name);
+        }),
+      );
+      const [asset] = await importRigs(files);
+      const actor = rigItem(asset, 200, 360);
+      actor.scale = 380 / asset.spine!.height;
+      actor.playback.name = "walk";
+      actor.playback.loop = true;
+      const doc = blank();
+      doc.name = "Spine Boy Walk";
+      doc.assets.push(asset);
+      doc.items.push(actor);
+      doc.clips.push({
+        id: uid(),
+        target: actor.id,
+        field: "x",
+        start: 0,
+        duration: 3,
+        to: 1080,
+        ease: "none",
+      });
+      check(doc);
+      install(doc);
+      tab = "Timeline";
+      setTool("v");
+    } catch (e) {
+      error(e);
+    }
+  }
   function install(doc: Scene) {
+    autoKey = false;
     selectedFrames = [];
     adding = false;
     sheetId = "";
@@ -242,6 +292,9 @@
     Math.max(0.01, Math.min((vw - 70) / s.width, (vh - 70) / s.height)) * zoom,
   );
   const end = $derived(duration(s));
+  let autoKey = $state(false);
+  const timelineEdit = $derived(tab === "Timeline" && !playing && !solo);
+  const posed = $derived(timelineEdit ? poseAt(s, time) : s);
   let field = $state<Field>("x");
   let length = $state(3);
   const span = $derived(Math.max(length, Math.ceil(end)));
@@ -414,16 +467,19 @@
     try {
       const next = structuredClone(s);
       fn(next);
-      check(next);
-      if (record) {
-        past = [...past.slice(-49), s];
-        future = [];
-      }
-      stop();
-      s = next;
+      commitScene(next, record);
     } catch (e) {
       error(e);
     }
+  }
+  function commitScene(next: Scene, record: boolean) {
+    check(next);
+    if (record) {
+      past = [...past.slice(-49), s];
+      future = [];
+    }
+    stop();
+    s = next;
   }
   function undo(redo = false) {
     const from = redo ? future : past;
@@ -457,8 +513,17 @@
   let clipboard: { scene: Scene; ids: string[] } | undefined;
   const rows = $derived(tree(s, collapsed, true));
   const chosen = $derived(roots(s, selection));
+  const keyPose = $derived(
+    timelineEdit &&
+      (autoKey ||
+        time > 0 ||
+        !!current ||
+        chosen.some(
+          (i) => i.keyed?.length || s.clips.some((c) => c.target === i.id),
+        )),
+  );
   const outlines = $derived(
-    chosen
+    roots(posed, selection)
       .filter((i) => [i, ...ancestors(s, i)].every((n) => n.visible))
       .map(outline),
   );
@@ -1315,26 +1380,26 @@
       };
       return;
     }
-    if (e.button !== 0 || preview) return;
+    if (e.button !== 0 || (preview && !timelineEdit)) return;
     const box = stage.getBoundingClientRect();
     if (tool === "draw") {
       startShape((x - box.left) / z, (y - box.top) / z);
       return;
     }
-    const target = hit(s, (x - box.left) / z, (y - box.top) / z);
+    const target = hit(posed, (x - box.left) / z, (y - box.top) / z);
     if (e.ctrlKey || e.shiftKey || e.metaKey) {
       if (target) pick(target.id, e);
       return;
     }
     if (!target) {
-      select();
+      choose([]);
       return;
     }
     if (
       !selection.includes(target.id) &&
       !ancestors(s, target).some((i) => selection.includes(i.id))
     )
-      select(target.id);
+      choose([target.id]);
     gesture(e, tool === "r" && chosen.length === 1 ? "w" : tool);
   }
   const handles = [
@@ -1348,9 +1413,9 @@
     { x: -1, y: 0, dir: "w" },
   ];
   function outline(i: Item) {
-    const w = world(s, i.id),
+    const w = world(posed, i.id),
       m = matrix(w),
-      box = bounds(s, i, true);
+      box = bounds(posed, i, true);
     const start = m.apply({ x: box.left, y: box.top });
     const sx = Math.hypot(m.a, m.b) || 1,
       sy = Math.hypot(m.c, m.d) || 1;
@@ -1442,10 +1507,21 @@
   }
   function gesture(e: PointerEvent, mode: string) {
     e.stopPropagation();
-    if (e.button !== 0 || !chosen.length || chosen.some(blocked) || preview)
+    if (
+      e.button !== 0 ||
+      !chosen.length ||
+      chosen.some(blocked) ||
+      (preview && !timelineEdit)
+    )
       return;
-    const origin = s,
-      items = chosen;
+    const base = s,
+      origin = posed,
+      items = roots(origin, selection);
+    const keyed = keyPose,
+      at = round(time),
+      activeId = clipId,
+      activeField = field;
+    const ids = new Map<string, string>();
     const pivot = world(origin, items.at(-1)!.id);
     const box = stage.getBoundingClientRect();
     const cx = box.left + pivot.x * z,
@@ -1466,7 +1542,12 @@
         0.01,
         Math.hypot(a, b) / Math.max(1, Math.hypot(x, y)),
       );
-      update((d) => {
+      const focus: { field: Field; id: string } = {
+        field: activeField,
+        id: activeId,
+      };
+      let changed = false;
+      const apply = (d: Scene) => {
         for (const item of items) {
           const w = world(origin, item.id);
           if (mode === "e" || mode === "r") {
@@ -1492,6 +1573,27 @@
             if (mode !== "x") w.y += dy;
           }
           const pose = local(world(origin, item.parent), w);
+          if (keyed) {
+            for (const f of ["x", "y", "rotation", "scale"] as const) {
+              if (Math.abs(item[f] - pose[f]) < 1e-6) continue;
+              const token = item.id + ":" + f;
+              if (!ids.has(token)) ids.set(token, uid());
+              const id = setPoseKey(
+                d,
+                item.id,
+                f,
+                at,
+                round(pose[f]),
+                autoKey,
+                ids.get(token)!,
+              );
+              if (!id) continue;
+              changed = true;
+              if (item.id === selected && (!focus.id || activeField === f))
+                Object.assign(focus, { id, field: f });
+            }
+            continue;
+          }
           Object.assign(
             d.items.find((i) => i.id === item.id)!,
             {
@@ -1505,7 +1607,27 @@
             },
           );
         }
-      }, s === origin);
+      };
+      if (!keyed) {
+        update(apply, s === base);
+        return;
+      }
+      const next = structuredClone(base);
+      apply(next);
+      if (!changed && s === base) {
+        if (!autoKey && Math.hypot(dx, dy) > 3)
+          notify("Add a key at this time or enable Auto Key");
+        return;
+      }
+      try {
+        commitScene(next, s === base);
+      } catch (e) {
+        error(e);
+        return;
+      }
+      seek(at);
+      field = focus.field;
+      clipId = focus.id;
     };
   }
   function toggle(forever = continuous) {
@@ -1634,6 +1756,13 @@
   </button>
   <button title="Redo" disabled={!future.length} onclick={() => undo(true)}>
     <Redo2 />
+  </button>
+  <button
+    title="Open Spine Boy walk example"
+    disabled={!ready}
+    onclick={openWalk}
+  >
+    <Bone /> Spine Boy
   </button>
   <div class="transport">
     <button
@@ -2020,7 +2149,7 @@
             class="grid"
             style:background-size={64 * z + "px " + 64 * z + "px"}
           ></div>{/if}
-        {#if ready && !preview}
+        {#if ready && (!preview || timelineEdit)}
           {#each outlines as o}
             <div
               class="bounds"
@@ -2055,15 +2184,18 @@
                   <button
                     class="scaleHandle"
                     aria-label={"Resize " + h.dir}
-                    title={h.x && h.y
-                      ? "Scale X & Y · Shift locks ratio"
-                      : h.x
-                        ? "Scale X"
-                        : "Scale Y"}
+                    title={keyPose
+                      ? "Key uniform scale"
+                      : h.x && h.y
+                        ? "Scale X & Y · Shift locks ratio"
+                        : h.x
+                          ? "Scale X"
+                          : "Scale Y"}
                     style:cursor={h.dir + "-resize"}
                     style:left={(h.x + 1) * 50 + "%"}
                     style:top={(h.y + 1) * 50 + "%"}
-                    onpointerdown={(e) => resize(e, o.i, h)}
+                    onpointerdown={(e) =>
+                      keyPose ? gesture(e, "r") : resize(e, o.i, h)}
                   ></button>
                 {/each}
               {:else}<em></em><em></em><em></em><em></em>{/if}
@@ -2119,7 +2251,7 @@
                   onpointerdown={(e) => gesture(e, "e")}
                 ></button>
               {/if}
-              {#if chosen.length === 1 && (tool === "r" || tool === "p")}
+              {#if !keyPose && chosen.length === 1 && (tool === "r" || tool === "p")}
                 <button
                   class="pivot editPivot"
                   title="Drag pivot · Double-click to reset"
@@ -2829,6 +2961,14 @@
         </button>
       {:else}
         <button
+          aria-pressed={autoKey}
+          class="autoKey"
+          title="Auto Key · record changed transforms on drag"
+          onclick={() => (autoKey = !autoKey)}
+        >
+          ● Auto Key
+        </button>
+        <button
           title="Previous key"
           onclick={() =>
             seek(frameTimes.filter((t) => t < time - 0.00001).at(-1) ?? 0)}
@@ -3302,7 +3442,9 @@
 </main>
 <footer>
   <span>●</span>
-  {preview ? "Preview" : "Edit mode"}<b></b>PixiJS 8 <i></i> WebGL <i></i> GSAP
+  {keyPose ? "Keyframe edit" : preview ? "Preview" : "Edit mode"}<b></b>PixiJS 8
+  <i></i>
+  WebGL <i></i> GSAP
 </footer>
 {#if question}
   <Modal

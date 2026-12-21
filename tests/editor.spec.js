@@ -1105,3 +1105,59 @@ async function openRuntime(page, data) {
 
   return entry;
 }
+
+test("drag a Spine Boy end key and auto-key the midpoint", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+
+  await page.getByTitle("Open Spine Boy walk example").click();
+  await page.getByText("Open example", { exact: true }).click();
+  await expect(page.getByLabel("Spine animation")).toHaveValue("walk");
+  const at = async (t) => {
+    const input = page.getByLabel("Playhead seconds");
+    await input.fill(String(t));
+    await input.press("Tab");
+  };
+  const drag = async (dx, dy) => {
+    const box = await page.locator(".bounds").boundingBox();
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.mouse.up();
+  };
+  const key = page.getByLabel("Key value");
+  await page.getByLabel("Position X key 3").click();
+  await page.getByLabel("Incoming ease").selectOption("sine.inOut");
+  await drag(-90, 24);
+  await expect(page.getByLabel("Key time")).toHaveValue("3");
+  await expect(page.getByLabel("Incoming ease")).toHaveValue("sine.inOut");
+  const end = Number(await key.inputValue());
+  expect(end).toBeLessThan(1000);
+  await expect(page.getByLabel("Position Y key 3")).toHaveCount(0);
+  await page.getByLabel("Position X key 0").click();
+  await expect(key).toHaveValue("200");
+  await page.getByLabel("Position X key 3").click();
+  await expect(key).toHaveValue(String(end));
+  await at(1.5);
+  await page.getByTitle("Auto Key", { exact: false }).click();
+  await drag(40, -30);
+  await expect(page.getByLabel("Position X key 1.5")).toBeVisible();
+  await expect(page.getByLabel("Position Y key 1.5")).toBeVisible();
+  await page.screenshot({ path: "test-results/walk.png" });
+  await page.getByTitle("Undo").click();
+  await expect(page.getByLabel("Position X key 1.5")).toHaveCount(0);
+  await expect(page.getByLabel("Position Y key 1.5")).toHaveCount(0);
+  await page.getByTitle("Redo").click();
+  await expect(page.getByLabel("Position X key 1.5")).toBeVisible();
+  expect(errors).toEqual([]);
+});

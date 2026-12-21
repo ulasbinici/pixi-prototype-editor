@@ -34,6 +34,8 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 ## 3 · GSAP animasyon paneli ve Motion Path
 
+- Timeline duraklatıldığında sahnedeki güncel pozu seç ve sürükleyerek o zamandaki key’leri düzenle. Auto Key açıkken değişen konum, dönüş ve eşit ölçek kanallarına key ekle. Spine Boy örneğinde yürüyüşün bitiş konumunu sürükleyerek ayarla.
+
 - Spine ve AnimatedSprite için Animation anahtarı başına oynatma modu ve hız seç. Tek sefer, döngü, tek gidiş dönüş veya tekrarlanan gidiş dönüş kullan.
 
 - Timeline seçili nesnenin Position X, Position Y, Scale, Rotation ve Alpha özelliklerini ayrı satırlarda gösterir. Cetvelden zamanı seç, ◆ ile anahtar kare ekle veya satıra çift tıkla. İlk değer 0. saniyede tutulur.

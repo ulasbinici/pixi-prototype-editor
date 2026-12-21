@@ -104,3 +104,51 @@ export function curve(ease: string) {
     (_, i) => i * 1.75 + "," + (48 - 38 * fn(i / 80)),
   ).join(" ");
 }
+
+// Hit testing and gizmos need the evaluated pose, without changing the stored starting values.
+export function poseAt(s: Scene, time: number): Scene {
+  if (!time) return s;
+  const items = s.items.map((item) => {
+    const pose = { ...item };
+    const fields = new Set(
+      s.clips.filter((c) => c.target === item.id).map((c) => c.field),
+    );
+    for (const field of fields)
+      pose[field] = sample(readTrack(s, item, field), time, item[field] ?? 0);
+    return pose;
+  });
+  return { ...s, items };
+}
+export function setPoseKey(
+  scene: Scene,
+  id: string,
+  field: Field,
+  time: number,
+  value: number,
+  create: boolean,
+  newId: string,
+) {
+  const item = scene.items.find((i) => i.id === id)!;
+  const keys = readTrack(scene, item, field);
+  const existing = keys.find((k) => k.time === time);
+  if (!existing && !create) return;
+  if (existing) existing.value = value;
+  else {
+    if (!keys.length && time > 0)
+      keys.push({
+        id: "base-" + field,
+        time: 0,
+        value: item[field] ?? 0,
+        ease: "none",
+      });
+    keys.push({
+      id: time === 0 ? "base-" + field : newId,
+      time,
+      value,
+      ease: "none",
+    });
+    keys.sort((a, b) => a.time - b.time);
+  }
+  writeTrack(scene, id, field, keys);
+  return existing?.id ?? (time === 0 ? "base-" + field : newId);
+}

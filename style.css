@@ -1051,3 +1051,13 @@ textarea {
 .assetBadge.spine {
   color: #ff9383;
 }
+.autoKey {
+  white-space: nowrap;
+  color: #bbc2d5;
+  font-size: 12px;
+}
+.autoKey[aria-pressed="true"] {
+  color: #ff95a1;
+  background: #512932;
+  box-shadow: inset 0 0 0 1px #ab495a;
+}
