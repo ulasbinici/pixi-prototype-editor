@@ -596,6 +596,30 @@ input[type="color"] {
 .import {
   border-style: dashed;
 }
+main.scripting {
+  grid-template-rows: minmax(0, 1fr) min(43vh, 500px);
+}
+.componentBox {
+  padding: 6px;
+  background: #14171e;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+.componentTitle {
+  display: flex;
+  align-items: center;
+}
+.componentTitle button:last-child {
+  margin-left: auto;
+}
+.componentBox input[type="checkbox"] {
+  width: 15px;
+  flex: none;
+  accent-color: var(--mint);
+}
+.componentBox label {
+  gap: 8px;
+}
 main.animating {
   grid-template-rows: minmax(0, 1fr) 270px;
 }

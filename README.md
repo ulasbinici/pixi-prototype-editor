@@ -6,6 +6,16 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.7.1 · TypeScript ve component’ler
+
+1. Sahne listesinden **Spine Boy Playground** seç. Alt panelde **Scripts** sekmesini aç.
+2. Üstteki **▶ ∞** düğmesiyle Run moduna geç. RUN, JUMP ve SHOOT’a tıkla veya R, Space, S tuşlarına bas. Sol ve sağ oklarla karakteri hareket ettir. Console’da düğme olaylarını görebilirsin.
+3. Stop’a bas. Hierarchy’de JUMP’ı seç. Inspector’da Components bölümünde Button.ts altındaki speed değerini değiştir. Target alanına Hierarchy’den bir Spine nesnesi, sound alanına Assets’ten bir ses bölümü sürükleyebilir veya listelerden seçebilirsin.
+4. Scripts içinde yeni dosya adını yazıp **+** düğmesine bas. Örnek döndürme kodu oluşturulur. Nesneyi seçip **Add Component** listesinden dosyayı bağla. Bir nesneye birden çok script eklenebilir. Düzenlemeleri denemek için yeniden Run’a bas.
+5. Ctrl+S tüm projenin ZIP’ini indirir. Kaynaklar `scripts/*.ts` içinde, nesneye özel değerler her sahnenin JSON dosyasında saklanır. Yalnızca güvendiğin projelerde script çalıştır. Dışarıdan açılan projeler ilk Run öncesinde onay ister.
+
+Tek seferlik Play ve Timeline üzerinde gezinme script çalıştırmaz. Run sırasında x, y ve rotation Timeline pozuna eklenir, alpha ile saydamlık çarpılır. Stop çalışma durumunu sıfırlar. API tanımları [orbit.d.ts](scripts/orbit.d.ts) dosyasındadır. Şimdilik yalnızca `orbit` modülü içe aktarılabilir. Bağımsız JSON oynatıcısı script çalıştırmaz.
+
 ## v0.6.6 · Bir projede birden fazla sahne
 
 Sahne görünümünün üstündeki listeden **Lunar Drift** veya **Spine Boy Walk** seç. **New scene** aynı projeye boş bir sahne ekler. **Scene** düğmesiyle sahne ayarlarını açıp adını değiştirebilir veya birden fazla sahne varsa aktif sahneyi silebilirsin. Silme işlemi geri alınamaz.
@@ -39,7 +49,7 @@ Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları k
 { "spritemap": { "Coin": { "start": 0.5, "end": 1 }, "Portal": { "start": 1.5, "end": 2, "loop": true } } }
 ```
 
-[Yol haritasında](features.md) v0.7 için script editörü, component ve prefab desteği, v0.8 için Motion Path Editor planlanıyor.
+[Yol haritasında](features.md) v0.7.2 için prefab desteği, v0.8 için Motion Path Editor planlanıyor.
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 

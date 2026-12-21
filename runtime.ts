@@ -258,6 +258,7 @@ export function duration(s: Scene) {
   return end;
 }
 export type Item = {
+  components?: import("./scripts/model").Binding[];
   playback?: Playback;
   bitmap?: boolean;
   text?: string;
@@ -520,6 +521,29 @@ export function tree(s: Scene, collapsed: string[] = [], front = false) {
 }
 export function check(s: Scene) {
   checkSounds(s);
+  for (const item of s.items) {
+    if (item.components === undefined) continue;
+    if (
+      !Array.isArray(item.components) ||
+      item.components.some(
+        (b) =>
+          !b ||
+          typeof b.script !== "string" ||
+          !/^[A-Za-z_]\w*\.ts$/.test(b.script) ||
+          typeof b.enabled !== "boolean" ||
+          !b.values ||
+          typeof b.values !== "object" ||
+          Array.isArray(b.values) ||
+          Object.values(b.values).some(
+            (v) =>
+              typeof v !== "string" &&
+              typeof v !== "boolean" &&
+              !Number.isFinite(v),
+          ),
+      )
+    )
+      throw Error("Invalid components on " + item.name);
+  }
   for (const a of s.assets) validateAnimations(a);
   for (const i of s.items)
     if (i.playback) {
@@ -690,6 +714,10 @@ export function player(
   const nodes = new Map<string, Container>();
   const layers = new Map(s.layers?.map((l) => [l.id, new RenderLayer()]));
   const animations = new Map<string, (t: number) => void>();
+  const overrides = new Map<
+    string,
+    (t: number, name: string, loop: boolean) => void
+  >();
   for (const { item: i } of tree(s)) {
     const parent = i.parent ? nodes.get(i.parent)! : container;
     let texture = textures.get(i.asset);
@@ -713,6 +741,7 @@ export function player(
       const rig = rigNode(rigs.get(i.asset)!.data, i, atlas, i.id === debug);
       skeleton = rig.root;
       animations.set(i.id, rig.show);
+      overrides.set(i.id, rig.override);
     } else if (i.playback && atlas) {
       const settings = i.playback,
         first = sequenceAt(atlas, settings, 0);
@@ -767,6 +796,7 @@ export function player(
     container,
     sprites,
     nodes,
+    overrides,
     layers,
     timeline,
     seek(t: number, solo?: string, soloTime = 0) {

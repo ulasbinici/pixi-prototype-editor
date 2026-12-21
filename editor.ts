@@ -165,9 +165,40 @@ export function refresh(s: Scene, debug?: string) {
   view = player(s, textures, rigs, debug);
   app.stage.addChild(view.container);
 }
-export function render(time: number, solo?: string, soloTime = 0) {
+export type ScriptPose = {
+  x: number;
+  y: number;
+  rotation: number;
+  alpha: number;
+};
+export type ScriptAnimation = {
+  name: string;
+  speed: number;
+  start: number;
+  duration: number;
+  loop: boolean;
+};
+export function render(
+  time: number,
+  solo?: string,
+  soloTime = 0,
+  offsets?: Map<string, ScriptPose>,
+  actions?: Map<string, ScriptAnimation>,
+) {
   if (!view) return;
   view.seek(time, solo, soloTime);
+  offsets?.forEach((offset, id) => {
+    const node = view?.nodes.get(id);
+    if (!node) return;
+    node.x += offset.x;
+    node.y += offset.y;
+    node.angle += offset.rotation;
+    node.alpha *= offset.alpha;
+  });
+  actions?.forEach((a, id) => {
+    const t = (time - a.start) * a.speed;
+    if (a.loop || t < a.duration) view?.overrides.get(id)?.(t, a.name, a.loop);
+  });
   app.render();
 }
 export function hit(s: Scene, x: number, y: number) {
@@ -355,8 +386,16 @@ function sceneFiles(s: Scene, zip: boolean) {
     }
   return files;
 }
-export function download(s: Scene, zip: boolean, scenes: Scene[] = [s]) {
+export function download(
+  s: Scene,
+  zip: boolean,
+  scenes: Scene[] = [s],
+  scripts: Record<string, string> = {},
+) {
   const files = sceneFiles(s, zip);
+  if (zip)
+    for (const [name, code] of Object.entries(scripts))
+      files["scripts/" + name] = strToU8(code);
   if (zip && scenes.length > 1) {
     const active = scenes.indexOf(s);
     files["project.json"] = strToU8(
@@ -414,7 +453,12 @@ export async function openProject(file: File) {
     check(doc);
     scenes.push(doc);
   }
-  return { scenes, active };
+  const scripts: Record<string, string> = {};
+  for (const [path, bytes] of Object.entries(files)) {
+    if (/^scripts\/[A-Za-z_]\w*\.ts$/.test(path))
+      scripts[path.slice(8)] = strFromU8(bytes);
+  }
+  return { scenes, active, scripts };
 }
 async function readScene(read: (path: string) => Uint8Array) {
   const s: Scene = JSON.parse(strFromU8(read("scene.json")));
@@ -430,6 +474,11 @@ async function readScene(read: (path: string) => Uint8Array) {
     const data = await decodeAudio(bytes, a.map ? read(a.map) : undefined);
     const id = crypto.randomUUID();
     for (const c of s.audioClips ?? []) if (c.asset === a.id) c.asset = id;
+    for (const item of s.items)
+      for (const b of item.components ?? [])
+        for (const [key, v] of Object.entries(b.values))
+          if (typeof v === "string" && v.startsWith(a.id + "/"))
+            b.values[key] = id + v.slice(a.id.length);
     a.id = id;
     a.duration = data.buffer.duration;
     a.regions = parseRegions(data.json, a.duration);

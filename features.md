@@ -11,7 +11,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 | Sol panel | Hierarchy ve Render Layers sekmeleri |
 | Orta | Aktif sahne seçici, yakınlaştırılabilen ve kaydırılabilen sahne, seçim çerçevesi, kılavuzlar |
 | Sağ | Seçime göre değişen Inspector. Seçim yokken sahne boyutu ve arka plan. |
-| Alt | Assets ve Timeline sekmeleri. Particle düzenlerken genişletilebilir çalışma alanı. |
+| Alt | Assets, Timeline ve Scripts sekmeleri. Particle düzenlerken genişletilebilir çalışma alanı. |
 
 ## 1 · İlk kullanılabilir sahne
 
@@ -55,12 +55,12 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 - Aynı sesi tekrar sürükleyerek bağımsız klipler ekle. Klip sayısını tek bir hoparlör simgesinde göster. Inspector’daki Instance listesinden klip seç ve ilgili Timeline satırını vurgula. Oynatma sırasında simgeyi gizle.
 
-### v0.7 · Script Editor, Component ve Prefab (taslak)
+### v0.7 · Script Editor, Component ve Prefab
 
 İlk hedef, bir düğmeye tıklayınca Spine Boy’un zıplaması ve bir ses çalması. Aynı düğmeyi ikinci kez sahneye bırakıp farklı bir animasyona bağlayabilmeliyiz.
 
-- **v0.7.0 · Component ve Run.** Inspector’daki Add Component ile aynı nesneye birden fazla davranış ekle. Her örneğin etkinlik durumu, ayarları ve nesne, animasyon, ses referansları bağımsız olsun. İlk iki hazır component Button ve SpineController olsun. Button tıklama olayı göndersin, SpineController seçilen animasyonu bir kez oynatıp önceki döngüye dönsün.
-- **v0.7.1 · Script Editor.** Assets’te JavaScript dosyası oluştur, çift tıklamayla alt panelde aç. Hataları dosya, satır ve nesne adıyla göster. Örnek davranışların kaynaklarını incele, kopyala ve düzenle. Aynı script’i farklı nesnelere farklı ayarlarla bağla.
+- **v0.7.0 · Component ve Run.** Inspector’daki Add Component ile aynı nesneye birden fazla davranış ekle. Her örneğin etkinlik durumu, ayarları ve referansları bağımsızdır. Spine Boy Playground içinde Button, Hover ve SpineController örneklerini dene.
+- **v0.7.1 · Script Editor.** Scripts sekmesinde TypeScript dosyası oluştur, örneği kopyala veya düzenle. Derleme hatalarını dosya ve satır bilgisiyle Console’da gör. Aynı script’i farklı nesnelere farklı ayarlarla bağla.
 - **v0.7.2 · Prefab.** Hierarchy’den bir nesneyi Assets’e sürükleyerek alt nesneleri, component’leri ve kaynak referanslarıyla şablon oluştur. Sahneye bırakılan her örneğe yeni kimlikler ver ve iç referansları o örneğe bağla. Dış sahne referanslarını Inspector’dan ata. Şablon değişiklikleri yalnızca örnekte değiştirilmemiş alanlara yansısın. Özel değerleri Revert ile geri al.
 
 Tek seferlik Timeline önizlemesi ve elle sarma script çalıştırmaz. Sürekli oynatma (Run) sırasında Timeline pozu hesaplandıktan sonra component değişiklikleri uygulanır. Pause durumu korur. Stop veya sahne geçişi dinleyicileri, sesleri ve geçici değişiklikleri temizler.

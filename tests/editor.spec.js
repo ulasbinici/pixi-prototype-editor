@@ -5,6 +5,88 @@ import { build } from "vite";
 test.use({
   launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
 });
+test("TypeScript playground bindings, click, compile and stop", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text().slice(0, 300));
+  });
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page.getByLabel("Active scene").selectOption("2");
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await expect(page.locator(".console")).toContainText("No errors", {
+    timeout: 10000,
+  });
+  await page.screenshot({ path: "test-results/scripts.png" });
+  await expect(page.locator(".componentBox")).toHaveCount(2);
+  await expect(
+    page.locator(".componentBox").getByLabel("animation"),
+  ).toHaveValue("shoot");
+  await page.getByTitle("Play continuously / Pause").click();
+  await expect(page.locator(".console")).toContainText(
+    "Run · Spine Boy Playground",
+  );
+  const stage = page.locator(".stage");
+  const box = await stage.boundingBox();
+  await page.mouse.click(
+    box.x + box.width / 2,
+    box.y + (box.height * 598) / 720,
+  );
+  await expect(page.locator(".console")).toContainText("JUMP jump");
+  await page.keyboard.press("s");
+  await expect(page.locator(".console")).toContainText("SHOOT shoot");
+  await page.getByTitle("Stop", { exact: true }).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByLabel("Script name").fill("Spin");
+  await page.getByTitle("Create TypeScript file").click();
+  await page.getByLabel("Add Component").selectOption("Spin.ts");
+  await expect(
+    page.locator(".componentBox").last().getByLabel("speed"),
+  ).toHaveValue("90");
+  await page.locator(".monaco-editor .view-lines").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.insertText('\nconst broken: number = "oops";');
+  await expect(page.locator(".console")).toContainText("not assignable");
+  await page.keyboard.press("Control+End");
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.press("Backspace");
+  await expect(page.locator(".console")).toContainText("No errors");
+  await page.keyboard.press("Control+End");
+  await page.keyboard.insertText("\n// roundtrip");
+  const saved = page.waitForEvent("download");
+  await page.getByTitle("Save project ZIP").click();
+  const zip = await readFile(await (await saved).path());
+  expect(strFromU8(unzipSync(zip)["scripts/Spin.ts"])).toContain("roundtrip");
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "scripts.zip",
+      mimeType: "application/zip",
+      buffer: zip,
+    });
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
+  await page.getByTitle("Play continuously / Pause").click();
+  await page.getByRole("dialog").getByText("Trust and run").click();
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await expect(page.locator(".console")).toContainText(
+    "Run · Spine Boy Playground",
+  );
+  await page.keyboard.press("s");
+  await expect(page.locator(".console")).toContainText("SHOOT shoot");
+  expect(errors).toEqual([]);
+});
 test("edit, preview, export and reopen", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -101,7 +183,7 @@ test("edit, preview, export and reopen", async ({ page }) => {
   const data = unzipSync(zip);
   expect(JSON.parse(strFromU8(data["project.json"]))).toMatchObject({
     active: 0,
-    count: 2,
+    count: 3,
   });
   expect(JSON.parse(strFromU8(data["scenes/1/scene.json"])).name).toBe(
     "Spine Boy Walk",
@@ -137,19 +219,19 @@ test("edit, preview, export and reopen", async ({ page }) => {
   await expect(page.getByLabel("Spine animation")).toHaveValue("walk");
   await page.getByTitle("New scene").click();
   await page.getByRole("dialog").getByText("Create scene").click();
-  await expect(picker).toHaveValue("2");
+  await expect(picker).toHaveValue("3");
   await expect(page.locator(".row")).toHaveCount(0);
   const third = unzipSync(await save(page.getByTitle("Save project ZIP")));
   expect(JSON.parse(strFromU8(third["project.json"]))).toMatchObject({
-    active: 2,
-    count: 3,
+    active: 3,
+    count: 4,
   });
   await page.getByRole("button", { name: "Delete scene" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Delete scene" })
     .click();
-  await expect(picker.locator("option")).toHaveCount(2);
+  await expect(picker.locator("option")).toHaveCount(3);
   await picker.selectOption("0");
   await expect(page.locator(".row")).toHaveCount(6);
   const entry = await openRuntime(page, data);

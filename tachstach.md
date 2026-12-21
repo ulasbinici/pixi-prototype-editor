@@ -33,12 +33,12 @@ GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin k
 - Particle için ilk aday mevcut rb/particle kaynakları. Önce aşağıdaki küçük entegrasyon denemesini yapalım.
 - 3D için önce somut bir kullanım örneği seçelim. Perspektif, kamera derinliği veya gerçek model ihtiyacına göre karar verelim.
 
-## v0.7 için scripting önerisi
+## v0.7 · TypeScript
 
-- Editör ve oynatıcı TypeScript olarak kalır. İlk kullanıcı script’leri JavaScript ile yazılır. Alt panelde CodeMirror 6 öneriliyor. Henüz bağımlılık eklenmedi.
+- Monaco Editor 0.52.2 ihtiyaç olduğunda yüklenir. Monaco’nun TypeScript worker’ı otomatik tamamlama, tanı ve CommonJS çıktısı sağlar. Inspector alanları aynı worker’da TypeScript sözdizimi ağacından okunur. `@property` dekoratörü String, Number, Boolean, Spine ve AudioClip alanlarını destekler. Varsayılan değer gösterimi için basit sabitler kullan.
 - Script dosyası ortak davranışı ve Inspector alanlarını tanımlar. Component örneği script kimliğini, ayarları ve referansları saklar. Prefab bir nesne ağacını ve bu bağları paketler.
-- İlk API için onStart, onEvent, onUpdate ve onDestroy yeterli. Olaylar ve izin verilen sahne komutları üzerinden haberleş. Editörün DOM’una ve Pixi nesnelerine doğrudan erişim verme.
-- ZIP açılırken kullanıcı kodu çalıştırma. Dışarıdan gelen kod için açık güven onayı, ayrı çalıştırma ortamı, ağ ve kaynak sınırları tasarlanıp test edilene kadar yalnızca uygulamayla gelen kayıtlı davranışları çalıştır. Tek başına Worker güvenlik sınırı sayılmaz.
+- Run modunda yaşam döngüsü, klavye ve işaretçi olayları worker’a gönderilir. Editör yalnızca konum, dönüş, alpha, Spine animasyonu, ses ve günlük komutlarını işler.
+- ZIP açılırken kullanıcı kodu çalıştırılmaz. İlk Run kullanıcı onayı ister. Kod ayrı kökenli sandbox iframe içindeki Worker’da çalışır. CSP ağ bağlantılarını sınırlar. Yanıt süresi aşılırsa çalışma durdurulur. Bu ortam bellek kotası sağlamaz. Yalnızca güvenilir script’ler kullanılmalıdır.
 - Script ve prefab tanımlarını proje düzeyinde, örnek ayarlarını sahnede tut. JSON dışa aktarımında bağımlılıkları kimlikle belirt. Eksik script ve kaynakları görünür kıl. Mevcut tek sahne yükleyicisinin bu davranışları çalıştırması için ayrıca runtime desteği gerekir.
 
 ## Particle kaynak incelemesi

@@ -220,5 +220,11 @@ export function rigNode(data: SkeletonData, i: Item, a: Asset, debug = false) {
     node.update(0);
   }
   show(0);
-  return { root, show };
+  function override(t: number, name: string, loop: boolean) {
+    node.state.clearTracks();
+    node.skeleton.setToSetupPose();
+    node.state.setAnimation(track, name, loop).trackTime = t;
+    node.update(0);
+  }
+  return { root, show, override };
 }

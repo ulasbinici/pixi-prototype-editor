@@ -87,7 +87,7 @@
   } from "./runtime";
   import {
     app,
-    sources,
+    sources as imagesById,
     refresh,
     render,
     registerFont,
@@ -289,7 +289,190 @@
     scrubbingClip = false;
     playing = !playing;
   }
+  import ScriptPanel from "./ScriptPanel.svelte";
+  import {
+    examples,
+    type Sources,
+    type FieldSpec,
+    type Binding,
+  } from "./scripts/model";
+  import { prepare, runScripts } from "./scripts/play";
+  import { FileCode2 } from "lucide-svelte";
+  let sources = $state.raw<Sources>({ ...examples });
+  let scriptFile = $state("Button.ts");
+  let schemas = $state.raw<Record<string, FieldSpec[]>>({});
+  let logs = $state.raw<string[]>([]);
+  let trusted = true;
+  let compiling = $state(false);
+  let run = $state.raw<ReturnType<typeof runScripts>>();
+  let generation = 0;
+  let hovering = "",
+    pressed = "";
+  function logLine(line: string) {
+    logs = [line, ...logs.slice(0, 49)];
+  }
+  function storeFields(name: string, fields: FieldSpec[]) {
+    schemas = { ...schemas, [name]: fields };
+  }
+  function showScript(name: string) {
+    stop();
+    scriptFile = name;
+    tab = "Scripts";
+  }
+  function changeScript(name: string, code: string) {
+    stop();
+    const next = { ...schemas };
+    delete next[name];
+    schemas = next;
+    sources = { ...sources, [name]: code };
+  }
+  $effect(() => {
+    const list = obj?.components ?? [];
+    const docs = sources;
+    for (const name of new Set(list.map((b) => b.script))) {
+      if (
+        !Object.hasOwn(docs, name) ||
+        schemas[name] ||
+        (tab === "Scripts" && name === scriptFile)
+      )
+        continue;
+      import("./scripts/ide")
+        .then((ide) => ide.inspect(name, docs[name]))
+        .then((result) => {
+          if (docs === sources) storeFields(name, result.fields);
+        })
+        .catch(error);
+    }
+  });
+  function componentChange(index: number, change: (binding: Binding) => void) {
+    update((d) =>
+      change(d.items.find((i) => i.id === selected)!.components![index]),
+    );
+  }
+  function bindReference(e: DragEvent, index: number, spec: FieldSpec) {
+    e.preventDefault();
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    const target = dt.getData("application/x-orbit-item");
+    const audio = s.sounds?.find((a) => a.id === dt.getData("orbit-sound"));
+    const cue = audio?.regions.find(
+      (r) => r.name === dt.getData("orbit-region"),
+    );
+    if (
+      spec.kind === "Spine" &&
+      s.items.some(
+        (i) =>
+          i.id === target && s.assets.some((a) => a.id === i.asset && a.spine),
+      )
+    )
+      componentChange(index, (b) => (b.values[spec.name] = target));
+    else if (spec.kind === "AudioClip" && audio && cue)
+      componentChange(
+        index,
+        (b) => (b.values[spec.name] = audio.id + "/" + cue.name),
+      );
+    else
+      notify(
+        spec.kind === "Spine"
+          ? "Drop a Spine object from Hierarchy"
+          : "Drop a sound or audio sprite cue",
+      );
+  }
+  function teardown() {
+    generation++;
+    compiling = false;
+    run?.dispose();
+    run = undefined;
+    hovering = pressed = "";
+  }
+  function scriptHit(e: PointerEvent) {
+    const box = stage.getBoundingClientRect();
+    const scene = time ? poseAt(s, time) : structuredClone(s);
+    for (const i of scene.items) {
+      const offset = run?.poses.get(i.id);
+      if (offset) {
+        i.x += offset.x;
+        i.y += offset.y;
+        i.rotation += offset.rotation;
+      }
+    }
+    return (
+      hit(scene, (e.clientX - box.left) / z, (e.clientY - box.top) / z)?.id ??
+      ""
+    );
+  }
+  function hover(id: string) {
+    if (!run || !playing || id === hovering) return;
+    if (hovering) run.event("onPointerOut", hovering);
+    if (id) run.event("onPointerOver", id);
+    hovering = id;
+  }
+  function scriptUp(e: PointerEvent) {
+    if (!run || !playing || !pressed) return;
+    run.event("onPointerUp", pressed);
+    if (scriptHit(e) === pressed) run.event("onClick", pressed);
+    pressed = "";
+  }
+  async function playground(walk: Scene) {
+    const doc = structuredClone(walk);
+    doc.name = "Spine Boy Playground";
+    doc.clips = [];
+    const actor = doc.items[0];
+    actor.x = 640;
+    actor.y = 300;
+    actor.playback!.name = "idle";
+    actor.components = [
+      {
+        script: "SpineController.ts",
+        enabled: true,
+        values: { target: actor.id },
+      },
+    ];
+    const files = await Promise.all(
+      ["orbit.wav", "orbit.json"].map(async (name) => {
+        const res = await fetch(
+          import.meta.env.BASE_URL + "examples/orbit-sfx/" + name,
+        );
+        if (!res.ok) throw Error("Missing " + name);
+        return new File([await res.blob()], name);
+      }),
+    );
+    doc.sounds = await importAudio(files);
+    for (const [index, animation] of ["run", "jump", "shoot"].entries()) {
+      const name = animation.toUpperCase();
+      const button: Item = {
+        ...sprite("", name, 360 + index * 280, 598),
+        text: "[ " + name + " ]",
+        font: "Arial",
+        fontSize: 42,
+        fill: index === 1 ? "#54f7ce" : "#d6deff",
+        bold: true,
+        letterSpacing: 1,
+        align: "center",
+        stroke: "#191438",
+        strokeWidth: 0,
+        components: [
+          {
+            script: "Button.ts",
+            enabled: true,
+            values: {
+              animation,
+              target: actor.id,
+              key: ["r", " ", "s"][index],
+              sound:
+                doc.sounds[0].id + "/" + ["Coin", "Launch", "Laser"][index],
+            },
+          },
+          { script: "Hover.ts", enabled: true, values: {} },
+        ],
+      };
+      doc.items.push(button);
+    }
+    check(doc);
+    return doc;
+  }
   function stop() {
+    teardown();
     mixer.stop();
     continuous = false;
     solo = false;
@@ -412,6 +595,7 @@
         s,
         true,
         workspaces.map((w) => w.doc),
+        sources,
       );
     } catch (e) {
       error(e);
@@ -428,6 +612,7 @@
           playing = false;
         }
       } else if (playing) {
+        run?.tick(Math.min(0.1, (now - last) / 1000));
         time += (now - last) / 1000;
         if (!continuous && time >= end) {
           time = end;
@@ -453,7 +638,9 @@
       const initial = [workspace(data.s)];
       let warning = "";
       try {
-        initial.push({ ...workspace(await walkScene()), tab: "Timeline" });
+        const walk = await walkScene();
+        initial.push({ ...workspace(walk), tab: "Timeline" });
+        initial.push(workspace(await playground(walk)));
       } catch (e) {
         warning = String(e);
       }
@@ -494,6 +681,7 @@
   );
   const step = $derived(span <= 5 ? 0.5 : span <= 10 ? 1 : Math.ceil(span / 8));
   function seek(t: number) {
+    teardown();
     mixer.stop();
     continuous = false;
     solo = false;
@@ -646,7 +834,14 @@
     }
   });
   $effect(() => {
-    if (ready && s) render(time, solo ? selected : undefined, soloTime);
+    if (ready && s)
+      render(
+        time,
+        solo ? selected : undefined,
+        soloTime,
+        run?.poses,
+        run?.actions,
+      );
   });
   function update(fn: (d: Scene) => void, record = true) {
     try {
@@ -1593,6 +1788,11 @@
   }
   function pointer(e: PointerEvent) {
     if (!ready) return;
+    if (run && playing && e.button === 0) {
+      pressed = scriptHit(e);
+      if (pressed) run.event("onPointerDown", pressed);
+      return;
+    }
     const { clientX: x, clientY: y } = e;
     if (hand || e.button === 1) {
       const a = px,
@@ -1853,7 +2053,9 @@
       clipId = focus.id;
     };
   }
-  function toggle(forever = continuous) {
+  async function toggle(forever = continuous) {
+    if (compiling) return;
+    if (!forever && run) stop();
     if (solo) stop();
     if (!end && !forever) {
       tab = "Timeline";
@@ -1861,9 +2063,50 @@
       return;
     }
     if (playing && continuous === forever) {
+      run?.pause();
       mixer.stop();
       playing = false;
       return;
+    }
+    if (
+      forever &&
+      !run &&
+      s.items.some((i) => i.components?.some((b) => b.enabled))
+    ) {
+      stop();
+      if (!trusted) {
+        if (
+          !(await ask({
+            title: "Run project scripts?",
+            message: "Only run TypeScript from a project you trust.",
+            detail:
+              "Scripts will run in an isolated worker until you stop playback.",
+            action: "Trust and run",
+          }))
+        )
+          return;
+        trusted = true;
+      }
+      compiling = true;
+      const version = generation;
+      const failed = (reason: string) => {
+        if (version !== generation) return;
+        stop();
+        logLine(reason);
+        notify(reason.slice(0, 120));
+        tab = "Scripts";
+      };
+      try {
+        const build = await prepare(s, sources);
+        if (version !== generation) return;
+        run = runScripts(s, build, () => time, logLine, failed);
+        logLine("Run · " + s.name);
+      } catch (e) {
+        failed(String(e));
+        return;
+      } finally {
+        if (version === generation) compiling = false;
+      }
     }
     if (time >= end && (!forever || (!continuous && !playing))) time = 0;
     mixer.play(s, audioBank, time).catch(error);
@@ -1873,6 +2116,13 @@
     playing = true;
   }
   function key(e: KeyboardEvent) {
+    if (e.target instanceof Element && e.target.closest(".monaco-editor")) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveProject();
+      }
+      return;
+    }
     if (opening || !ready) return;
     if (
       audioDraft ||
@@ -1888,6 +2138,12 @@
       e.target instanceof HTMLSelectElement
     )
       return;
+    if (run && playing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === "Escape") stop();
+      else if (!e.repeat) run.event("onKeyDown", "", e.key);
+      if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault();
+      return;
+    }
     if (e.ctrlKey || e.metaKey) {
       const k = e.key.toLowerCase();
       if (k === "g") e.shiftKey ? dissolve() : createGroup();
@@ -1946,9 +2202,15 @@
 </script>
 
 <svelte:window
+  onkeyup={(e) => {
+    if (playing) run?.event("onKeyUp", "", e.key);
+  }}
   onkeydown={key}
   onpointermove={(e) => drag?.(e)}
-  onpointerup={dropCue}
+  onpointerup={(e) => {
+    scriptUp(e);
+    dropCue();
+  }}
   onpointercancel={() => {
     drag = undefined;
     movingCue = undefined;
@@ -2038,6 +2300,14 @@
         opening = true;
         stop();
         const loaded = await openProject(f);
+        if (tab === "Scripts") tab = "Assets";
+        if (self.MonacoEnvironment)
+          (await import("./scripts/ide")).resetModels();
+        sources = loaded.scripts;
+        scriptFile = Object.keys(sources)[0] ?? "";
+        schemas = {};
+        logs = [];
+        trusted = false;
         activate(loaded.scenes.map(workspace), loaded.active);
       } catch (err) {
         error(err);
@@ -2084,7 +2354,10 @@
       />{:else if kind === "sheet"}<Grid2X2 />{:else}<Type />{/if}
   </span>
 {/snippet}
-<main inert={opening || !ready} class={{ animating: tab === "Timeline" }}>
+<main
+  inert={opening || !ready}
+  class={{ animating: tab === "Timeline", scripting: tab === "Scripts" }}
+>
   <nav>
     <button
       title="Select (V)"
@@ -2382,6 +2655,10 @@
       bind:clientWidth={vw}
       bind:clientHeight={vh}
       onpointerdown={pointer}
+      onpointermove={(e) => {
+        if (run && playing) hover(scriptHit(e));
+      }}
+      onpointerleave={() => hover("")}
       ondblclick={startWriting}
       onwheel={(e) =>
         (zoom = Math.max(0.1, Math.min(6, zoom * Math.exp(-e.deltaY * 0.001))))}
@@ -2628,7 +2905,7 @@
               class="thumb"
               {@attach thumbnail(obj.asset, region)}
             ></canvas>{:else}<img
-              src={sources.get(obj.asset)}
+              src={imagesById.get(obj.asset)}
               alt=""
             />{/if}<input
             aria-label="Object name"
@@ -3152,6 +3429,119 @@
                 </option>{/each}
             </select>
           </label>
+          <h4><FileCode2 /> Components</h4>
+          {#each obj.components ?? [] as component, index}
+            <div class="componentBox">
+              <div class="componentTitle">
+                <input
+                  type="checkbox"
+                  aria-label={"Enable " + component.script}
+                  checked={component.enabled}
+                  onchange={() =>
+                    componentChange(index, (b) => (b.enabled = !b.enabled))}
+                />
+                <button
+                  disabled={!Object.hasOwn(sources, component.script)}
+                  onclick={() => showScript(component.script)}
+                >
+                  {component.script}
+                </button>
+                <button
+                  title={"Remove " + component.script}
+                  onclick={() =>
+                    edit({
+                      components: obj!.components!.filter(
+                        (_, j) => j !== index,
+                      ),
+                    })}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+              {#if !Object.hasOwn(sources, component.script)}<small>
+                  Missing script
+                </small>{/if}
+              {#each schemas[component.script] ?? [] as spec}
+                <label>
+                  {spec.name}
+                  {#if spec.kind === "Spine" || spec.kind === "AudioClip"}
+                    <select
+                      value={component.values[spec.name] ?? ""}
+                      ondragover={(e) => e.preventDefault()}
+                      ondrop={(e) => bindReference(e, index, spec)}
+                      onchange={(e) =>
+                        componentChange(
+                          index,
+                          (b) => (b.values[spec.name] = e.currentTarget.value),
+                        )}
+                    >
+                      <option value="">None</option>
+                      {#if spec.kind === "Spine"}
+                        {#each s.items.filter( (i) => s.assets.some((a) => a.id === i.asset && a.spine) ) as target}
+                          <option value={target.id}>{target.name}</option>
+                        {/each}
+                      {:else}
+                        {#each s.sounds ?? [] as sound}
+                          {#each sound.regions as region}
+                            <option value={sound.id + "/" + region.name}>
+                              {sound.name} · {region.name}
+                            </option>
+                          {/each}
+                        {/each}
+                      {/if}
+                    </select>
+                  {:else if spec.kind === "Boolean"}
+                    <input
+                      type="checkbox"
+                      checked={!!(component.values[spec.name] ?? spec.value)}
+                      onchange={(e) =>
+                        componentChange(
+                          index,
+                          (b) =>
+                            (b.values[spec.name] = e.currentTarget.checked),
+                        )}
+                    />
+                  {:else}
+                    <input
+                      type={spec.kind === "Number" ? "number" : "text"}
+                      step="any"
+                      value={component.values[spec.name] ?? spec.value}
+                      onchange={(e) =>
+                        componentChange(
+                          index,
+                          (b) =>
+                            (b.values[spec.name] =
+                              spec.kind === "Number"
+                                ? e.currentTarget.valueAsNumber
+                                : e.currentTarget.value),
+                        )}
+                    />
+                  {/if}
+                </label>
+              {/each}
+            </div>
+          {/each}
+          <select
+            aria-label="Add Component"
+            onchange={(e) => {
+              const script = e.currentTarget.value;
+              e.currentTarget.value = "";
+              if (script === "new") tab = "Scripts";
+              else if (script)
+                edit({
+                  components: [
+                    ...(obj!.components ?? []),
+                    { script, enabled: true, values: {} },
+                  ],
+                });
+            }}
+          >
+            <option value="">+ Add Component</option>
+            {#each Object.keys(sources) as file}<option value={file}>
+                {file}
+              </option>{/each}
+            <option value="new">New script…</option>
+          </select>
           <h4><Film /> Animation</h4>
           <button class="add" onclick={() => (tab = "Timeline")}>
             <Film /> Open timeline
@@ -3214,6 +3604,12 @@
         onclick={() => (tab = "Timeline")}
       >
         <Film /> Timeline
+      </button>
+      <button
+        class={{ chosen: tab === "Scripts" }}
+        onclick={() => (tab = "Scripts")}
+      >
+        <FileCode2 /> Scripts
       </button><b></b>
       {#if tab === "Assets"}
         {#if soundSheet}
@@ -3302,6 +3698,14 @@
         <button onclick={() => files.click()}>
           <Plus /> Import
         </button>
+      {:else if tab === "Scripts"}
+        <small>
+          {compiling
+            ? "Compiling…"
+            : run
+              ? "Run · Stop to edit"
+              : "TypeScript · Run with ▶ ∞"}
+        </small>
       {:else}
         <button
           title="Add audio clip"
@@ -3357,7 +3761,17 @@
         <button title="Stop preview" onclick={stop}><RotateCcw /></button>
       {/if}
     </div>
-    {#if tab === "Assets"}
+    {#if tab === "Scripts"}
+      <ScriptPanel
+        {sources}
+        bind:active={scriptFile}
+        change={changeScript}
+        {logs}
+        clear={() => (logs = [])}
+        bindFields={storeFields}
+        running={!!run || compiling}
+      />
+    {:else if tab === "Assets"}
       {#key sheetId}
         <div class="assets">
           {#if soundSheet}
@@ -3507,7 +3921,7 @@
                 >
                   <img
                     draggable="false"
-                    src={sources.get(a.id)}
+                    src={imagesById.get(a.id)}
                     alt=""
                   /><small>
                     ▦ {a.frames.length}
@@ -3523,7 +3937,7 @@
                 >
                   <img
                     draggable="false"
-                    src={sources.get(a.id)}
+                    src={imagesById.get(a.id)}
                     alt=""
                   />{@render badge(a.spine ? "spine" : "image")}<span>
                     {a.name}
@@ -3938,11 +4352,17 @@
   <span>●</span>
   {opening
     ? "Opening project…"
-    : keyPose
-      ? "Keyframe edit"
-      : preview
-        ? "Preview"
-        : "Edit mode"}<b></b>PixiJS 8
+    : compiling
+      ? "Compiling TypeScript…"
+      : run
+        ? playing
+          ? "Run"
+          : "Run paused"
+        : keyPose
+          ? "Keyframe edit"
+          : preview
+            ? "Preview"
+            : "Edit mode"}<b></b>PixiJS 8
   <i></i>
   WebGL <i></i> GSAP
 </footer>
@@ -3986,7 +4406,7 @@
               (picked = e.currentTarget.checked
                 ? [...picked, a.id]
                 : picked.filter((id) => id !== a.id))}
-          /><img src={sources.get(a.id)} alt="" />{a.name}
+          /><img src={imagesById.get(a.id)} alt="" />{a.name}
         </label>
       {:else}<small>Import PNG or WebP images first.</small>{/each}
     </div>
