@@ -582,7 +582,7 @@ export function player(s: Scene, textures: Map<string, Texture>) {
   const states = new Map<string, Item>();
   const nodes = new Map<string, Container>();
   const layers = new Map(s.layers?.map((l) => [l.id, new RenderLayer()]));
-  const animations: ((t: number) => void)[] = [];
+  const animations = new Map<string, (t: number) => void>();
   for (const { item: i } of tree(s)) {
     const parent = i.parent ? nodes.get(i.parent)! : container;
     let texture = textures.get(i.asset);
@@ -616,7 +616,7 @@ export function player(s: Scene, textures: Map<string, Texture>) {
         node.gotoAndStop(state.frame);
       };
       show(0);
-      animations.push(show);
+      animations.set(i.id, show);
     }
     if (!i.group && !i.shape && i.text === undefined && !texture)
       throw Error("Missing texture: " + i.name);
@@ -647,7 +647,7 @@ export function player(s: Scene, textures: Map<string, Texture>) {
   if (end > timeline.duration())
     timeline.to({ t: 0 }, { t: 1, duration: end }, 0);
   function sync(t = timeline.time()) {
-    for (const show of animations) show(t);
+    for (const show of animations.values()) show(t);
     states.forEach((v, id) => pose(nodes.get(id)!, v));
   }
   timeline.eventCallback("onUpdate", sync);
@@ -657,9 +657,10 @@ export function player(s: Scene, textures: Map<string, Texture>) {
     nodes,
     layers,
     timeline,
-    seek(t: number) {
+    seek(t: number, solo?: string, soloTime = 0) {
       timeline.time(t);
       sync(t);
+      if (solo) animations.get(solo)?.(soloTime);
     },
     destroy() {
       timeline.kill();

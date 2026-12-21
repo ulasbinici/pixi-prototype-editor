@@ -37,9 +37,9 @@ export function refresh(s: Scene) {
   view = player(s, textures);
   app.stage.addChild(view.container);
 }
-export function render(time: number) {
+export function render(time: number, solo?: string, soloTime = 0) {
   if (!view) return;
-  view.seek(time);
+  view.seek(time, solo, soloTime);
   app.render();
 }
 export function hit(s: Scene, x: number, y: number) {

@@ -6,6 +6,13 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.4 · AnimatedSprite
+
+- Lunar Drift sahnesinde Play’e bas. Roket yaklaşırken Warp Gate üzerindeki Coin, 1. saniyede Sparkle’a ve 1,5. saniyede Portal’a geçer. Warp Gate’i seçip Timeline üzerinde geçişleri incele.
+- Assets → Orbit FX üzerinden hazır bir animasyon ekle veya Ctrl ve Shift ile kareleri seçip sağ tıkla ve Create AnimatedSprite komutunu kullan.
+- Inspector’da klibi tek başına önizle. FPS, hız, başlangıç, yön ve döngüyü ayarla. Kareleri sürükleyerek sıraladığında aynı atlas animasyonunu kullanan tüm nesneler güncellenir.
+- Timeline’da animasyon değişimi, hız veya sabit kare için anahtar ekle. Oynatma ayarları sahnede, adlandırılmış kare dizileri atlas JSON’unda saklanır. Tüm dosyaları taşımak için Save project ZIP kullan.
+
 ## v0.3 · Graphics, Text ve Bitmap Text
 
 - Graphics menüsünden şekil seçip sahnede sürükle. Inspector üzerinden ölçüleri, dolguyu, konturu ve köşe yarıçapını düzenle. Uygun sayısal alanlara ◆ ile anahtar kare ekle.

@@ -135,13 +135,33 @@
     zoom = 1;
     px = py = 0;
   }
+  let solo = $state(false);
+  let soloTime = $state(0);
+  const obj = $derived(s.items.find((i) => i.id === selected));
+  const soloSettings = $derived(
+    solo && obj?.playback
+      ? { ...obj.playback, start: 0, cues: [], autoPlay: true }
+      : undefined,
+  );
+  function previewClip() {
+    if (!solo) {
+      stop();
+      solo = true;
+      soloTime = 0;
+      preview = true;
+    }
+    if (live && soloTime >= live.end) soloTime = 0;
+    playing = !playing;
+  }
   function stop() {
+    solo = false;
     playing = false;
     clipId = "";
     preview = false;
     time = 0;
   }
   function select(id = "") {
+    adding = false;
     selection = id ? [id] : [];
     field = "x";
     selected = id;
@@ -149,6 +169,8 @@
     stop();
   }
   function install(doc: Scene) {
+    selectedFrames = [];
+    adding = false;
     sheetId = "";
     search = "";
     clipboard = undefined;
@@ -166,7 +188,13 @@
     let frame = 0,
       last = 0;
     function loop(now: number) {
-      if (playing) {
+      if (playing && solo && live && obj?.playback) {
+        soloTime += (now - last) / 1000;
+        if (!obj.playback.loop && soloTime >= live.end) {
+          soloTime = live.end;
+          playing = false;
+        }
+      } else if (playing) {
         time = Math.min(end, time + (now - last) / 1000);
         if (time >= end) playing = false;
       }
@@ -193,13 +221,10 @@
     init().catch((e) => (message = "Renderer: " + String(e)));
     return () => cancelAnimationFrame(frame);
   });
-  const obj = $derived(s.items.find((i) => i.id === selected));
   const z = $derived(
     Math.max(0.01, Math.min((vw - 70) / s.width, (vh - 70) / s.height)) * zoom,
   );
-  const end = $derived(
-    Math.max(0, ...s.clips.map((c) => c.start + c.duration)),
-  );
+  const end = $derived(duration(s));
   let field = $state<Field>("x");
   let length = $state(3);
   const span = $derived(Math.max(length, Math.ceil(end)));
@@ -210,12 +235,16 @@
   const keys = $derived(tracks.get(field)!);
   const current = $derived(keys.find((k) => k.id === clipId));
   const frameTimes = $derived(
-    [...new Set([...tracks.values()].flat().map((k) => k.time))].sort(
-      (a, b) => a - b,
-    ),
+    [
+      ...new Set([
+        ...(obj?.playback?.cues.map((c) => c.time) ?? []),
+        ...[...tracks.values()].flat().map((k) => k.time),
+      ]),
+    ].sort((a, b) => a - b),
   );
   const step = $derived(span <= 5 ? 0.5 : span <= 10 ? 1 : Math.ceil(span / 8));
   function seek(t: number) {
+    solo = false;
     playing = false;
     time = Math.max(0, Math.min(span, t));
     preview = time > 0;
@@ -342,7 +371,16 @@
   }
   $effect(() => {
     if (ready) {
-      refresh(s);
+      refresh(
+        soloSettings
+          ? {
+              ...s,
+              items: s.items.map((i) =>
+                i.id === selected ? { ...i, playback: soloSettings } : i,
+              ),
+            }
+          : s,
+      );
       prune(
         new Set(
           [...past, s, ...future].flatMap((d) => d.assets.map((a) => a.id)),
@@ -351,7 +389,7 @@
     }
   });
   $effect(() => {
-    if (ready && s) render(time);
+    if (ready && s) render(time, solo ? selected : undefined, soloTime);
   });
   function update(fn: (d: Scene) => void, record = true) {
     try {
@@ -430,6 +468,14 @@
     if (s.items.some((i) => i.id === id)) select(id);
     layerPanel = false;
   }
+  import AnimationPanel from "./AnimationPanel.svelte";
+  import {
+    playback,
+    sequenceAt,
+    duration,
+    type Playback,
+    type Cue,
+  } from "./runtime";
   import Modal from "./Modal.svelte";
   type Question = {
     title: string;
@@ -636,9 +682,116 @@
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
   const region = $derived(
-    sourceAsset?.frames?.find((f) => f.name === obj?.frame),
+    sourceAsset?.frames?.find((f) => f.name === (live?.key ?? obj?.frame)),
   );
+  let selectedFrames = $state.raw<string[]>([]),
+    anchorFrame = "",
+    creating = $state(false),
+    sequenceName = $state(""),
+    adding = $state(false);
+  let cue = $state.raw<Cue | undefined>();
+  let draftCue = $state<Cue>({ name: "", frame: undefined, speed: 1, time: 0 });
+  let editingCue = $state(false);
+  const live = $derived(
+    obj?.playback && sourceAsset
+      ? sequenceAt(
+          sourceAsset,
+          soloSettings ?? obj.playback,
+          solo ? soloTime : time,
+        )
+      : undefined,
+  );
+  const visibleFrames = $derived(
+    sheet?.frames?.filter((f) =>
+      f.name.toLowerCase().includes(search.toLowerCase()),
+    ) ?? [],
+  );
+  function pickFrame(e: MouseEvent, name: string) {
+    if (!sheet) return;
+    if (e.shiftKey && anchorFrame) {
+      const a = visibleFrames.findIndex((f) => f.name === anchorFrame),
+        b = visibleFrames.findIndex((f) => f.name === name);
+      selectedFrames =
+        a < 0
+          ? [name]
+          : visibleFrames
+              .slice(Math.min(a, b), Math.max(a, b) + 1)
+              .map((f) => f.name);
+    } else if (
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.metaKey ||
+      adding ||
+      selectedFrames.length
+    ) {
+      selectedFrames = selectedFrames.includes(name)
+        ? selectedFrames.filter((n) => n !== name)
+        : [...selectedFrames, name];
+      anchorFrame = name;
+    } else place(sheet.id, undefined, undefined, name);
+  }
+  function createSequence() {
+    sequenceName =
+      "Animation " + (Object.keys(sheet?.animations ?? {}).length + 1);
+    creating = true;
+  }
+  function spawn(name: string, frames?: string[]) {
+    if (!sheet) return;
+    const id = sheet.id;
+    const item: Item = {
+      ...sprite(id, name, s.width / 2, s.height / 2),
+      frame: frames?.[0] ?? sheet.animations![name][0],
+      playback: playback(name),
+    };
+    update((d) => {
+      if (frames) {
+        const a = d.assets.find((a) => a.id === id)!;
+        a.animations = { ...a.animations, [name]: [...frames] };
+      }
+      d.items.push(item);
+    });
+    creating = false;
+    selectedFrames = [];
+    adding = false;
+    select(item.id);
+    setTool("v");
+  }
+  function settings(patch: Partial<Playback>) {
+    if (!obj?.playback) return;
+    const p = { ...obj.playback, ...patch };
+    edit({ playback: p, frame: sourceAsset!.animations![p.name][0] });
+  }
+  function reorder(name: string, frames: string[]) {
+    update((d) => {
+      const a = d.assets.find((a) => a.id === selectedAsset)!;
+      a.animations![name] = frames;
+      for (const i of d.items)
+        if (i.asset === a.id && i.playback?.name === name) i.frame = frames[0];
+    });
+  }
+  const selectedAsset = $derived(obj?.asset);
+  function editCue(c?: Cue) {
+    if (!live || !obj?.playback || blocked(obj)) return;
+    playing = false;
+    cue = c;
+    draftCue = c
+      ? { ...c }
+      : { time: round(time), name: live.name, speed: obj.playback.speed };
+    editingCue = true;
+  }
+  function saveCue(remove = false) {
+    const t = round(draftCue.time);
+    const list = obj!.playback!.cues.filter((c) => c !== cue && c.time !== t);
+    if (!remove) list.push({ ...draftCue, time: t });
+    settings({ cues: list.sort((a, b) => a.time - b.time) });
+    editingCue = false;
+    length = Math.max(length, Math.ceil(t));
+    seek(t);
+  }
   function browseSheet(id: string) {
+    anchorFrame = "";
+    selectedFrames = [];
+    adding = false;
     sheetId = id;
     search = "";
     tab = "Assets";
@@ -665,9 +818,24 @@
       packing = false;
     }
   }
+  function settingsFromAsset() {
+    const name = Object.keys(sourceAsset!.animations!)[0];
+    edit({
+      playback: playback(name),
+      frame: sourceAsset!.animations![name][0],
+    });
+  }
   function changeAsset(id: string) {
     const asset = s.assets.find((a) => a.id === id)!;
-    edit({ asset: id, frame: asset.frames?.[0].name });
+    const name = Object.keys(asset.animations ?? {})[0];
+    edit({
+      asset: id,
+      frame:
+        name && obj?.playback
+          ? asset.animations![name][0]
+          : asset.frames?.[0].name,
+      playback: name && obj?.playback ? playback(name) : undefined,
+    });
     if (asset.frames) browseSheet(id);
     else browseSheet("");
   }
@@ -1166,6 +1334,7 @@
     };
   }
   function toggle() {
+    if (solo) stop();
     if (!end) {
       tab = "Timeline";
       notify("Add a keyframe after 0s");
@@ -1181,7 +1350,14 @@
     playing = true;
   }
   function key(e: KeyboardEvent) {
-    if (question || packOpen || e.target instanceof HTMLTextAreaElement) return;
+    if (
+      creating ||
+      editingCue ||
+      question ||
+      packOpen ||
+      e.target instanceof HTMLTextAreaElement
+    )
+      return;
     if (
       e.target instanceof HTMLInputElement ||
       e.target instanceof HTMLSelectElement
@@ -1971,18 +2147,46 @@
               </select>
             </label>
             {#if sourceAsset?.frames && region}
-              <label>
-                Frame<select
-                  aria-label="Sprite frame"
-                  value={obj.frame}
-                  onchange={(e) => edit({ frame: e.currentTarget.value })}
+              {#if sourceAsset.animations && Object.keys(sourceAsset.animations).length}
+                <button
+                  class="add"
+                  onclick={() =>
+                    obj?.playback
+                      ? edit({ playback: undefined, frame: live?.key })
+                      : settingsFromAsset()}
                 >
-                  {#each sourceAsset.frames as f}<option value={f.name}>
-                      {f.name}
-                    </option>{/each}
-                </select>
-              </label>
-              <button
+                  {obj.playback ? "Use static frame" : "Animate sprite"}
+                </button>
+              {/if}
+              {#if obj.playback}
+                <AnimationPanel
+                  p={obj.playback}
+                  asset={sourceAsset}
+                  time={solo ? soloTime : time}
+                  playing={playing && solo}
+                  settings={soloSettings}
+                  change={settings}
+                  {reorder}
+                  toggle={previewClip}
+                  {stop}
+                  open={() => {
+                    browseSheet(obj!.asset);
+                    adding = true;
+                  }}
+                />
+              {:else}
+                <label>
+                  Frame<select
+                    aria-label="Sprite frame"
+                    value={obj.frame}
+                    onchange={(e) => edit({ frame: e.currentTarget.value })}
+                  >
+                    {#each sourceAsset.frames as f}<option value={f.name}>
+                        {f.name}
+                      </option>{/each}
+                  </select>
+                </label>
+              {/if}<button
                 class="sheetBrowse"
                 onclick={() => browseSheet(obj!.asset)}
               >
@@ -2227,6 +2431,47 @@
             placeholder="Filter frames"
             bind:value={search}
           />
+          {#if selectedFrames.length || adding}
+            <button
+              class="mint"
+              disabled={!selectedFrames.length}
+              onclick={() => {
+                if (adding && obj?.playback) {
+                  const name = obj.playback.name;
+                  reorder(name, [
+                    ...sheet!.animations![name],
+                    ...selectedFrames,
+                  ]);
+                  adding = false;
+                  selectedFrames = [];
+                } else createSequence();
+              }}
+            >
+              {adding ? "Append" : "Animate"} ({selectedFrames.length})
+            </button>
+            <button
+              onclick={() => {
+                adding = false;
+                selectedFrames = [];
+              }}
+            >
+              Cancel
+            </button>
+          {:else if Object.keys(sheet.animations ?? {}).length}
+            <select
+              class="seqSelect"
+              aria-label="Add animation"
+              onchange={(e) => {
+                if (e.currentTarget.value) spawn(e.currentTarget.value);
+                e.currentTarget.value = "";
+              }}
+            >
+              <option value="">+ Animation</option>
+              {#each Object.keys(sheet.animations ?? {}) as name}<option>
+                  {name}
+                </option>{/each}
+            </select>
+          {:else}<small>Ctrl / Shift + click</small>{/if}
           <button title="Export atlas ZIP" onclick={() => exportSheet(sheet!)}>
             <Download /> Atlas
           </button>
@@ -2311,26 +2556,35 @@
               </button>
             {:else}<small>No matching glyphs</small>{/each}
           {:else if sheet}
-            {#each sheet.frames!.filter((f) => f.name
-                .toLowerCase()
-                .includes(search.toLowerCase())) as f (f.name)}
+            {#each visibleFrames as f (f.name)}
               <button
                 class={[
                   "frameTile",
-                  { active: obj?.asset === sheet.id && obj?.frame === f.name },
+                  {
+                    active: selectedFrames.length
+                      ? selectedFrames.includes(f.name)
+                      : obj?.asset === sheet.id &&
+                        (live?.key ?? obj?.frame) === f.name,
+                  },
                 ]}
                 title={f.name +
                   " · " +
                   f.width +
                   " × " +
                   f.height +
-                  " · Click to add or drag to scene"}
+                  " · Ctrl/Shift to select · Right-click to animate"}
                 draggable="true"
                 ondragstart={(e) => {
                   e.dataTransfer?.setData("asset", sheet!.id);
                   e.dataTransfer?.setData("orbit-frame", f.name);
                 }}
-                onclick={() => place(sheet!.id, undefined, undefined, f.name)}
+                onclick={(e) => pickFrame(e, f.name)}
+                oncontextmenu={(e) => {
+                  e.preventDefault();
+                  if (!selectedFrames.includes(f.name))
+                    selectedFrames = [f.name];
+                  createSequence();
+                }}
               >
                 <div class="frameBox">
                   <canvas class="thumb" {@attach thumbnail(sheet.id, f)}
@@ -2418,6 +2672,40 @@
                 <mark style:left={(time / span) * 100 + "%"}></mark>
               </button>
             </div>
+            {#if obj.playback && live}
+              <div class="line">
+                <div class="property">
+                  <button
+                    title="Add animation key"
+                    onclick={() =>
+                      editCue(
+                        obj?.playback?.cues.find((c) => c.time === round(time)),
+                      )}
+                  >
+                    ◆
+                  </button><span>{live.name} · {live.frame + 1}</span>
+                </div>
+                <div class="lane">
+                  <button
+                    class="surface"
+                    aria-label="Scrub animation"
+                    onpointerdown={scrub}
+                  ></button>
+                  {#each obj.playback.cues as c}<button
+                      class="keypoint"
+                      style:left={(100 * c.time) / span + "%"}
+                      title={"Edit animation key " + c.time}
+                      onclick={() => {
+                        seek(c.time);
+                        editCue(c);
+                      }}
+                    >
+                      ◆
+                    </button>{/each}
+                  <mark style:left={(100 * time) / span + "%"}></mark>
+                </div>
+              </div>
+            {/if}
             {#each fields as f}
               <div class={["line", { highlight: field === f }]}>
                 <div class="property">
@@ -2644,5 +2932,67 @@
         {picked.length ? "Clear" : "Select all"}
       </button>
     {/snippet}
+  </Modal>
+{/if}
+{#if creating && sheet}
+  <Modal
+    title="Create AnimatedSprite"
+    action="Create animation"
+    disabled={!sequenceName.trim() ||
+      Object.hasOwn(sheet.animations ?? {}, sequenceName.trim())}
+    cancel={() => (creating = false)}
+    accept={() => spawn(sequenceName.trim(), selectedFrames)}
+  >
+    <label>
+      Name<input aria-label="Animation name" bind:value={sequenceName} />
+    </label>
+    <p>{selectedFrames.length} frames · {sheet.name}</p>
+    {#if Object.hasOwn(sheet.animations ?? {}, sequenceName.trim())}<p>
+        Name already in use.
+      </p>{/if}
+  </Modal>
+{:else if editingCue && sourceAsset?.animations}
+  <Modal
+    title="Animation key"
+    action="Save key"
+    cancel={() => (editingCue = false)}
+    accept={() => saveCue()}
+    disabled={!(draftCue.time >= 0 && draftCue.speed > 0)}
+  >
+    <label>
+      Time<input type="number" min="0" step=".01" bind:value={draftCue.time} />
+    </label>
+    <label>
+      Animation<select
+        aria-label="Key animation"
+        bind:value={draftCue.name}
+        onchange={() => (draftCue.frame = undefined)}
+      >
+        {#each Object.keys(sourceAsset.animations) as name}<option>
+            {name}
+          </option>{/each}
+      </select>
+    </label>
+    <label>
+      Speed<input
+        type="number"
+        min=".01"
+        step=".1"
+        bind:value={draftCue.speed}
+      />
+    </label>
+    <label>
+      Frame<select aria-label="Key frame" bind:value={draftCue.frame}>
+        <option value={undefined}>Play sequence</option>
+        {#each sourceAsset.animations[draftCue.name] as frame, index}<option
+            value={index}
+          >
+            Hold {index + 1} · {frame}
+          </option>{/each}
+      </select>
+    </label>
+    {#snippet extra()}{#if cue}<button onclick={() => saveCue(true)}>
+          Delete key
+        </button>{/if}{/snippet}
   </Modal>
 {/if}

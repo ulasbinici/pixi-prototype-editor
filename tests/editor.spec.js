@@ -97,7 +97,7 @@ test("edit, preview, export and reopen", async ({ page }) => {
     mimeType: "image/png",
     buffer: Buffer.from(data["assets/rocket.png"]),
   });
-  await expect(page.locator(".row")).toHaveCount(6);
+  await expect(page.locator(".row")).toHaveCount(7);
   await inputs.first().setInputFiles({
     name: "scene.zip",
     mimeType: "application/zip",
@@ -107,7 +107,7 @@ test("edit, preview, export and reopen", async ({ page }) => {
     .getByRole("dialog")
     .getByRole("button", { name: "Open project" })
     .click();
-  await expect(page.locator(".row")).toHaveCount(5);
+  await expect(page.locator(".row")).toHaveCount(6);
   // Run the exported scene in an empty document with only the runtime bundle.
   const result = await build({
     configFile: false,
@@ -136,13 +136,27 @@ test("edit, preview, export and reopen", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/player/");
-  kit.animations={cycle:Object.keys(kit.frames).slice(0,4),alternate:Object.keys(kit.frames).slice(4)}
-  data["assets/space-kit.json"]=strToU8(JSON.stringify(kit))
-  const actor=doc.items.at(-1)
-  actor.asset=doc.assets.find(a=>a.name==="Space Kit").id
-  actor.frame=kit.animations.cycle[0]
-  actor.playback={name:"cycle",fps:4,speed:1,start:0.5,initial:0,autoPlay:true,loop:true,pingPong:true,reverse:false,cues:[{time:2,name:"alternate",speed:1,frame:1}]}
-  data["scene.json"]=strToU8(JSON.stringify(doc))
+  kit.animations = {
+    cycle: Object.keys(kit.frames).slice(0, 4),
+    alternate: Object.keys(kit.frames).slice(4),
+  };
+  data["assets/space-kit.json"] = strToU8(JSON.stringify(kit));
+  const actor = doc.items.at(-1);
+  actor.asset = doc.assets.find((a) => a.name === "Space Kit").id;
+  actor.frame = kit.animations.cycle[0];
+  actor.playback = {
+    name: "cycle",
+    fps: 4,
+    speed: 1,
+    start: 0.5,
+    initial: 0,
+    autoPlay: true,
+    loop: true,
+    pingPong: true,
+    reverse: false,
+    cues: [{ time: 2, name: "alternate", speed: 1, frame: 1 }],
+  };
+  data["scene.json"] = strToU8(JSON.stringify(doc));
   const positions = await page.evaluate(async (file) => {
     const { loadScene } = await import("./" + file);
     const view = await loadScene("scene.json");
@@ -154,18 +168,25 @@ test("edit, preview, export and reopen", async ({ page }) => {
     xs.push(rocket.x);
     view.seek(2);
     xs.push(rocket.x);
-    const anim=view.sprites.get(view.scene.items.at(-1).id)
-    const steps=[0,0.75,1.25,1.5,2.1,0.5].map(t=>{
-      view.seek(t)
-      return [anim.currentFrame,anim.totalFrames]
-    })
+    const anim = view.sprites.get(view.scene.items.at(-1).id);
+    const steps = [0, 0.75, 1.25, 1.5, 2.1, 0.5].map((t) => {
+      view.seek(t);
+      return [anim.currentFrame, anim.totalFrames];
+    });
     view.destroy();
-    return [...xs,steps];
+    return [...xs, steps];
   }, entry.fileName);
   expect(positions[0]).toBe(477);
   expect(positions[1]).toBeGreaterThan(477);
   expect(positions[2]).toBe(830);
-  expect(positions[3]).toEqual([[0,4],[1,4],[3,4],[2,4],[1,2],[0,4]])
+  expect(positions[3]).toEqual([
+    [0, 4],
+    [1, 4],
+    [3, 4],
+    [2, 4],
+    [1, 2],
+    [0, 4],
+  ]);
   expect(errors).toEqual([]);
 });
 test("hierarchy, tools and render layers survive project reload", async ({
@@ -209,7 +230,7 @@ test("hierarchy, tools and render layers survive project reload", async ({
   await row("Container").click();
   await page.keyboard.press("Control+c");
   await page.keyboard.press("Control+v");
-  await expect(page.locator(".row")).toHaveCount(9);
+  await expect(page.locator(".row")).toHaveCount(10);
   await page.keyboard.press("Control+z");
   await row("Rocket").click();
   await page.getByTitle("Create render layer").click();
@@ -602,7 +623,7 @@ test("Paint Slot bitmap text and portable BMFont pair", async ({ page }) => {
         };
       }),
     );
-  await expect(page.locator(".row")).toHaveCount(7);
+  await expect(page.locator(".row")).toHaveCount(8);
   await expect(family.locator("option:checked")).toHaveText(
     "Paint Slot Display",
   );
@@ -638,7 +659,7 @@ test("font library icons, glyph drag and export", async ({ page }) => {
       .click();
   };
   await expect(page.locator(".assetBadge.image")).toHaveCount(5);
-  await expect(page.locator(".assetBadge.sheet")).toHaveCount(1);
+  await expect(page.locator(".assetBadge.sheet")).toHaveCount(2);
   await expect(page.locator(".assetBadge.font")).toHaveCount(2);
   await page.screenshot({ path: "test-results/library.png" });
   const card = page.getByTitle("Open bitmap font Paint Slot Display");
@@ -663,5 +684,112 @@ test("font library icons, glyph drag and export", async ({ page }) => {
   ]);
   await page.getByText("‹ All assets").click();
   await expect(card).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("animated sprites, custom clips and frame keys", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  const save = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByTitle("Save project ZIP").click();
+    return readFile(await (await pending).path());
+  };
+  const reopen = async (buffer) => {
+    await page.getByTitle("New scene").click();
+    await page.getByRole("dialog").getByText("Create scene").click();
+    await page
+      .locator("input[type=file]")
+      .first()
+      .setInputFiles({
+        name: "scene.zip",
+        mimeType: "application/zip",
+        buffer,
+      });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Open project" })
+      .click();
+  };
+  await page.getByTitle("Open atlas Orbit FX").click();
+  await page.getByLabel("Add animation", { exact: true }).selectOption("Coin");
+  await expect(page.locator(".strip button")).toHaveCount(12);
+  await page.getByLabel("Animation", { exact: true }).selectOption("Portal");
+  await page.getByTitle("Next frame", { exact: true }).click();
+  await expect(page.locator(".strip button.active")).toHaveAttribute(
+    "title",
+    "Portal_02.png",
+  );
+  await page.getByTitle("Preview animation").click();
+  await expect(page.locator(".strip button.active")).not.toHaveAttribute(
+    "title",
+    "Portal_02.png",
+  );
+  await page.getByTitle("Preview animation").click();
+  await expect(page.getByLabel("Auto Play")).not.toBeChecked();
+  await page.getByTitle("Reset animation").click();
+  await page.getByLabel("Auto Play").check();
+  await page.screenshot({ path: "test-results/anim.png" });
+  const tiles = page.locator(".frameTile");
+  await tiles.nth(0).click({ modifiers: ["Control"] });
+  await tiles.nth(3).click({ modifiers: ["Shift"] });
+  await tiles.nth(3).click({ button: "right" });
+  await page.getByLabel("Animation name").fill("Spin");
+  await page.getByText("Create animation", { exact: true }).click();
+  const strip = page.locator(".strip button");
+  await expect(strip).toHaveCount(4);
+  await strip.first().dragTo(strip.last());
+  await expect(strip.last()).toHaveAttribute("title", "Coin_01.png");
+  await page.getByText("Timeline", { exact: true }).click();
+  await page.getByLabel("Playhead seconds").fill("0.5");
+  await page.getByLabel("Playhead seconds").press("Tab");
+  await page.getByTitle("Add animation key").click();
+  await page.getByLabel("Key animation").selectOption("Flame");
+  await page
+    .getByLabel("Key frame", { exact: true })
+    .selectOption({ index: 3 });
+  await page.getByText("Save key").click();
+  await expect(page.getByText("Flame · Flame_03.png")).toBeVisible();
+  const zip = await save();
+  const files = unzipSync(zip);
+  expect(
+    JSON.parse(strFromU8(files["assets/orbit-fx.json"])).animations.Spin[3],
+  ).toBe("Coin_01.png");
+  expect(
+    JSON.parse(strFromU8(files["scene.json"])).assets.some((a) => a.animations),
+  ).toBe(false);
+  await reopen(zip);
+  await expect(page.getByLabel("Animation", { exact: true })).toHaveValue(
+    "Spin",
+  );
+  expect(errors).toEqual([]);
+});
+
+test("scrub the sample warp sequence in both directions", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  await page.locator(".row .name").filter({ hasText: "Warp Gate" }).click();
+  await page.getByText("Timeline", { exact: true }).click();
+  const seconds = page.getByLabel("Playhead seconds");
+  for (const [time, name] of [["1", "Sparkle"], ["1.5", "Portal"], ["0", "Coin"]]) {
+    await seconds.fill(time);
+    await seconds.press("Tab");
+    await expect(page.getByText(name + " · " + name + "_01.png")).toBeVisible();
+  }
   expect(errors).toEqual([]);
 });

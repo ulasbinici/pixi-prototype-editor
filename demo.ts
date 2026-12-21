@@ -1,3 +1,5 @@
+import { playback } from "./runtime";
+import { effects } from "./effects";
 import type { Scene, Item } from "./runtime";
 import { spaceKit } from "./space-kit";
 export const uid = () => crypto.randomUUID();
@@ -200,5 +202,19 @@ export function demo() {
   const kit = spaceKit();
   s.assets.push(kit.asset);
   images.set(kit.asset.id, kit.src);
+  const fx = effects();
+  s.assets.push(fx.asset);
+  images.set(fx.asset.id, fx.src);
+  s.items.splice(s.items.indexOf(moon), 0, {
+    ...sprite(fx.asset.id, "Warp Gate", 710, 163),
+    frame: fx.asset.animations!.Coin[0],
+    playback: {
+      ...playback("Coin"),
+      cues: [
+        { time: 1, name: "Sparkle", speed: 2 },
+        { time: 1.5, name: "Portal", speed: 1 },
+      ],
+    },
+  });
   return { s, images };
 }

@@ -931,3 +931,10 @@ textarea {
 .glyphTile .frameBox {
   width: 72px;
 }
+.tabs .seqSelect {
+  flex: 0 0 126px;
+  color: var(--mint);
+}
+.frameTile.active {
+  outline: 1px solid var(--mint);
+}
