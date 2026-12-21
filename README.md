@@ -6,11 +6,13 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
-## v0.6.1 · Sahne üzerinde ses seçimi
+## v0.6.3 · Ses örnekleri ve sahne seçimi
 
-Her ses klibi için sahnenin sol üstünde numaralı bir hoparlör görünür. Hoparlörü veya Timeline satırındaki ses adını seçerek **Inspector → Audio Source** bölümünde ses dosyasını, audio sprite aralığını, başlangıç zamanını, hızını, ses düzeyini, döngüyü ve sessize alma ayarını düzenle. **Show in Timeline** ile klibin başlangıcına git.
+Assets’ten tekil bir sesi veya audio sprite içindeki bir kartı sahneye sürükle. Her bırakışta aynı ses kaynağına bağlı bağımsız bir klip oluşur. Assets açık kalır. Karta tıklamak ise ayar penceresini açar.
 
-Hoparlörler yalnızca editörde görünür. Sahne oynatılırken gizlenir ve PixiJS çıktısına eklenmez. Konumları sesi etkilemez.
+Sahnenin sol üstündeki tek hoparlör toplam klip sayısını gösterir. Birden çok klip varsa Inspector’daki **Instance** listesinden sıra numarası, ses adı ve başlangıç zamanına göre seçim yap. Hoparlörü veya Timeline satırındaki ses adını seçerek **Inspector → Audio Source** bölümünde ses dosyasını, audio sprite aralığını, başlangıç zamanını, hızını, ses düzeyini, döngüyü ve sessize alma ayarını düzenle. **Show in Timeline** ile klibin başlangıcına git.
+
+Hoparlör yalnızca editörde görünür. Sahne oynatılırken gizlenir ve PixiJS çıktısına eklenmez. Konumu sesi etkilemez.
 
 ## v0.6 · Sound & Audio Sprite
 

@@ -1114,21 +1114,17 @@ textarea {
   z-index: 3;
   top: 10px;
   left: 10px;
-  right: 10px;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  max-height: calc(100% - 20px);
-  overflow: auto;
+  width: fit-content;
   pointer-events: none;
   padding: 3px;
 }
 .soundMarker {
   position: relative;
   pointer-events: auto;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  min-width: 34px;
+  height: 32px;
+  gap: 6px;
+  border-radius: 16px;
   background: #112738eb;
   border: 1px solid #5286a5;
   color: #90deff;
@@ -1147,15 +1143,16 @@ textarea {
   box-shadow: 0 0 0 2px #68ffda47;
 }
 .soundMarker small {
-  position: absolute;
-  right: -4px;
-  bottom: -1px;
-  line-height: 14px;
-  min-width: 14px;
-  background: #18212d;
-  border: 1px solid currentColor;
-  border-radius: 9px;
-  font-size: 9px;
+  font: 600 12px monospace;
+  padding-right: 2px;
+}
+.soundRegion,
+.soundTile[draggable="true"] {
+  cursor: grab;
+}
+.soundInspector select[aria-label="Sound instance"] {
+  color: #9cddff;
+  text-overflow: ellipsis;
 }
 .soundInspector .identity {
   gap: 8px;

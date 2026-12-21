@@ -118,7 +118,9 @@
   import SoundFields from "./SoundFields.svelte";
   let soundId = $state("");
   function selectSound(c: SoundClip) {
-    choose([]);
+    const at = time;
+    select();
+    seek(at);
     soundId = c.id;
   }
   function soundLabel(c: SoundClip) {
@@ -135,6 +137,21 @@
   let audioDraft = $state.raw<SoundClip>();
   let audioDrag = $state.raw<SoundClip>();
   let suppressSoundClick = false;
+  function newSound(
+    asset: SoundAsset,
+    region: SoundAsset["regions"][number],
+  ): SoundClip {
+    return {
+      id: uid(),
+      asset: asset.id,
+      region: region.name,
+      start: round(time),
+      speed: 1,
+      loop: region.loop,
+      volume: 1,
+      muted: false,
+    };
+  }
   function soundDialog(
     asset?: SoundAsset,
     clip?: SoundClip,
@@ -146,16 +163,7 @@
     }
     if (!region) return;
     seek(time);
-    audioDraft = clip ?? {
-      id: uid(),
-      asset: asset.id,
-      region: region.name,
-      start: round(time),
-      speed: 1,
-      loop: region.loop,
-      volume: 1,
-      muted: false,
-    };
+    audioDraft = clip ?? newSound(asset, region);
   }
   function saveSound(c: SoundClip, remove = false, keepTime = false) {
     audioDraft = undefined;
@@ -1448,7 +1456,12 @@
       const region = audio.regions.find(
         (r) => r.name === dt.getData("orbit-region"),
       );
-      if (region) soundDialog(audio, undefined, region);
+      if (region) {
+        const instance = newSound(audio, region);
+        update((d) => (d.audioClips ??= []).push(instance));
+        selectSound(instance);
+        seek(instance.start);
+      }
       return;
     }
     const font = s.fonts?.find((f) => f.id === dt.getData("orbit-font"));
@@ -2315,32 +2328,25 @@
             class="grid"
             style:background-size={64 * z + "px " + 64 * z + "px"}
           ></div>{/if}
-        {#if ready && !playing && (!preview || timelineEdit) && s.audioClips?.length && !hand}
-          <div class="soundMarkers" aria-label="Scene sounds" role="group">
-            {#each s.audioClips as c, i (c.id)}
-              <button
-                class={["soundMarker", { muted: c.muted }]}
-                aria-label={"Select sound " +
-                  soundLabel(c) +
-                  " at " +
-                  c.start +
-                  "s"}
-                aria-pressed={soundId === c.id}
-                title={soundLabel(c) +
-                  " · " +
-                  c.start +
-                  " s" +
-                  (c.muted ? " · Muted" : "")}
-                onpointerdown={(e) => {
-                  if (e.button === 0) e.stopPropagation();
-                }}
-                onclick={() => selectSound(c)}
-              >
-                {#if c.muted}<VolumeX />{:else}<Volume2 />{/if}<small>
-                  {i + 1}
-                </small>
-              </button>
-            {/each}
+        {#if ready && !playing && s.audioClips?.length && !hand}
+          <div class="soundMarkers">
+            <button
+              class={[
+                "soundMarker",
+                { muted: s.audioClips.every((c) => c.muted) },
+              ]}
+              aria-label={"Scene sounds (" + s.audioClips.length + ")"}
+              aria-pressed={!!activeSound}
+              title="Inspect scene sounds"
+              onpointerdown={(e) => {
+                if (e.button === 0) e.stopPropagation();
+              }}
+              onclick={() => selectSound(activeSound ?? s.audioClips![0])}
+            >
+              {#if s.audioClips.every((c) => c.muted)}<VolumeX />{:else}<Volume2
+                />{/if}
+              <small>{s.audioClips.length}</small>
+            </button>
           </div>
         {/if}
         {#if ready && (!preview || timelineEdit)}
@@ -2506,6 +2512,25 @@
             {soundLabel(activeSound)}
           </strong>
         </div>
+        {#if (s.audioClips?.length ?? 0) > 1}
+          <label>
+            Instance
+            <select
+              aria-label="Sound instance"
+              value={activeSound.id}
+              onchange={(e) =>
+                selectSound(s.audioClips![e.currentTarget.selectedIndex])}
+            >
+              {#each s.audioClips ?? [] as c, i (c.id)}
+                <option value={c.id}>
+                  #{i + 1} · {soundLabel(c)} · {c.start.toFixed(2)}s{c.muted
+                    ? " · Muted"
+                    : ""}
+                </option>
+              {/each}
+            </select>
+          </label>
+        {/if}
         <h4>Audio Source</h4>
         <SoundFields
           assets={s.sounds!}
@@ -3343,6 +3368,18 @@
             {#each s.sounds ?? [] as asset}
               <button
                 class="soundTile"
+                draggable={!asset.map}
+                ondragstart={(e) => {
+                  if (asset.map) {
+                    e.preventDefault();
+                    return;
+                  }
+                  e.dataTransfer?.setData("orbit-sound", asset.id);
+                  e.dataTransfer?.setData(
+                    "orbit-region",
+                    asset.regions[0].name,
+                  );
+                }}
                 title={(asset.map ? "Open audio sprite " : "Add sound ") +
                   asset.name}
                 onclick={() =>
@@ -3442,7 +3479,7 @@
                 <mark style:left={Math.min(1, time / span) * 100 + "%"}></mark>
               </button>
             </div>
-            {#each s.audioClips ?? [] as clip}
+            {#each s.audioClips ?? [] as clip, index}
               <div class={["line", { highlight: clip.id === soundId }]}>
                 <div class="property">
                   <button
@@ -3457,7 +3494,7 @@
                     title="Inspect sound"
                     onclick={() => selectSound(clip)}
                   >
-                    {soundLabel(clip)}
+                    #{index + 1} · {soundLabel(clip)}
                   </button>
                 </div>
                 <div class="lane">

@@ -1301,7 +1301,8 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await expect(page.locator(".soundTile")).toHaveCount(2);
   await page.getByText("Timeline", { exact: true }).click();
   await expect(page.getByTitle("Edit sound Coin")).toBeVisible();
-  await expect(markers).toHaveCount(2);
+  await expect(markers).toHaveCount(1);
+  await expect(markers).toHaveText("2");
   await markers.first().click();
   await expect(inspector.getByLabel("Audio sprite")).toHaveValue("Coin");
   await page.screenshot({ path: "test-results/sound.png" });
@@ -1336,9 +1337,23 @@ test("sound clips use the right sprite, stop and survive reload", async ({
         buffer: Buffer.from(JSON.stringify({ sprite: { Pulse: [300, 400] } })),
       },
     ]);
-  await page.getByTitle("Add sound Pulse").dragTo(page.locator(".viewport"));
+  const pulse = page.getByTitle("Add sound Pulse");
+  await pulse.dragTo(page.locator(".viewport"));
   await expect(page.getByLabel("Sound start")).toHaveValue("1.25");
-  await page.getByText("Save clip").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await pulse.dragTo(page.locator(".viewport"));
+  await expect(markers).toHaveCount(1);
+  await expect(markers).toHaveText("2");
+  const instance = inspector.getByLabel("Sound instance");
+  await expect(instance.locator("option")).toHaveCount(2);
+  await inspector.getByLabel("Sound start").fill("2.25");
+  await inspector.getByLabel("Sound start").press("Tab");
+  await instance.selectOption({ index: 0 });
+  await expect(inspector.getByLabel("Sound start")).toHaveValue("1.25");
+  await instance.selectOption({ index: 1 });
+  await expect(inspector.getByLabel("Sound start")).toHaveValue("2.25");
+  await inspector.getByText("Delete clip").click();
+  await expect(markers).toHaveText("1");
   await expect(page.getByTitle("Edit sound Pulse")).toBeVisible();
   await page.getByTitle("Stop", { exact: true }).click();
   await play.click();
@@ -1348,6 +1363,20 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   const last = (await events()).at(-1);
   expect(last.args[2]).toBeCloseTo(0.4);
   await page.getByTitle("Stop", { exact: true }).click();
+  await page.getByText("Assets", { exact: true }).click();
+  await page
+    .locator("input[type=file]")
+    .last()
+    .setInputFiles("public/examples/orbit-sfx/orbit.wav");
+  await page.getByText("Cancel", { exact: true }).click();
+  const single = page.getByTitle("Add sound orbit.wav");
+  for (let i = 0; i < 5; i++) await single.dragTo(page.locator(".viewport"));
+  await expect(markers).toHaveCount(1);
+  await expect(markers).toHaveText("6");
+  const repeated = JSON.parse(strFromU8(unzipSync(await save())["scene.json"]));
+  expect(repeated.sounds).toHaveLength(2);
+  expect(new Set(repeated.audioClips.map((c) => c.id)).size).toBe(6);
+  await page.screenshot({ path: "test-results/instances.png" });
   const entry = await openRuntime(page, data);
   const audio = await page.evaluate(async (file) => {
     const { loadScene } = await import("./" + file);

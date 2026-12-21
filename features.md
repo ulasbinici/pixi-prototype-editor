@@ -48,7 +48,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 - Edit modunda yerel ses dosyalarını bağla ve Timeline üzerinde ileri geri sararken sahneyi sessiz tut. Play sırasında ses kliplerini ve JSON audio sprite aralıklarını Timeline ile eş zamanlı oynat. Stop tüm sesleri durdursun.
 - Assets’te dalga biçimini göster. Timeline’da klibi sürükleyerek başlangıcını değiştir. Ses düzeyi, hız, döngü ve sessize alma ayarlarını klip başına sakla. Audio sprite kartını açıp bölümleri adlarına göre filtrele. Her sesin dalga biçimini, süresini ve döngü durumunu göster. Tıklayarak veya sahneye sürükleyerek seç.
 
-- Her ses klibini editörde bir hoparlörle göster. Tıklanınca Inspector üzerinden düzenle ve Timeline satırını vurgula. Oynatma sırasında simgeleri gizle.
+- Aynı sesi tekrar sürükleyerek bağımsız klipler ekle. Klip sayısını tek bir hoparlör simgesinde göster. Inspector’daki Instance listesinden klip seç ve ilgili Timeline satırını vurgula. Oynatma sırasında simgeyi gizle.
 
 ### v0.7 · Motion Path Editor
 
