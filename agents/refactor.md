@@ -1,6 +1,6 @@
 # Studio and package refactor plan
 
-Status — completed through step 3. The [code map](code-map.md) tracks the actual tree. Treat each numbered step as a local commit boundary. Preserve behavior and avoid mixing feature changes into moves.
+Status — completed through step 4. The [code map](code-map.md) tracks the actual tree. Treat each numbered step as a local commit boundary. Preserve behavior and avoid mixing feature changes into moves.
 
 | Step | Target | Completion criteria |
 | --- | --- | --- |

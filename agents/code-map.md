@@ -8,7 +8,7 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 
 | Area | Entry point | Responsibility |
 | --- | --- | --- |
-| Shell and session | `App.svelte` | File actions, scene switching, selection, keyboard shortcuts, playback, undo and redo |
+| Shell and session | `App.svelte`, `editor/EditorContext.svelte.ts`, `editor/EditorSession.svelte.ts`, `editor/History.ts` | File actions, scene switching, selection, keyboard shortcuts, playback, undo and redo |
 | Hierarchy and viewport | `App.svelte`, `scene.ts` | Tree and layer UI, pointer gestures and gizmos. Scene functions handle local/world transforms, reparenting, grouping, paste and draw order |
 | Inspector | `App.svelte` | Scene fields, type-specific object fields, transform controls and script bindings |
 | Timeline | `App.svelte`, `keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
@@ -37,7 +37,7 @@ Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` a
 
 ## Useful traces
 
-- **A drag changes the wrong key.** Start in App's pointer handlers. Trace the selected time and object through `keyframes.ts`, then compare the saved track with Core's sampling at that time.
+- **A drag changes the wrong key.** Start in the session's pointer handlers. Trace the selected time and object through `keyframes.ts`, then compare the saved track with Core's sampling at that time.
 - **An edit disappears after reload.** Compare the draft passed to `commitScene` with `serializeScene`, `buildProjectFiles` and `readProjectFiles`. Check the Studio folder adapter if only directory saves fail.
 - **Preview differs from the standalone player.** Compare Studio's `editor.ts` with Runtime's `player/player.ts` using the same scene and timestamp. Inspect shared timing before adding a renderer-specific fix.
 - **An example needs changes.** Start at the [Space example manifest](../example-projects/space-example/demo.project.orbit). Follow its relative references. Keep examples independent of Studio imports.
