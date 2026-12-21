@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    Waves,
     PenTool,
     FolderPlus,
     Scaling,
@@ -27,7 +28,9 @@
 <nav>
   <button
     title="Draw motion path"
-    disabled={!editor.obj || editor.blocked(editor.obj)}
+    disabled={!editor.obj ||
+      !!editor.obj.rope?.source ||
+      editor.blocked(editor.obj)}
     class={{ active: editor.tool === "path" }}
     onclick={() => {
       editor.stop();
@@ -114,6 +117,7 @@
           {kind}
         </button>{/each}
     </div>{/if}
+  <button title="Add Mesh Rope" onclick={editor.addRope}><Waves /></button>
   <button title="Add text" onclick={() => editor.addText()}><Type /></button>
   <button title="Add bitmap text" onclick={editor.addBitmapText}>
     <LetterText />

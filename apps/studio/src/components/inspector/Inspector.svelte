@@ -1,7 +1,15 @@
 <script lang="ts">
+  import RopeProperties from "./RopeProperties.svelte";
   import PathProperties from "./PathProperties.svelte";
   import { Accordion } from "@orbit/editor-ui";
-  import { Type, Shapes, Film, Folder, SlidersHorizontal } from "lucide-svelte";
+  import {
+    Waves,
+    Type,
+    Shapes,
+    Film,
+    Folder,
+    SlidersHorizontal,
+  } from "lucide-svelte";
   import TextProperties from "$components/inspector/TextProperties.svelte";
   import GraphicsProperties from "$components/inspector/GraphicsProperties.svelte";
   import SpineProperties from "$components/inspector/SpineProperties.svelte";
@@ -24,7 +32,7 @@
   {:else if editor.obj}
     <div class="panel">
       <div class="identity">
-        {#if editor.obj.group}<Folder
+        {#if editor.obj.rope}<Waves />{:else if editor.obj.group}<Folder
           />{:else if editor.obj.text !== undefined}<Type
           />{:else if editor.obj.shape}<Shapes />{:else if editor.region}<canvas
             class="thumb"
@@ -72,6 +80,9 @@
           <Accordion title={editor.obj.bitmap ? "Bitmap Text" : "Text"}>
             <TextProperties />
           </Accordion>
+        {:else if editor.obj.rope}<Accordion title="Mesh Rope">
+            <RopeProperties />
+          </Accordion>
         {:else if editor.obj.shape}
           <Accordion title={editor.obj.shape}><GraphicsProperties /></Accordion>
         {:else if editor.sourceAsset?.spine && editor.obj.playback && editor.live}
@@ -79,7 +90,9 @@
         {:else if !editor.obj.group}
           <Accordion title="Sprite"><SpriteProperties /></Accordion>
         {/if}
-        {#if editor.obj.motion}<Accordion title="Motion Path">
+        {#if editor.obj.motion && !editor.obj.rope?.source}<Accordion
+            title="Motion Path"
+          >
             <PathProperties />
           </Accordion>{/if}
         {#if editor.s.items.some((n) => n.motion && n.id !== editor.obj?.id)}

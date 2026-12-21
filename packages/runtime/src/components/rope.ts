@@ -2,7 +2,7 @@ import { MeshRope, Point, Texture, type RopeGeometry } from "pixi.js";
 import type { Item, Motion } from "@orbit/core";
 import { pathSampler } from "../animation/path";
 
-export function createRope(i: Item, texture = Texture.WHITE) {
+export function createRope(i: Item, texture: Texture = Texture.WHITE) {
   const r = i.rope!;
   const points = Array.from({ length: r.segments + 1 }, () => new Point());
   const mesh = new MeshRope({

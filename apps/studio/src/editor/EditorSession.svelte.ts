@@ -1,3 +1,4 @@
+import { defaultRope, newMotion } from "@orbit/core";
 import { assetManifest } from "@orbit/core";
 import { selectedResource, assetUsers, removeResource } from "./AssetRemoval";
 import { createPrefab, placePrefab, editPrefab } from "@orbit/core";
@@ -2599,6 +2600,18 @@ export function createSession() {
     },
     set draft(value) {
       draft = value;
+    },
+    addRope() {
+      const motion = newMotion();
+      motion.points.push({ x: 360, y: 0 });
+      const item = {
+        ...sprite("", "Mesh Rope", s.width / 2 - 180, s.height / 2),
+        motion,
+        rope: defaultRope(),
+      };
+      update((d) => d.items.push(item));
+      select(item.id);
+      setTool("path");
     },
     addText,
     addBitmapText,

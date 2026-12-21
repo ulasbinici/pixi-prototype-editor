@@ -1,6 +1,6 @@
 import { world, drawOrder, ancestors, subtree, matrix } from "$editor/scene";
 import type { Item } from "@orbit/core";
-import { Application } from "pixi.js";
+import { Application, MeshRope } from "pixi.js";
 import { makeText, player } from "@orbit/runtime";
 import { geometry, sequenceAt, type Scene } from "@orbit/core";
 import { playback } from "@orbit/core";
@@ -62,6 +62,12 @@ export function createRenderer(
         if ([node, ...ancestors(s, node)].some((n) => !n.visible || n.locked))
           return false;
         const p = matrix(world(s, node.id)).applyInverse({ x, y });
+        if (node.rope) {
+          const mesh = view?.nodes.get(node.id);
+          return (
+            mesh instanceof MeshRope && mesh.visible && mesh.containsPoint(p)
+          );
+        }
         const [w, h] = dimensions(s, node);
         const u = p.x / w + node.anchorX,
           v = p.y / h + node.anchorY;
@@ -75,11 +81,14 @@ export function createRenderer(
       .flatMap((i) => {
         const w = world(s, i.id),
           [width, height] = dimensions(s, i);
+        const rect = i.rope
+          ? view?.nodes.get(i.id)?.getLocalBounds()
+          : undefined;
         return [0, 1].flatMap((x) =>
           [0, 1].map((y) =>
             (inverse ? inverse.clone().append(matrix(w)) : matrix(w)).apply({
-              x: (x - i.anchorX) * width,
-              y: (y - i.anchorY) * height,
+              x: rect ? rect.x + x * rect.width : (x - i.anchorX) * width,
+              y: rect ? rect.y + y * rect.height : (y - i.anchorY) * height,
             }),
           ),
         );
@@ -109,6 +118,10 @@ export function createRenderer(
       const size = [Math.max(1, text.width), Math.max(1, text.height)];
       text.destroy();
       return size;
+    }
+    if (i.rope) {
+      const b = view?.nodes.get(i.id)?.getLocalBounds();
+      return [b?.width || 1, b?.height || 1];
     }
     if (i.shape) return geometry(i);
     const rig = s.assets.find((a) => a.id === i.asset)?.spine;
