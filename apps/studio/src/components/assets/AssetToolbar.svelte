@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Download, Grid2X2, Plus } from "lucide-svelte";
+  import { Trash2, Download, Grid2X2, Plus } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const { glyphs, exportFont } = editor.services.assets;
@@ -83,6 +83,15 @@
     <Download /> Atlas
   </button>
 {:else}
+  {#if editor.resource}
+    <button
+      class="removeAsset"
+      title={"Remove " + editor.resource.name + " from Assets"}
+      onclick={editor.removeAsset}
+    >
+      <Trash2 /> Remove
+    </button>
+  {/if}
   <button onclick={editor.packStart}><Grid2X2 /> Create atlas</button>
   <button
     title="Select atlas JSON and PNG or WebP together"
@@ -94,3 +103,9 @@
 <button onclick={() => editor.files.click()}>
   <Plus /> Import
 </button>
+
+<style>
+  .removeAsset:hover {
+    color: #ff9696;
+  }
+</style>

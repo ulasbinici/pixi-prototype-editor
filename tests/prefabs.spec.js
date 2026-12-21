@@ -103,14 +103,11 @@ test("create a prefab in Assets and drop a new instance", async ({ page }) => {
   const download = page.waitForEvent("download");
   await page.getByTitle("Save project ZIP").click();
   const buffer = await readFile(await (await download).path());
-  await page
-    .locator("input[type=file]")
-    .first()
-    .setInputFiles({
-      name: "prefabs.zip",
-      mimeType: "application/zip",
-      buffer,
-    });
+  await page.locator("input[type=file]").first().setInputFiles({
+    name: "prefabs.zip",
+    mimeType: "application/zip",
+    buffer,
+  });
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Open project", exact: true })
@@ -126,5 +123,25 @@ test("create a prefab in Assets and drop a new instance", async ({ page }) => {
   await expect(
     panel.getByLabel("icon").locator("option:checked"),
   ).toContainText("rocket");
+  const dialog = page.getByRole("dialog");
+  await card.click();
+  await page.getByTitle("Remove Launch from Assets").click();
+  await dialog.getByText("Cancel").click();
+  await expect(card).toBeVisible();
+  await card.press("Delete");
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator(".name").filter({ hasText: "Launch" })).toHaveCount(
+    3,
+  );
+  await expect(page.locator(".prefabActions")).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  await expect(card).toBeVisible();
+  await expect(page.locator(".prefabActions")).toBeVisible();
+  await page.locator(".assets .soundTile").click();
+  await page.locator(".removeAsset").click();
+  await expect(dialog).toContainText("Asset in use");
+  await expect(dialog).toContainText("Prefab · Launch");
+  await dialog.getByText("OK", { exact: true }).click();
   expect(errors).toEqual([]);
 });

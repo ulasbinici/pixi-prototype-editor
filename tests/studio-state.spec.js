@@ -1,3 +1,8 @@
+import {
+  assetUsers,
+  selectedResource,
+  removeResource,
+} from "../apps/studio/src/editor/AssetRemoval";
 import { expect, test } from "@playwright/test";
 import { blank } from "@orbit/core";
 import { recordChange, stepHistory } from "../apps/studio/src/editor/History";
@@ -55,4 +60,49 @@ test("viewport focus centers the selected bounds and clamps extreme zoom", () =>
     px: 0,
     py: 0,
   });
+});
+
+test("asset removal protects scene, template, component and timeline references", () => {
+  const s = blank();
+  const asset = { id: "sprite", name: "rocket" };
+  const font = { id: "font", name: "display" };
+  const sound = { id: "audio", name: "effect" };
+  s.assets = [asset];
+  s.fonts = [font];
+  s.sounds = [sound];
+  s.items = [
+    {
+      name: "Title",
+      font: font.id,
+      components: [
+        {
+          component: "Button",
+          values: { icons: [{ $ref: "Asset", id: asset.id }] },
+        },
+      ],
+    },
+  ];
+  s.prefabs = [
+    { id: "template", items: [{ name: "Rocket", asset: asset.id }] },
+  ];
+  s.audioClips = [{ asset: sound.id }];
+  expect(assetUsers(s, selectedResource(s, asset.id))).toEqual([
+    "Title",
+    "Prefab · Rocket",
+  ]);
+  expect(assetUsers(s, selectedResource(s, font.id))).toEqual(["Title"]);
+  expect(assetUsers(s, selectedResource(s, sound.id))).toEqual([
+    "Audio timeline",
+  ]);
+  for (const r of [asset, font, sound])
+    expect(() => removeResource(s, selectedResource(s, r.id))).toThrow(
+      /In use/,
+    );
+  s.items = [];
+  s.prefabs = [];
+  s.audioClips = [];
+  for (const r of [asset, font, sound]) {
+    removeResource(s, selectedResource(s, r.id));
+    expect(selectedResource(s, r.id)).toBeUndefined();
+  }
 });

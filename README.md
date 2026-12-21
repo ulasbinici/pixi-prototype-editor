@@ -12,6 +12,8 @@ Component Lab projesini aç. Hierarchy’deki Launch satırını Assets alanına
 - **Revert** seçili nesnenin alanlarını şablondan geri yükler. Kök nesnenin sahnedeki konumu korunur.
 - **Unpack** örneğin tamamını şablondan ayırır.
 
+Assets’te bir kart seçip **Remove** düğmesine veya kart odaktayken **Delete** tuşuna bas. Prefab kaldırıldığında örnekleri sahnede bağımsız kalır. Kullanılan görseller, fontlar ve sesler için önce gösterilen bağlantıları kaldır. Ctrl+Z işlemi geri alır.
+
 Şablonlar sahneyle birlikte kaydedilir. Alt nesneler ve timeline klipleri oluşturma sırasında kopyalanır. Hiyerarşi ve klip düzenlemeleri sonradan diğer örneklere aktarılmaz.
 
 ## v0.7.5+ui.1 · Çalışma alanı

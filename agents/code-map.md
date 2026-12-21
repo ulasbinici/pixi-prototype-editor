@@ -35,7 +35,7 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 The session coordinates reactive state and commands. Start with these files under `editor/` for individual rules.
 
 - `Shortcuts.ts` routes keyboard input. `Clipboard.ts` keeps copied objects local to the session.
-- `Selection.ts` handles selection modifiers. `AssetSelection.ts` applies range selection to visible frames.
+- `Selection.ts` handles selection modifiers. `AssetSelection.ts` applies range selection to visible frames. `AssetRemoval.ts` checks scene and template dependencies and unlinks instances when removing a prefab.
 - `History.ts` manages snapshot transitions. `Playback.ts` advances the clock in seconds.
 - `ViewportState.ts` calculates fit and focus. `TimelineState.ts` prepares playback tracks and cue blocks.
 

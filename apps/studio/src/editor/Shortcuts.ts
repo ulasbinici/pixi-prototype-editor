@@ -11,6 +11,7 @@ type Actions = {
   setTool: (tool: string) => void;
   focusSelected: () => void;
   toggle: () => void;
+  removeAsset: () => void;
   remove: () => void;
   select: () => void;
   closeShapeMenu: () => void;
@@ -97,8 +98,13 @@ export function createShortcuts(state: () => State, actions: Actions) {
     else if (e.code === "Space") {
       toggle();
       e.preventDefault();
-    } else if (e.key === "Delete") remove();
-    else if (e.key === "Escape") {
+    } else if (e.key === "Delete") {
+      if (e.target instanceof Element && e.target.closest(".assets")) {
+        e.preventDefault();
+        if (!e.repeat && e.target.closest('button[aria-pressed="true"]'))
+          actions.removeAsset();
+      } else remove();
+    } else if (e.key === "Escape") {
       closeShapeMenu();
       setTool("v");
       select();

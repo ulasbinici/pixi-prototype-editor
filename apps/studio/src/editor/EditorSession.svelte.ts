@@ -1,3 +1,4 @@
+import { selectedResource, assetUsers, removeResource } from "./AssetRemoval";
 import { createPrefab, placePrefab, editPrefab } from "@orbit/core";
 import { ComponentRegistry, type Plugin } from "@orbit/sdk";
 import { createClipboard } from "./Clipboard";
@@ -1094,9 +1095,45 @@ export function createSession() {
       }),
     );
   }
+  let sheetId = $state("");
   let pickedAsset = $state("");
-  let sheetId = $state(""),
-    search = $state(""),
+  const resource = $derived(
+    !sheetId ? selectedResource(s, pickedAsset) : undefined,
+  );
+  async function removeAsset() {
+    const entry = resource;
+    if (!entry || question || playing) return;
+    const users = assetUsers(s, entry);
+    if (users.length) {
+      await ask({
+        title: "Asset in use",
+        message: entry.name + " is used by " + users.join(", ") + ".",
+        detail: "Remove or replace these references first.",
+        action: "OK",
+      });
+      return;
+    }
+    const prefab = entry.kind === "prefabs";
+    const before = s;
+    if (
+      !(await ask({
+        title: prefab ? "Remove prefab?" : "Remove asset?",
+        message: "Remove “" + entry.name + "” from this scene’s Assets?",
+        detail: prefab
+          ? "Existing instances will stay in the scene as independent objects, including their components and animations."
+          : "The original file on disk will stay untouched.",
+        action: "Remove",
+      })) ||
+      s !== before
+    )
+      return;
+    update((d) => removeResource(d, entry));
+    if (s !== before) {
+      pickedAsset = "";
+      clearClipboard();
+    }
+  }
+  let search = $state(""),
     sheetName = $state(""),
     packing = $state(false);
   let packOpen = $state(false);
@@ -1950,6 +1987,7 @@ export function createSession() {
       setTool,
       focusSelected,
       toggle,
+      removeAsset,
       remove,
       select,
       closeShapeMenu: () => {
@@ -2379,6 +2417,10 @@ export function createSession() {
     setTool,
     focusSelected,
     align,
+    removeAsset,
+    get resource() {
+      return resource;
+    },
     get pickedAsset() {
       return pickedAsset;
     },
