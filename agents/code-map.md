@@ -30,12 +30,14 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 | Core | `scene/validate.ts`, `scene/graph.ts`, `assets/atlas.ts`, `assets/audio.ts` | Scene checks, geometry, tree, sheet parsing, audio regions and clip validation |
 | Core | `animation/timing.ts`, `animation/playback.ts` | Pose sampling, Spine time, sequence frames, duration and playback modes |
 | Core | `project/project.ts`, `project/resources.ts` | Manifest, path validation, serialization, project file assembly and reading |
-| [Runtime](../packages/runtime/src/index.ts) | `project.ts`, `runtime.ts` | `loadProjectScene` selects a project scene. `loadScene` builds the Pixi player and drives playback |
-| Runtime | `spine.ts`, `audio.ts` | Rig loading and display, audio decoding and playback |
+| [Runtime](../packages/runtime/src/index.ts) | `player/project.ts`, `player/loadScene.ts`, `player/player.ts`, `animation/timeline.ts` | `loadProjectScene` selects a project scene. `loadScene` builds the Pixi player and drives playback |
+| Runtime | `components/spine.ts`, `audio/audio.ts` | Rig loading and display, audio decoding and playback |
+
+Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` and `renderer/pose.ts` for resource creation and display updates.
 
 ## Useful traces
 
 - **A drag changes the wrong key.** Start in App's pointer handlers. Trace the selected time and object through `keyframes.ts`, then compare the saved track with Core's sampling at that time.
 - **An edit disappears after reload.** Compare the draft passed to `commitScene` with `serializeScene`, `buildProjectFiles` and `readProjectFiles`. Check the Studio folder adapter if only directory saves fail.
-- **Preview differs from the standalone player.** Compare Studio's `editor.ts` with Runtime's `runtime.ts` using the same scene and timestamp. Inspect shared timing before adding a renderer-specific fix.
+- **Preview differs from the standalone player.** Compare Studio's `editor.ts` with Runtime's `player/player.ts` using the same scene and timestamp. Inspect shared timing before adding a renderer-specific fix.
 - **An example needs changes.** Start at the [Space example manifest](../example-projects/space-example/demo.project.orbit). Follow its relative references. Keep examples independent of Studio imports.

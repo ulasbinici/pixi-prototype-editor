@@ -1,5 +1,5 @@
 import { parseProjectManifest, scenePath } from "@orbit/core";
-import { loadScene } from "./runtime";
+import { loadScene } from "./loadScene";
 
 /** Load one visual scene without downloading the project's scripts or other scenes. */
 export async function loadProjectScene(url: string, index?: number) {

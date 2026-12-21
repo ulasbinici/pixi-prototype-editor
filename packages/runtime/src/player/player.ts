@@ -1,0 +1,132 @@
+import { rigNode, type Resource } from "../components/spine";
+import {
+  sequenceAt,
+  tree,
+  validateRegions,
+  check,
+  type Scene,
+  type Item,
+} from "@orbit/core";
+import {
+  AnimatedSprite,
+  Graphics,
+  Container,
+  RenderLayer,
+  Sprite,
+  Texture,
+} from "pixi.js";
+import { regionTexture } from "../assets/texture";
+import { makeText } from "../components/text";
+import { pose } from "../renderer/pose";
+import { createTimeline } from "../animation/timeline";
+
+export function player(
+  s: Scene,
+  textures: Map<string, Texture>,
+  rigs = new Map<string, Resource>(),
+  debug?: string,
+) {
+  check(s);
+  const regions = new Map<string, Map<string, Texture>>();
+  for (const a of s.assets)
+    if (a.frames) {
+      const base = textures.get(a.id)!;
+      validateRegions(a.frames, base.width, base.height);
+      regions.set(a.id, new Map());
+    }
+  const container = new Container();
+  const sprites = new Map<string, Sprite>();
+  const states = new Map<string, Item>();
+  const nodes = new Map<string, Container>();
+  const layers = new Map(s.layers?.map((l) => [l.id, new RenderLayer()]));
+  const animations = new Map<string, (t: number) => void>();
+  const overrides = new Map<
+    string,
+    (t: number, name: string, loop: boolean) => void
+  >();
+  for (const { item: i } of tree(s)) {
+    const parent = i.parent ? nodes.get(i.parent)! : container;
+    let texture = textures.get(i.asset);
+    const atlas = s.assets.find((a) => a.id === i.asset);
+    function frameTexture(name: string) {
+      const cache = regions.get(i.asset)!;
+      if (!cache.has(name))
+        cache.set(
+          name,
+          regionTexture(
+            textures.get(i.asset)!,
+            atlas!.frames!.find((f) => f.name === name)!,
+          ),
+        );
+      return cache.get(name)!;
+    }
+    if (i.frame && texture) texture = frameTexture(i.frame);
+    let animated: AnimatedSprite | undefined;
+    let skeleton: Container | undefined;
+    if (atlas?.spine) {
+      const rig = rigNode(rigs.get(i.asset)!.data, i, atlas, i.id === debug);
+      skeleton = rig.root;
+      animations.set(i.id, rig.show);
+      overrides.set(i.id, rig.override);
+    } else if (i.playback && atlas) {
+      const settings = i.playback,
+        first = sequenceAt(atlas, settings, 0);
+      let active = first.name;
+      const node = new AnimatedSprite(first.frames.map(frameTexture), false);
+      animated = node;
+      const show = (time: number) => {
+        const state = sequenceAt(atlas, settings, time);
+        if (active !== state.name) {
+          active = state.name;
+          node.textures = state.frames.map(frameTexture);
+        }
+        node.gotoAndStop(state.frame);
+      };
+      show(0);
+      animations.set(i.id, show);
+    }
+    if (!i.group && !i.shape && i.text === undefined && !texture && !skeleton)
+      throw Error("Missing texture: " + i.name);
+    const p = parent.addChild(
+      i.group
+        ? new Container()
+        : i.shape
+          ? new Graphics()
+          : i.text !== undefined
+            ? makeText(i)
+            : (skeleton ?? animated ?? new Sprite(texture!)),
+    );
+    pose(p, i);
+    nodes.set(i.id, p);
+    if (p instanceof Sprite) sprites.set(i.id, p);
+    if (i.layer) layers.get(i.layer)!.attach(p);
+    states.set(i.id, { ...i });
+  }
+  for (const layer of layers.values()) container.addChild(layer);
+  const timeline = createTimeline(s, states);
+  function sync(t = timeline.time()) {
+    for (const show of animations.values()) show(t);
+    states.forEach((v, id) => pose(nodes.get(id)!, v));
+  }
+  timeline.eventCallback("onUpdate", sync);
+  return {
+    container,
+    sprites,
+    nodes,
+    overrides,
+    layers,
+    timeline,
+    seek(t: number, solo?: string, soloTime = 0) {
+      timeline.time(t);
+      sync(t);
+      if (solo) animations.get(solo)?.(soloTime);
+    },
+    destroy() {
+      timeline.kill();
+      for (const layer of layers.values()) layer.detachAll();
+      container.destroy({ children: true });
+      for (const frames of regions.values())
+        for (const t of frames.values()) t.destroy(false);
+    },
+  };
+}
