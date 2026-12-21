@@ -106,12 +106,19 @@ function dimensions(s: Scene, i: Item) {
   const t = textures.get(i.asset)!;
   return [t.width, t.height];
 }
-const fonts = new Map<string, { bytes: Uint8Array; release: () => void }>();
-export async function registerFont(font: FontAsset, bytes: Uint8Array) {
+const fonts = new Map<
+  string,
+  { bytes: Uint8Array; page?: Uint8Array; release: () => void }
+>();
+export async function registerFont(
+  font: FontAsset,
+  bytes: Uint8Array,
+  page?: Uint8Array,
+) {
   if (!bytes) throw Error("Missing " + font.path);
-  const release = await installFont(font, bytes);
+  const release = await installFont(font, bytes, page);
   fonts.get(font.id)?.release();
-  fonts.set(font.id, { bytes, release });
+  fonts.set(font.id, { bytes, page, release });
 }
 export function download(s: Scene, zip: boolean) {
   check(s);
@@ -137,7 +144,11 @@ export function download(s: Scene, zip: boolean) {
       );
     }
   if (zip)
-    for (const f of s.fonts ?? []) files[f.path] = fonts.get(f.id)!.bytes;
+    for (const f of s.fonts ?? []) {
+      const entry = fonts.get(f.id)!;
+      files[f.path] = entry.bytes;
+      if (f.page) files[f.page] = entry.page!;
+    }
   saveBlob(
     zip ? s.name + ".zip" : "scene.json",
     zip
@@ -167,7 +178,8 @@ export async function openProject(file: File) {
     if (!files[path]) throw Error("Missing " + path);
     return strFromU8(files[path]);
   });
-  for (const f of s.fonts ?? []) await registerFont(f, files[f.path]);
+  for (const f of s.fonts ?? [])
+    await registerFont(f, files[f.path], f.page ? files[f.page] : undefined);
   const replacements = new Map<string, string>();
   for (const a of s.assets) {
     if (!files[a.path]) throw Error("Missing " + a.path);

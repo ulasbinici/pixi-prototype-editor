@@ -1,4 +1,8 @@
 import {
+  BitmapText,
+  BitmapFont,
+  bitmapFontTextParser,
+  Cache,
   Text,
   Graphics,
   Rectangle,
@@ -79,8 +83,14 @@ export const shapes = [
   "Line",
 ] as const;
 export type Shape = (typeof shapes)[number];
-export type FontAsset = { id: string; name: string; path: string };
+export type FontAsset = {
+  page?: string;
+  id: string;
+  name: string;
+  path: string;
+};
 export type Item = {
+  bitmap?: boolean;
   text?: string;
   font?: string;
   fontSize?: number;
@@ -171,11 +181,26 @@ export function channels(i?: Item): Field[] {
     if (i.shape !== "Line") result.push("fillAlpha");
     result.push("strokeWidth");
   }
-  if (i?.text !== undefined)
-    result.push("fontSize", "letterSpacing", "strokeWidth");
+  if (i?.text !== undefined) {
+    result.push("fontSize", "letterSpacing");
+    if (!i.bitmap) result.push("strokeWidth");
+  }
   return result;
 }
 export function makeText(i: Item) {
+  if (i.bitmap)
+    return new BitmapText({
+      text: i.text,
+      style: {
+        fontFamily: i.font,
+        fontSize: i.fontSize,
+        letterSpacing: i.letterSpacing,
+        align: i.align,
+        lineHeight: i.lineHeight || 0,
+        wordWrap: !!i.wrap,
+        wordWrapWidth: i.wrap || 500,
+      },
+    });
   return new Text({
     text: i.text,
     style: {
@@ -197,7 +222,43 @@ export function makeText(i: Item) {
     },
   });
 }
-export async function installFont(f: FontAsset, bytes: Uint8Array) {
+export function readBitmap(bytes: Uint8Array) {
+  const data = bitmapFontTextParser.parse(
+    new TextDecoder().decode(bytes).trim(),
+  );
+  if (
+    data.pages.length !== 1 ||
+    !data.pages[0]?.file ||
+    !Object.keys(data.chars).length
+  )
+    throw Error("Choose a single-page BMFont text file");
+  return data;
+}
+export async function installFont(
+  f: FontAsset,
+  bytes: Uint8Array,
+  page?: Uint8Array,
+) {
+  if (f.page) {
+    if (!page) throw Error("Missing " + f.page);
+    const data = readBitmap(bytes);
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([new Uint8Array(page)]));
+    try {
+      img.src = url;
+      await img.decode();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+    const font = new BitmapFont({ data, textures: [Texture.from(img)] });
+    const key = f.id + "-bitmap";
+    if (Cache.has(key)) Cache.remove(key);
+    Cache.set(key, font);
+    return () => {
+      if (Cache.has(key) && Cache.get(key) === font) Cache.remove(key);
+      font.destroy();
+    };
+  }
   const face = new FontFace(f.id, new Uint8Array(bytes).buffer);
   await face.load();
   document.fonts.add(face);
@@ -373,7 +434,11 @@ export function pose(p: Container, i: Item) {
       width: Math.max(0, i.strokeWidth ?? 0),
     };
   }
-  if (p instanceof Sprite || p instanceof Text)
+  if (p instanceof BitmapText) {
+    p.style.fontSize = Math.max(1, i.fontSize ?? 64);
+    p.style.letterSpacing = i.letterSpacing ?? 0;
+  }
+  if (p instanceof Sprite || p instanceof Text || p instanceof BitmapText)
     p.anchor.set(i.anchorX, i.anchorY);
   p.tint = i.tint;
   p.blendMode = i.blend;
@@ -526,11 +591,20 @@ export async function loadScene(url: string) {
   });
   const release = await Promise.all(
     (scene.fonts ?? []).map(async (f) => {
-      if (!/^fonts\/[\w-]+\.(ttf|otf|woff2?)$/i.test(f.path))
+      if (
+        !/^fonts\/(?:[\w-]+\/)?[\w-]+\.(ttf|otf|woff2?|fnt)$/i.test(f.path) ||
+        (f.page && !/^fonts\/(?:[\w-]+\/)?[\w-]+\.png$/i.test(f.page))
+      )
         throw Error("Invalid font path");
       const res = await fetch(new URL(f.path, response.url));
       if (!res.ok) throw Error("Missing " + f.path);
-      return installFont(f, new Uint8Array(await res.arrayBuffer()));
+      const page = f.page ? await fetch(new URL(f.page, response.url)) : null;
+      if (page && !page.ok) throw Error("Missing " + f.page);
+      return installFont(
+        f,
+        new Uint8Array(await res.arrayBuffer()),
+        page ? new Uint8Array(await page.arrayBuffer()) : undefined,
+      );
     }),
   );
   const textures = new Map<string, Texture>();

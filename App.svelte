@@ -18,6 +18,7 @@
     Group,
     Ungroup,
     Crosshair,
+    LetterText,
     Type,
     Shapes,
     Orbit,
@@ -77,6 +78,8 @@
     type Scene,
     type Item,
     type Field,
+    readBitmap,
+    type FontAsset,
   } from "./runtime";
   import {
     app,
@@ -700,6 +703,62 @@
     select(i.id);
     setTool("v");
   }
+  let fontBusy = $state(false);
+  async function addBitmap(
+    assets: FontAsset[],
+    x = s.width / 2,
+    y = s.height / 2,
+  ) {
+    const i: Item = {
+      ...sprite("", "Bitmap Text", x, y),
+      bitmap: true,
+      text: "12,500",
+      font: assets[0].id,
+      fontSize: 96,
+      letterSpacing: 0,
+      align: "center",
+    };
+    update((d) => {
+      for (const f of assets)
+        if (!d.fonts?.some((n) => n.id === f.id)) (d.fonts ??= []).push(f);
+      d.items.push(i);
+    });
+    select(i.id);
+    setTool("v");
+  }
+  async function paintSlot() {
+    fontBusy = true;
+    try {
+      const assets: FontAsset[] = [];
+      for (const style of ["Display", "Compact"]) {
+        const id = "paint-slot-" + style.toLowerCase();
+        const font = {
+          id,
+          name: "Paint Slot " + style,
+          path: "fonts/" + id + ".fnt",
+          page: "fonts/" + id + ".png",
+        };
+        if (!s.fonts?.some((n) => n.id === id)) {
+          const bytes = async (path: string) => {
+            const response = await fetch(import.meta.env.BASE_URL + path);
+            if (!response.ok) throw Error("Missing " + path);
+            return new Uint8Array(await response.arrayBuffer());
+          };
+          await registerFont(
+            font,
+            await bytes(font.path),
+            await bytes(font.page),
+          );
+        }
+        assets.push(font);
+      }
+      await addBitmap(assets);
+    } catch (e) {
+      error(e);
+    } finally {
+      fontBusy = false;
+    }
+  }
   function startWriting(e: MouseEvent) {
     if (preview || !obj || obj.text === undefined || blocked(obj)) return;
     const box = stage.getBoundingClientRect();
@@ -717,6 +776,38 @@
     if (obj && draft !== obj.text) edit({ text: draft });
   }
   async function importImages(list: File[], x?: number, y?: number) {
+    for (const input of list.filter((f) => /\.fnt$/i.test(f.name))) {
+      try {
+        const bytes = new Uint8Array(await input.arrayBuffer());
+        const data = readBitmap(bytes),
+          filename = data.pages[0].file;
+        if (!/^[\w-]+\.png$/i.test(filename))
+          throw Error("Expected a PNG page with a simple filename");
+        const page = list.find((f) => f.name === filename);
+        if (!page)
+          throw Error(
+            "Select " + input.name + " and " + filename + " together",
+          );
+        const id = "Orbit-" + uid(),
+          dir = "fonts/" + id + "/";
+        const asset = {
+          id,
+          name: data.fontFamily,
+          path: dir + "font.fnt",
+          page: dir + filename,
+        };
+        await registerFont(
+          asset,
+          bytes,
+          new Uint8Array(await page.arrayBuffer()),
+        );
+        await addBitmap([asset], x, y);
+        list = list.filter((f) => f !== input && f !== page);
+      } catch (e) {
+        error(e);
+        return;
+      }
+    }
     for (const file of list.filter((f) =>
       /\.(ttf|otf|woff2?)$/i.test(f.name),
     )) {
@@ -1205,7 +1296,7 @@
   hidden
   type="file"
   multiple
-  accept="image/png,image/webp,.json,.ttf,.otf,.woff,.woff2"
+  accept="image/png,image/webp,.json,.ttf,.otf,.woff,.woff2,.fnt"
   bind:this={files}
   onchange={(e) => {
     importImages([...(e.currentTarget.files ?? [])], s.width / 2, s.height / 2);
@@ -1289,6 +1380,9 @@
           </button>{/each}
       </div>{/if}
     <button title="Add text" onclick={() => addText()}><Type /></button>
+    <button title="Add bitmap text" disabled={fontBusy} onclick={paintSlot}>
+      <LetterText />
+    </button>
     <button title="New container" onclick={() => createGroup(true)}>
       <FolderPlus />
     </button>
@@ -1677,7 +1771,7 @@
         </div>
         <fieldset disabled={blocked(obj)}>
           {#if obj.text !== undefined}
-            <h4>Text</h4>
+            <h4>{obj.bitmap ? "Bitmap Text" : "Text"}</h4>
             <textarea
               aria-label="Content"
               value={obj.text}
@@ -1689,10 +1783,12 @@
                 value={obj.font}
                 onchange={(e) => edit({ font: e.currentTarget.value })}
               >
-                {#each ["Arial", "Georgia", "Verdana", "Impact", "Courier New", "Segoe UI"] as font}<option>
-                    {font}
-                  </option>{/each}
-                {#each s.fonts ?? [] as f}<option value={f.id}>
+                {#if !obj.bitmap}{#each ["Arial", "Georgia", "Verdana", "Impact", "Courier New", "Segoe UI"] as font}<option>
+                      {font}
+                    </option>{/each}
+                {/if}{#each (s.fonts ?? []).filter((f) => !!f.page === !!obj?.bitmap) as f}<option
+                    value={f.id}
+                  >
                     {f.name}
                   </option>{/each}
               </select><button
@@ -1742,27 +1838,27 @@
                   edit({ wrap: Math.max(0, +e.currentTarget.value) })}
               />
             </label>
-            <label>
-              Fill<input
-                type="color"
-                value={obj.fill}
-                onchange={(e) => edit({ fill: e.currentTarget.value })}
-              />
-              Stroke<input
-                type="color"
-                value={obj.stroke}
-                onchange={(e) => edit({ stroke: e.currentTarget.value })}
-              />
-            </label>
-            <div class="textButtons">
-              {#each ["bold", "italic", "shadow"] as prop}<button
-                  class={{ active: obj[prop as "bold"] }}
-                  onclick={() => edit({ [prop]: !obj?.[prop as "bold"] })}
-                >
-                  {prop}
-                </button>{/each}
-            </div>
-          {:else if obj.shape}
+            {#if !obj.bitmap}<label>
+                Fill<input
+                  type="color"
+                  value={obj.fill}
+                  onchange={(e) => edit({ fill: e.currentTarget.value })}
+                />
+                Stroke<input
+                  type="color"
+                  value={obj.stroke}
+                  onchange={(e) => edit({ stroke: e.currentTarget.value })}
+                />
+              </label>
+              <div class="textButtons">
+                {#each ["bold", "italic", "shadow"] as prop}<button
+                    class={{ active: obj[prop as "bold"] }}
+                    onclick={() => edit({ [prop]: !obj?.[prop as "bold"] })}
+                  >
+                    {prop}
+                  </button>{/each}
+              </div>
+            {/if}{:else if obj.shape}
             <h4>{obj.shape}</h4>
             {#each fields.slice(5) as k}
               <div class="propfield detail">

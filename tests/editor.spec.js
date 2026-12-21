@@ -511,14 +511,11 @@ test("edit Pixi text on stage and reload", async ({ page }) => {
   const reopen = async (buffer) => {
     await page.getByTitle("New scene").click();
     await page.getByRole("dialog").getByText("Create scene").click();
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "scene.zip",
-        mimeType: "application/zip",
-        buffer,
-      });
+    await page.locator("input[type=file]").first().setInputFiles({
+      name: "scene.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Open project" })
@@ -538,5 +535,66 @@ test("edit Pixi text on stage and reload", async ({ page }) => {
     "Orbit 42",
   );
   await expect(page.getByLabel("Font family")).toHaveValue("Georgia");
+  expect(errors).toEqual([]);
+});
+test("Paint Slot bitmap text and portable BMFont pair", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  const save = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByTitle("Save project ZIP").click();
+    return readFile(await (await pending).path());
+  };
+  const reopen = async (buffer) => {
+    await page.getByTitle("New scene").click();
+    await page.getByRole("dialog").getByText("Create scene").click();
+    await page
+      .locator("input[type=file]")
+      .first()
+      .setInputFiles({
+        name: "scene.zip",
+        mimeType: "application/zip",
+        buffer,
+      });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Open project" })
+      .click();
+  };
+  await page.getByTitle("Add bitmap text").click();
+  const family = page.getByLabel("Font family");
+  await expect(family).toHaveValue("paint-slot-display");
+  await page.screenshot({ path: "test-results/paint.png" });
+  await family.selectOption("paint-slot-compact");
+  const zip = await save();
+  const files = unzipSync(zip);
+  expect(files["fonts/paint-slot-compact.png"]).toBeDefined();
+  await reopen(zip);
+  await expect(family).toHaveValue("paint-slot-compact");
+  await page
+    .locator("input[type=file]")
+    .last()
+    .setInputFiles(
+      ["fnt", "png"].map((ext) => {
+        const name = "paint-slot-display." + ext;
+        return {
+          name,
+          mimeType: ext === "png" ? "image/png" : "text/plain",
+          buffer: Buffer.from(files["fonts/" + name]),
+        };
+      }),
+    );
+  await expect(page.locator(".row")).toHaveCount(7);
+  await expect(family.locator("option:checked")).toHaveText(
+    "Paint Slot Display",
+  );
   expect(errors).toEqual([]);
 });

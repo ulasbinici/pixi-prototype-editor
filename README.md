@@ -6,6 +6,13 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.3 · Graphics, Text ve Bitmap Text
+
+- Graphics menüsünden şekil seçip sahnede sürükle. Inspector üzerinden ölçüleri, dolguyu, konturu ve köşe yarıçapını düzenle. Uygun sayısal alanlara ◆ ile anahtar kare ekle.
+- Add text ile metin ekle. Sahnede çift tıkla, Enter ile kaydet, Shift+Enter ile alt satıra geç. Font alanındaki + ile TTF, OTF veya WOFF/WOFF2 dosyası açarak yeni bir metin oluştur.
+- Add bitmap text ile Paint Slot Display ve Compact yüklenir. Font menüsünden değiştir. Başka bir font için metin biçimindeki tek sayfalı BMFont .fnt dosyasını ve yanında belirtilen PNG’yi birlikte içe aktar. Sayfa adında harf, rakam, tire ve alt çizgi desteklenir. Font boyutu ve harf aralığı Timeline ile değiştirilebilir.
+- İlk dışa aktarımda proje ZIP’ini kullan. Yüklenen fontlar fonts/ dizinine dahil edilir. Yeni font eklediğinde hedef projeye bu dizini de kopyala.
+
 ## v0.2 · Sahne düzenleme
 
 | Kısayol | İşlem |
