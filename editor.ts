@@ -9,6 +9,7 @@ import {
   type FontAsset,
   player,
   geometry,
+  sequenceAt,
   check,
   validateRegions,
   type Scene,
@@ -98,9 +99,16 @@ function dimensions(s: Scene, i: Item) {
   }
   if (i.shape) return geometry(i);
   if (i.frame) {
+    const key = i.playback
+      ? sequenceAt(
+          s.assets.find((a) => a.id === i.asset)!,
+          i.playback,
+          0,
+        ).key
+      : i.frame;
     const frame = s.assets
       .find((a) => a.id === i.asset)!
-      .frames!.find((f) => f.name === i.frame)!;
+      .frames!.find((f) => f.name === key)!;
     return [frame.width, frame.height];
   }
   const t = textures.get(i.asset)!;
@@ -174,7 +182,7 @@ export function exportFont(f: FontAsset) {
 }
 export function download(s: Scene, zip: boolean) {
   check(s);
-  const assets = s.assets.map(({ frames, ...asset }) =>
+  const assets = s.assets.map(({ frames, animations, ...asset }) =>
     frames
       ? { ...asset, path: asset.path.replace(/\.(png|webp)$/i, ".json") }
       : asset,

@@ -4,6 +4,7 @@ import {
   type Asset,
   type Region,
   validateRegions,
+  validateAnimations,
 } from "./runtime";
 import { images, readFile, register, saveBlob, sources } from "./editor";
 import { strToU8, zipSync } from "fflate";
@@ -25,6 +26,13 @@ export async function importSheet(file: File, files: File[]) {
   if (!/\.(png|webp)$/i.test(filename))
     throw Error("Atlas image must be PNG or WebP");
   const frames = parseFrames(data);
+  validateAnimations({
+    id: "",
+    name: "",
+    path: "",
+    frames,
+    animations: data.animations,
+  });
   const src = await readFile(input);
   const img = await image(src);
   validateRegions(frames, img.width, img.height);
@@ -36,6 +44,7 @@ export async function importSheet(file: File, files: File[]) {
       id,
       name: file.name.replace(/\.json$/i, ""),
       frames,
+      animations: data.animations as Asset["animations"],
       path: "assets/" + id + (/\.png$/i.test(filename) ? ".png" : ".webp"),
     },
   };

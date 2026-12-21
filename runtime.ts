@@ -1,4 +1,5 @@
 import {
+  AnimatedSprite,
   BitmapText,
   BitmapFont,
   bitmapFontTextParser,
@@ -30,6 +31,7 @@ export type Asset = {
   name: string;
   path: string;
   frames?: Region[];
+  animations?: Record<string, string[]>;
 };
 export function validateRegions(
   frames: Region[],
@@ -89,7 +91,98 @@ export type FontAsset = {
   name: string;
   path: string;
 };
+export type Cue = { time: number; name: string; frame?: number; speed: number };
+export type Playback = {
+  name: string;
+  fps: number;
+  speed: number;
+  start: number;
+  loop: boolean;
+  autoPlay: boolean;
+  pingPong: boolean;
+  reverse: boolean;
+  initial: number;
+  cues: Cue[];
+};
+export function playback(name: string): Playback {
+  return {
+    name,
+    fps: 12,
+    speed: 1,
+    start: 0,
+    loop: true,
+    autoPlay: true,
+    pingPong: false,
+    reverse: false,
+    initial: 0,
+    cues: [],
+  };
+}
+export function validateAnimations(a: Asset) {
+  if (a.animations === undefined) return;
+  const names = new Set(a.frames?.map((f) => f.name));
+  if (
+    !a.animations ||
+    typeof a.animations !== "object" ||
+    Array.isArray(a.animations)
+  )
+    throw Error("Invalid animations");
+  for (const [key, list] of Object.entries(a.animations)) {
+    if (
+      !key.trim() ||
+      !Array.isArray(list) ||
+      !list.length ||
+      list.some((n) => !names.has(n))
+    )
+      throw Error("Invalid frame sequence: " + key);
+  }
+}
+export function sequenceAt(a: Asset, p: Playback, t: number) {
+  const cue = p.cues.filter((c) => c.time <= t).at(-1);
+  const name = cue?.name ?? p.name,
+    frames = a.animations![name];
+  const start = cue?.time ?? p.start,
+    speed = cue?.speed ?? p.speed;
+  const n = frames.length,
+    period = p.pingPong && n > 1 ? 2 * n - 2 : n;
+  const hold = cue ? cue.frame : !p.autoPlay ? p.initial : undefined;
+  const step = Math.floor(Math.max(0, t - start) * p.fps * speed + 1e-7);
+  const phase = p.loop
+    ? step % period
+    : Math.min(step, p.pingPong ? period : n - 1);
+  const index = phase < n ? phase : period - phase;
+  const frame =
+    hold === undefined
+      ? p.reverse
+        ? n - 1 - index
+        : index
+      : Math.min(n - 1, hold);
+  return {
+    name,
+    frames,
+    frame,
+    key: frames[frame],
+    end: start + (hold === undefined ? period / (speed * p.fps) : 0),
+  };
+}
+export function duration(s: Scene) {
+  let end = Math.max(0, ...s.clips.map((c) => c.start + c.duration));
+  for (const i of s.items)
+    if (i.playback) {
+      const p = i.playback;
+      end = Math.max(
+        end,
+        sequenceAt(
+          s.assets.find((a) => a.id === i.asset)!,
+          p,
+          Infinity,
+        ).end,
+      );
+    }
+  return end;
+}
 export type Item = {
+  playback?: Playback;
   bitmap?: boolean;
   text?: string;
   font?: string;
@@ -348,6 +441,36 @@ export function tree(s: Scene, collapsed: string[] = [], front = false) {
   return rows;
 }
 export function check(s: Scene) {
+  for (const a of s.assets) validateAnimations(a);
+  for (const i of s.items)
+    if (i.playback) {
+      const p = i.playback,
+        anim = s.assets.find((a) => a.id === i.asset)?.animations;
+      const valid = (name: string) => anim && Object.hasOwn(anim, name);
+      if (
+        !valid(p.name) ||
+        !Number.isFinite(p.fps) ||
+        p.fps <= 0 ||
+        !Number.isFinite(p.speed) ||
+        p.speed <= 0 ||
+        !Number.isFinite(p.start) ||
+        p.start < 0 ||
+        !Number.isInteger(p.initial) ||
+        p.initial < 0 ||
+        p.cues.some(
+          (c, j) =>
+            !valid(c.name) ||
+            !Number.isFinite(c.speed) ||
+            c.speed <= 0 ||
+            !Number.isFinite(c.time) ||
+            c.time < 0 ||
+            (j > 0 && p.cues[j - 1].time >= c.time) ||
+            (c.frame !== undefined &&
+              (!Number.isInteger(c.frame) || c.frame < 0)),
+        )
+      )
+        throw Error("Invalid animated sprite");
+    }
   for (const a of s.assets) if (a.frames) validateRegions(a.frames);
   const ids = new Set(s.items.map((i) => i.id));
   const layers = new Set(s.layers?.map((l) => l.id));
@@ -459,18 +582,41 @@ export function player(s: Scene, textures: Map<string, Texture>) {
   const states = new Map<string, Item>();
   const nodes = new Map<string, Container>();
   const layers = new Map(s.layers?.map((l) => [l.id, new RenderLayer()]));
+  const animations: ((t: number) => void)[] = [];
   for (const { item: i } of tree(s)) {
     const parent = i.parent ? nodes.get(i.parent)! : container;
     let texture = textures.get(i.asset);
-    if (i.frame && texture) {
+    const atlas = s.assets.find((a) => a.id === i.asset);
+    function frameTexture(name: string) {
       const cache = regions.get(i.asset)!;
-      if (!cache.has(i.frame)) {
-        const f = s.assets
-          .find((a) => a.id === i.asset)!
-          .frames!.find((f) => f.name === i.frame)!;
-        cache.set(i.frame, regionTexture(texture, f));
-      }
-      texture = cache.get(i.frame);
+      if (!cache.has(name))
+        cache.set(
+          name,
+          regionTexture(
+            textures.get(i.asset)!,
+            atlas!.frames!.find((f) => f.name === name)!,
+          ),
+        );
+      return cache.get(name)!;
+    }
+    if (i.frame && texture) texture = frameTexture(i.frame);
+    let animated: AnimatedSprite | undefined;
+    if (i.playback && atlas) {
+      const settings = i.playback,
+        first = sequenceAt(atlas, settings, 0);
+      let active = first.name;
+      const node = new AnimatedSprite(first.frames.map(frameTexture), false);
+      animated = node;
+      const show = (time: number) => {
+        const state = sequenceAt(atlas, settings, time);
+        if (active !== state.name) {
+          active = state.name;
+          node.textures = state.frames.map(frameTexture);
+        }
+        node.gotoAndStop(state.frame);
+      };
+      show(0);
+      animations.push(show);
     }
     if (!i.group && !i.shape && i.text === undefined && !texture)
       throw Error("Missing texture: " + i.name);
@@ -481,7 +627,7 @@ export function player(s: Scene, textures: Map<string, Texture>) {
           ? new Graphics()
           : i.text !== undefined
             ? makeText(i)
-            : new Sprite(texture!),
+            : (animated ?? new Sprite(texture!)),
     );
     pose(p, i);
     nodes.set(i.id, p);
@@ -497,7 +643,11 @@ export function player(s: Scene, textures: Map<string, Texture>) {
       c.start,
     );
   }
-  function sync() {
+  const end = duration(s);
+  if (end > timeline.duration())
+    timeline.to({ t: 0 }, { t: 1, duration: end }, 0);
+  function sync(t = timeline.time()) {
+    for (const show of animations) show(t);
     states.forEach((v, id) => pose(nodes.get(id)!, v));
   }
   timeline.eventCallback("onUpdate", sync);
@@ -509,7 +659,7 @@ export function player(s: Scene, textures: Map<string, Texture>) {
     timeline,
     seek(t: number) {
       timeline.time(t);
-      sync();
+      sync(t);
     },
     destroy() {
       timeline.kill();
@@ -555,7 +705,11 @@ export function atlasJSON(a: Asset, file: string) {
     ]),
   );
 
-  return JSON.stringify({ frames, meta: { image: file, scale: "1" } }, null, 2);
+  return JSON.stringify(
+    { frames, animations: a.animations, meta: { image: file, scale: "1" } },
+    null,
+    2,
+  );
 }
 
 // Resolve external sheets before validation. Legacy v1 scenes already contain frames.
@@ -575,6 +729,7 @@ export async function resolveSheets(
       )
         throw Error("Invalid atlas: " + a.path);
       a.frames = parseFrames(sheet);
+      a.animations = sheet.animations;
       a.path = "assets/" + file;
     }),
   );

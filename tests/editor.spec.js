@@ -136,6 +136,13 @@ test("edit, preview, export and reopen", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/player/");
+  kit.animations={cycle:Object.keys(kit.frames).slice(0,4),alternate:Object.keys(kit.frames).slice(4)}
+  data["assets/space-kit.json"]=strToU8(JSON.stringify(kit))
+  const actor=doc.items.at(-1)
+  actor.asset=doc.assets.find(a=>a.name==="Space Kit").id
+  actor.frame=kit.animations.cycle[0]
+  actor.playback={name:"cycle",fps:4,speed:1,start:0.5,initial:0,autoPlay:true,loop:true,pingPong:true,reverse:false,cues:[{time:2,name:"alternate",speed:1,frame:1}]}
+  data["scene.json"]=strToU8(JSON.stringify(doc))
   const positions = await page.evaluate(async (file) => {
     const { loadScene } = await import("./" + file);
     const view = await loadScene("scene.json");
@@ -147,12 +154,18 @@ test("edit, preview, export and reopen", async ({ page }) => {
     xs.push(rocket.x);
     view.seek(2);
     xs.push(rocket.x);
+    const anim=view.sprites.get(view.scene.items.at(-1).id)
+    const steps=[0,0.75,1.25,1.5,2.1,0.5].map(t=>{
+      view.seek(t)
+      return [anim.currentFrame,anim.totalFrames]
+    })
     view.destroy();
-    return xs;
+    return [...xs,steps];
   }, entry.fileName);
   expect(positions[0]).toBe(477);
   expect(positions[1]).toBeGreaterThan(477);
   expect(positions[2]).toBe(830);
+  expect(positions[3]).toEqual([[0,4],[1,4],[3,4],[2,4],[1,2],[0,4]])
   expect(errors).toEqual([]);
 });
 test("hierarchy, tools and render layers survive project reload", async ({
@@ -614,14 +627,11 @@ test("font library icons, glyph drag and export", async ({ page }) => {
   const reopen = async (buffer) => {
     await page.getByTitle("New scene").click();
     await page.getByRole("dialog").getByText("Create scene").click();
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "scene.zip",
-        mimeType: "application/zip",
-        buffer,
-      });
+    await page.locator("input[type=file]").first().setInputFiles({
+      name: "scene.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Open project" })
