@@ -21,6 +21,7 @@ export async function installFont(
   if (f.page) {
     if (!page) throw Error("Missing " + f.page);
     const data = readBitmap(bytes);
+    data.fontFamily = f.id;
     const img = new Image();
     const url = URL.createObjectURL(new Blob([new Uint8Array(page)]));
     try {
@@ -30,7 +31,8 @@ export async function installFont(
       URL.revokeObjectURL(url);
     }
     const font = new BitmapFont({ data, textures: [Texture.from(img)] });
-    const key = f.id + "-bitmap";
+    // Pixi’s bitmap cache parser adds the -bitmap lookup key.
+    const key = f.id;
     if (Cache.has(key)) Cache.remove(key);
     Cache.set(key, font);
     return () => {

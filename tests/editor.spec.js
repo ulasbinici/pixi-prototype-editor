@@ -1743,6 +1743,8 @@ test("standalone motion lab seeks forward and backward without drift", async ({
   const positions = await page.evaluate(async (file) => {
     const { loadProjectScene } = await import("./" + file);
     const view = await loadProjectScene("demo.project.orbit");
+    if (view.getAsset("rocket") !== view.sprites.get("Scout").texture)
+      throw Error("Incorrect texture alias");
     const result = [0, 4, 8, 4].map((t) => {
       view.seek(t);
       return Math.round(view.sprites.get("Scout").x);

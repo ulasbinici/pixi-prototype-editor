@@ -74,3 +74,7 @@ Core owns relative knots, timing and SVG conversion in `packages/core/src/animat
 Studio renders the pen overlay in `components/viewport/PathOverlay.svelte`.
 
 Runtime `animation/path.ts` samples GSAP paths for the player and Studio. Inspector timing controls live in `PathProperties.svelte`.
+
+## Asset ownership
+
+Core builds the scene manifest in `assets/manifest.ts`. Runtime `assets/AssetManager.ts` owns texture, rig, audio and font lifetimes. Studio `services/assets/AssetStore.ts` adds local import and thumbnail data. `components/assets/AssetManifest.svelte` lists aliases, paths and dependencies. Keep resource IDs stable when editing aliases and retain assets referenced by undo and redo snapshots.

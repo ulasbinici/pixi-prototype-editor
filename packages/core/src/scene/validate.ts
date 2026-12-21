@@ -1,3 +1,4 @@
+import { assetManifest } from "../assets/manifest";
 import { validateMotion } from "../animation/path";
 import { validConfig } from "../components/config";
 import { channels, type Scene } from "./model";
@@ -9,6 +10,7 @@ export const safePath = (path: string) =>
   /^spine\/[\w-]+\/[\w .-]+\.(json|skel)$/i.test(path);
 export function check(s: Scene) {
   checkSounds(s);
+  assetManifest(s);
   const idsByPrefab = new Map<string, Set<string>>();
   for (const p of s.prefabs ?? []) {
     if (

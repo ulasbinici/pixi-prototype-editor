@@ -14,6 +14,7 @@ export type SoundRegion = {
   loop: boolean;
 };
 export type SoundAsset = {
+  alias?: string;
   id: string;
   name: string;
   path: string;
@@ -53,6 +54,7 @@ export type Region = {
   height: number;
 };
 export type Asset = {
+  alias?: string;
   spine?: Rig;
   id: string;
   name: string;
@@ -71,6 +73,7 @@ export const shapes = [
 ] as const;
 export type Shape = (typeof shapes)[number];
 export type FontAsset = {
+  alias?: string;
   page?: string;
   id: string;
   name: string;

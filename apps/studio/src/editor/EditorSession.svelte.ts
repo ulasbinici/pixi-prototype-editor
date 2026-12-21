@@ -1,3 +1,4 @@
+import { assetManifest } from "@orbit/core";
 import { selectedResource, assetUsers, removeResource } from "./AssetRemoval";
 import { createPrefab, placePrefab, editPrefab } from "@orbit/core";
 import { ComponentRegistry, type Plugin } from "@orbit/sdk";
@@ -822,7 +823,9 @@ export function createSession() {
           workspaces
             .flatMap((w) => [...w.past, w.doc, ...w.future])
             .flatMap((d) =>
-              [...d.assets, ...(d.sounds ?? [])].map((a) => a.id),
+              [...d.assets, ...(d.sounds ?? []), ...(d.fonts ?? [])].map(
+                (a) => a.id,
+              ),
             ),
         ),
       );
@@ -1484,7 +1487,26 @@ export function createSession() {
     writing = false;
     if (obj && draft !== obj.text) edit({ text: draft });
   }
-  async function importImages(list: File[], x?: number, y?: number) {
+  function importFonts(target?: string) {
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = ".ttf,.otf,.woff,.woff2";
+    picker.multiple = !target;
+    picker.onchange = () =>
+      void importImages(
+        Array.from(picker.files ?? []),
+        undefined,
+        undefined,
+        target,
+      );
+    picker.click();
+  }
+  async function importImages(
+    list: File[],
+    x?: number,
+    y?: number,
+    fontTarget?: string,
+  ) {
     if (list.some((f) => audioFormat.test(f.name))) {
       if (
         list.some((f) => !audioFormat.test(f.name) && !/\.json$/i.test(f.name))
@@ -1558,8 +1580,14 @@ export function createSession() {
           path: "fonts/" + id + "." + file.name.split(".").pop()!.toLowerCase(),
         };
         await registerFont(font, new Uint8Array(await file.arrayBuffer()));
-        update((d) => (d.fonts ??= []).push(font));
-        addText(id, x, y);
+        update((d) => {
+          (d.fonts ??= []).push(font);
+          const target = d.items.find((n) => n.id === fontTarget);
+          if (target && target.text !== undefined && !target.bitmap)
+            target.font = id;
+        });
+        if (x !== undefined) addText(id, x, y);
+        else pickedAsset = id;
       } catch (e) {
         error(e);
       }
@@ -2576,6 +2604,25 @@ export function createSession() {
     addBitmapText,
     startWriting,
     finishWriting,
+    renameAsset(id: string, alias: string) {
+      if (
+        assetManifest(s).some(
+          (row) => row.alias === alias.trim() && row.id !== id,
+        )
+      ) {
+        notify("Alias already in use");
+        return;
+      }
+      update((d) => {
+        const entry = [
+          ...d.assets,
+          ...(d.fonts ?? []),
+          ...(d.sounds ?? []),
+        ].find((a) => a.id === id);
+        if (entry) entry.alias = alias.trim() || undefined;
+      });
+    },
+    importFonts,
     importImages,
     drop,
     get shapeMenu() {

@@ -28,7 +28,13 @@
           >
             {f.name}
           </option>{/each}
-      </select><button title="Import font" onclick={() => editor.files.click()}>
+      </select><button
+        title="Import font"
+        onclick={() =>
+          editor.obj?.bitmap
+            ? editor.files.click()
+            : editor.importFonts(editor.obj?.id)}
+      >
         <Plus />
       </button>
     </label>

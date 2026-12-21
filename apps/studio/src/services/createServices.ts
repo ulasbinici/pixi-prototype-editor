@@ -13,8 +13,7 @@ export function createServices() {
   function dispose() {
     renderer.dispose();
     assets.prune(new Set());
-    for (const font of assets.fonts.values()) font.release();
-    assets.fonts.clear();
+
     if (app.renderer) app.destroy(true, { children: true });
   }
   return { app, assets, renderer, project, atlas, dispose };

@@ -4,6 +4,12 @@ Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda a
 
 Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.
 
+## Asset manifest ve özel fontlar
+
+Assets → Manifest görünümünde aktif sahnenin dosyalarını, alias değerlerini ve kullanım yerlerini inceleyebilirsin. Filtreye isim, tür veya dosya yolu yaz. Alias değişiklikleri sahneyle kaydedilir. Runtime’da `view.getAsset("rocket")` ile kaynağa erişebilirsin. Otomatik alias isimden türetilir. Sabit bir bağlantı için kendi alias değerini kaydet.
+
+Assets → Import font ile TTF, OTF, WOFF veya WOFF2 dosyalarını kütüphaneye ekle. Kartı sahneye sürükle veya mevcut Text nesnesinde Font family listesinden seç. Inspector’daki + düğmesi fontu içe aktarıp seçili metne uygular.
+
 ## v0.8.5 · Motion Path
 
 [Motion Lab](example-projects/motion-lab/README.md) klasörünü aç. Nesneyi seçip **Draw motion path** aracını etkinleştir. Sahneye tıklayarak nokta ekle. Shift ile noktayı sürükleyerek eğri oluştur, Alt ile tıklayarak nokta veya tutamaç kaldır. Esc ile çizimi bitir. Inspector içindeki Motion Path bölümünden süre, başlangıç, tekrar, yön ve easing ayarlarını düzenle. Export path ve Export animation ayrı JSON dosyaları indirir.

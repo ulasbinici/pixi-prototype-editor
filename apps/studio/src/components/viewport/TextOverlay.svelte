@@ -7,6 +7,7 @@
 {#if editor.writing && editor.obj}
   <textarea
     class="stageText"
+    style:font-family={editor.obj.bitmap ? undefined : editor.obj.font}
     aria-label="Edit on stage"
     style:left={world(editor.s, editor.obj.id).x * editor.z + "px"}
     style:top={world(editor.s, editor.obj.id).y * editor.z + "px"}

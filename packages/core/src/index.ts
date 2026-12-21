@@ -12,3 +12,4 @@ export * from "./utils";
 export * from "./components/config";
 export * from "./scene/prefabs";
 export * from "./animation/path";
+export * from "./assets/manifest";

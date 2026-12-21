@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Trash2, Download, Grid2X2, Plus } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
+
   const editor = useEditor();
   const { glyphs, exportFont } = editor.services.assets;
   const { exportSheet } = editor.services.atlas;
@@ -92,6 +93,12 @@
       <Trash2 /> Remove
     </button>
   {/if}
+  <button
+    onclick={() => editor.importFonts()}
+    title="Import TTF, OTF, WOFF or WOFF2"
+  >
+    Import font
+  </button>
   <button onclick={editor.packStart}><Grid2X2 /> Create atlas</button>
   <button
     title="Select atlas JSON and PNG or WebP together"

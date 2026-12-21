@@ -1,16 +1,17 @@
 import { decodeAudio, type AudioData } from "@orbit/runtime";
 import { parseRegions, audioFormat, type SoundAsset } from "@orbit/core";
-import { Application, Texture, Cache, type BitmapFont } from "pixi.js";
-import { installFont } from "@orbit/runtime";
+import { Application } from "pixi.js";
+import { createAssetManager } from "@orbit/runtime";
 import { type FontAsset } from "@orbit/core";
 import { zipSync } from "fflate";
-import { readRig, rigNode, type Resource } from "@orbit/runtime";
+import { readRig, rigNode } from "@orbit/runtime";
 import { playback, type Asset } from "@orbit/core";
 import { sprite } from "@orbit/core";
 import { saveBlob, readFile } from "../project/files";
 
 export function createAssets(app: Application) {
-  const audioBank = new Map<string, AudioData>();
+  const manager = createAssetManager();
+  const { textures, rigs, audioBank, fonts, registerFont } = manager;
   async function importAudio(files: File[]) {
     const audio = files.filter((f) => audioFormat.test(f.name)),
       maps = files.filter((f) => /\.json$/i.test(f.name));
@@ -46,7 +47,7 @@ export function createAssets(app: Application) {
     loaded.forEach((v, k) => audioBank.set(k, v));
     return result;
   }
-  const rigs = new Map<string, Resource>();
+
   const rigFiles = new Map<string, Record<string, Uint8Array>>();
   function rigItem(a: Asset, x: number, y: number) {
     const r = a.spine!,
@@ -132,39 +133,21 @@ export function createAssets(app: Application) {
   }
   const sources = new Map<string, string>();
   const images = new Map<string, HTMLImageElement>();
-  const textures = new Map<string, Texture>();
   async function register(id: string, src: string) {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
+    const img = await manager.register(id, src);
     images.set(id, img);
     sources.set(id, src);
-    textures.set(id, Texture.from(img));
     return img;
   }
-  const fonts = new Map<
-    string,
-    { bytes: Uint8Array; page?: Uint8Array; release: () => void }
-  >();
-  async function registerFont(
-    font: FontAsset,
-    bytes: Uint8Array,
-    page?: Uint8Array,
-  ) {
-    if (!bytes) throw Error("Missing " + font.path);
-    const release = await installFont(font, bytes, page);
-    fonts.get(font.id)?.release();
-    fonts.set(font.id, { bytes, page, release });
-  }
   function glyphs(f: FontAsset) {
-    const font = Cache.get<BitmapFont>(f.id + "-bitmap");
+    const font = manager.bitmap(f.id);
     return Object.keys(font.chars)
       .filter((c) => c.trim())
       .sort((a, b) => a.codePointAt(0)! - b.codePointAt(0)!);
   }
   function fontPreview(f: FontAsset, letter?: string) {
     return (canvas: HTMLCanvasElement) => {
-      const font = Cache.get<BitmapFont>(f.id + "-bitmap");
+      const font = manager.bitmap(f.id);
       const chars = letter
         ? [letter]
         : ["A", "b", "3"].every((c) => font.chars[c])
@@ -209,23 +192,10 @@ export function createAssets(app: Application) {
     saveBlob(f.name + ".zip", new Blob([new Uint8Array(zip)]));
   }
   function prune(keep: Set<string>) {
-    for (const id of audioBank.keys()) if (!keep.has(id)) audioBank.delete(id);
-    for (const [id, r] of rigs)
-      if (!keep.has(id)) {
-        r.dispose();
-        rigs.delete(id);
-        rigFiles.delete(id);
-        sources.delete(id);
-      }
-    for (const [id, t] of textures)
-      if (!keep.has(id)) {
-        t.destroy(true);
-        textures.delete(id);
-        images.delete(id);
-        sources.delete(id);
-      }
+    manager.prune(keep);
+    for (const map of [sources, images, rigFiles])
+      for (const id of map.keys()) if (!keep.has(id)) map.delete(id);
   }
-
   return {
     audioBank,
     importAudio,

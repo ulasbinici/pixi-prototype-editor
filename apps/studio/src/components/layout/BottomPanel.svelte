@@ -2,12 +2,14 @@
   import { Film, Folder } from "lucide-svelte";
   import ScriptPanel from "$components/scripts/ScriptPanel.svelte";
   import { FileCode2 } from "lucide-svelte";
+  import AssetManifest from "$components/assets/AssetManifest.svelte";
   import AssetBrowser from "$components/assets/AssetBrowser.svelte";
   import AssetToolbar from "$components/assets/AssetToolbar.svelte";
   import Timeline from "$components/timeline/Timeline.svelte";
   import TimelineToolbar from "$components/timeline/TimelineToolbar.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
+  let manifest = $state(false);
 </script>
 
 <div
@@ -39,7 +41,14 @@
       <FileCode2 /> Scripts
     </button><b></b>
     {#if editor.tab === "Assets"}
-      <AssetToolbar />
+      <button
+        class={{ chosen: manifest }}
+        aria-pressed={manifest}
+        onclick={() => (manifest = !manifest)}
+      >
+        Manifest
+      </button>
+      {#if !manifest}<AssetToolbar />{/if}
     {:else if editor.tab === "Scripts"}
       <small>
         {editor.compiling
@@ -63,7 +72,13 @@
       running={!!editor.run || editor.compiling}
     />
   {:else if editor.tab === "Assets"}
-    <AssetBrowser />
+    {#if manifest}<AssetManifest
+        reveal={(id) => {
+          editor.browseSheet("");
+          editor.pickedAsset = id;
+          manifest = false;
+        }}
+      />{:else}<AssetBrowser />{/if}
   {:else}
     <Timeline />
   {/if}
