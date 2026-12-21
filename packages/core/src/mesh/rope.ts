@@ -23,6 +23,9 @@ export function validateRope(i: Item, s: Scene) {
   const r = i.rope!;
   if (
     !r ||
+    [i.ropeStart, i.ropeEnd, i.ropeProgress].some(
+      (n) => n !== undefined && (!Number.isFinite(n) || n < 0 || n > 1),
+    ) ||
     i.group ||
     i.shape ||
     i.text !== undefined ||

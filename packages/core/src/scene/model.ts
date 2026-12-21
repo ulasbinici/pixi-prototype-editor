@@ -105,6 +105,9 @@ export type Playback = {
 };
 export type Prefab = { id: string; items: Item[]; clips: Clip[] };
 export type Item = {
+  ropeStart?: number;
+  ropeEnd?: number;
+  ropeProgress?: number;
   rope?: import("../mesh/rope").Rope;
   motion?: import("../animation/path").Motion;
   prefab?: { id: string; key: string; instance: string };
@@ -158,6 +161,9 @@ export type Item = {
   locked: boolean;
 };
 export type Field =
+  | "ropeStart"
+  | "ropeEnd"
+  | "ropeProgress"
   | "fontSize"
   | "letterSpacing"
   | "x"
@@ -197,6 +203,7 @@ export type Scene = {
 export const fields: Field[] = ["x", "y", "scale", "rotation", "alpha"];
 export function channels(i?: Item): Field[] {
   const result = [...fields];
+  if (i?.rope) result.push("ropeProgress", "ropeStart", "ropeEnd");
   if (i?.shape) {
     result.push("width");
     if (i.shape !== "Circle" && i.shape !== "Line") result.push("height");

@@ -1,11 +1,20 @@
 <script lang="ts">
   import { useEditor } from "$editor/EditorContext.svelte";
-  import { type Rope } from "@orbit/core";
+  import KeyButton from "./KeyButton.svelte";
+  import { names } from "$editor/keyframes";
+  import { ropeModes, type Rope } from "@orbit/core";
   const editor = useEditor();
   const item = $derived(editor.obj!);
   const rope = $derived(item.rope!);
-  const fields = ["segments", "width", "taper", "textureScale"] as const;
+  const fields = [
+    "segments",
+    "length",
+    "width",
+    "taper",
+    "textureScale",
+  ] as const;
   const labels = {
+    length: "Length (px)",
     segments: "Segments",
     width: "Thickness",
     taper: "Taper",
@@ -52,10 +61,33 @@
       </option>{/each}
   </select>
 </label>
-{#each fields as key}<label>
+<label>
+  Mode<select
+    value={rope.mode}
+    onchange={(e) => change({ mode: e.currentTarget.value as Rope["mode"] })}
+  >
+    {#each ropeModes as mode}<option>{mode}</option>{/each}
+  </select>
+</label>
+{#each editor.fields.slice(5) as k}
+  <div class="propfield detail">
+    <KeyButton field={k} /><label>
+      {names[k]}<input
+        type="number"
+        min="0"
+        max="1"
+        step=".01"
+        value={editor.value(k)}
+        onchange={(e) => editor.property(k, e.currentTarget.valueAsNumber)}
+      />
+    </label>
+  </div>
+{/each}
+<small>Progress 0 follows path timing. Key Progress for manual playback.</small>
+{#each fields.filter((k) => k !== "length" || rope.mode === "Trail" || rope.mode === "Follow Path") as key}<label>
     {labels[key]}<input
       type="number"
-      min={key === "segments" ? 2 : key === "width" ? 1 : 0}
+      min={key === "segments" ? 2 : key === "width" || key === "length" ? 1 : 0}
       max={key === "segments" ? 512 : key === "taper" ? 1 : undefined}
       step={key === "taper" || key === "textureScale" ? 0.05 : 1}
       value={rope[key]}

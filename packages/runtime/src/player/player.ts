@@ -113,7 +113,22 @@ export function player(
     nodes.set(i.id, p);
     if (p instanceof Sprite) sprites.set(i.id, p);
     if (i.layer) layers.get(i.layer)!.attach(p);
-    states.set(i.id, { ...i });
+    states.set(
+      i.id,
+      i.rope
+        ? {
+            ropeStart: 0,
+            ropeEnd: 1,
+            ropeProgress: 0,
+            ...i,
+            keyed: s.clips.some(
+              (c) => c.target === i.id && c.field === "ropeProgress",
+            )
+              ? [...(i.keyed ?? []), "ropeProgress"]
+              : i.keyed,
+          }
+        : { ...i },
+    );
   }
   for (const layer of layers.values()) container.addChild(layer);
   const timeline = createTimeline(s, states);
@@ -123,6 +138,13 @@ export function player(
     for (const [id, rope] of ropes) {
       const item = states.get(id)!;
       const source = states.get(item.rope!.source ?? "");
+      if (
+        source?.motion &&
+        source.parent === item.parent &&
+        item.rope?.mode === "Trail"
+      ) {
+        rope.mesh.position.set(source.x, source.y);
+      }
       rope.update(item, source?.motion ?? item.motion, t);
     }
   }

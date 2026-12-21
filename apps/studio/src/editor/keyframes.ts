@@ -4,6 +4,9 @@ import type { Scene, Item, Field } from "@orbit/core";
 
 export type Frame = { id: string; time: number; value: number; ease: string };
 export const names = {
+  ropeStart: "Start offset",
+  ropeEnd: "End offset",
+  ropeProgress: "Progress",
   fontSize: "Font size",
   letterSpacing: "Spacing",
   x: "Position X",

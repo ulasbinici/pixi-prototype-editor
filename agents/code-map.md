@@ -86,3 +86,5 @@ Shared motion sampling and time mapping live in Runtime `animation/path.ts`. Dis
 Core `mesh/rope.ts` defines rope configuration. Runtime `components/rope.ts` owns the MeshRope geometry. Path links use scene object IDs and remap during prefab placement.
 
 Studio creates ropes from ToolBar and edits them in `components/inspector/RopeProperties.svelte`. Use the existing path toolbar for an unlinked rope.
+
+Rope start, end and progress are normalized timeline fields. Keyed progress overrides automatic path timing. Sampling is stateless to support backward seeks.

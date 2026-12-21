@@ -2047,7 +2047,15 @@ export function createSession() {
     if (k === "fontSize") return Math.min(512, Math.max(1, n));
     if (["width", "height"].includes(k)) return Math.max(1, n);
     if (["strokeWidth", "radius"].includes(k)) return Math.max(0, n);
-    return ["anchorX", "anchorY", "alpha", "fillAlpha"].includes(k)
+    return [
+      "anchorX",
+      "anchorY",
+      "alpha",
+      "fillAlpha",
+      "ropeStart",
+      "ropeEnd",
+      "ropeProgress",
+    ].includes(k)
       ? Math.min(1, Math.max(0, n))
       : k === "scale"
         ? signedScale(n, 0.01)
@@ -2608,6 +2616,9 @@ export function createSession() {
         ...sprite("", "Mesh Rope", s.width / 2 - 180, s.height / 2),
         motion,
         rope: defaultRope(),
+        ropeStart: 0,
+        ropeEnd: 1,
+        ropeProgress: 0,
       };
       update((d) => d.items.push(item));
       select(item.id);
