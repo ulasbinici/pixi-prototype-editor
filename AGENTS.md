@@ -20,6 +20,10 @@ For PixiJS work, start with the relevant project skill for [PixiJS v8](.agents/s
 - Preserve saved projects, public package entry points and editor behavior during refactors. Keep script execution behind the existing trust flow.
 - Update the code map in the same change as a move or ownership change. Record new conventions once in the relevant guide and link to them here.
 
+## GSAP references
+
+For animation work, consult [GSAP core](.agents/skills/gsap-core/SKILL.md), [timelines](.agents/skills/gsap-timeline/SKILL.md) and [plugins](.agents/skills/gsap-plugins/SKILL.md). All eight project skills are vendored from [GreenSock at aed9cfd](https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills) under the [MIT license](.agents/skills/LICENSE-gsap).
+
 ## Verification and delivery
 
 Run commands from the repository root. Use `npm ci` for a clean dependency install and `npm run dev` for interactive development.
