@@ -310,7 +310,7 @@ export function exportFont(f: FontAsset) {
   );
   saveBlob(f.name + ".zip", new Blob([new Uint8Array(zip)]));
 }
-export function download(s: Scene, zip: boolean) {
+function sceneFiles(s: Scene, zip: boolean) {
   check(s);
   const assets = s.assets.map(({ frames, animations, ...asset }) =>
     frames
@@ -353,11 +353,28 @@ export function download(s: Scene, zip: boolean) {
       files[asset.path] = data.bytes;
       if (asset.map) files[asset.map] = data.json!;
     }
+  return files;
+}
+export function download(s: Scene, zip: boolean, scenes: Scene[] = [s]) {
+  const files = sceneFiles(s, zip);
+  if (zip && scenes.length > 1) {
+    const active = scenes.indexOf(s);
+    files["project.json"] = strToU8(
+      JSON.stringify({ version: 1, active, count: scenes.length }),
+    );
+    scenes.forEach((doc, index) => {
+      if (index === active) return;
+      for (const [path, bytes] of Object.entries(sceneFiles(doc, true)))
+        files[`scenes/${index}/${path}`] = bytes;
+    });
+  }
   saveBlob(
     zip ? s.name + ".zip" : "scene.json",
     zip
       ? new Blob([new Uint8Array(zipSync(files, { level: 0 }))])
-      : new Blob([json], { type: "application/json" }),
+      : new Blob([new Uint8Array(files["scene.json"])], {
+          type: "application/json",
+        }),
   );
 }
 export function saveBlob(name: string, blob: Blob) {
@@ -377,17 +394,40 @@ export function readFile(file: Blob): Promise<string> {
 }
 export async function openProject(file: File) {
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
-  const s: Scene = JSON.parse(strFromU8(files["scene.json"]));
+  const { version, active, count } = files["project.json"]
+    ? JSON.parse(strFromU8(files["project.json"]))
+    : { version: 1, active: 0, count: 1 };
+  if (
+    version !== 1 ||
+    !Number.isSafeInteger(count) ||
+    count < 1 ||
+    count > Object.keys(files).length ||
+    !Number.isSafeInteger(active) ||
+    active < 0 ||
+    active >= count
+  )
+    throw Error("Invalid project manifest");
+  const scenes: Scene[] = [];
+  for (let i = 0; i < count; i++) {
+    const prefix = i === active ? "" : `scenes/${i}/`;
+    const doc = await readScene((path) => files[prefix + path]);
+    check(doc);
+    scenes.push(doc);
+  }
+  return { scenes, active };
+}
+async function readScene(read: (path: string) => Uint8Array) {
+  const s: Scene = JSON.parse(strFromU8(read("scene.json")));
   await resolveSheets(s, async (path) => {
-    if (!files[path]) throw Error("Missing " + path);
-    return strFromU8(files[path]);
+    if (!read(path)) throw Error("Missing " + path);
+    return strFromU8(read(path));
   });
   for (const f of s.fonts ?? [])
-    await registerFont(f, files[f.path], f.page ? files[f.page] : undefined);
+    await registerFont(f, read(f.path), f.page ? read(f.page) : undefined);
   for (const a of s.sounds ?? []) {
-    const bytes = files[a.path];
+    const bytes = read(a.path);
     if (!bytes) throw Error("Missing " + a.path);
-    const data = await decodeAudio(bytes, a.map ? files[a.map] : undefined);
+    const data = await decodeAudio(bytes, a.map ? read(a.map) : undefined);
     const id = crypto.randomUUID();
     for (const c of s.audioClips ?? []) if (c.asset === a.id) c.asset = id;
     a.id = id;
@@ -397,7 +437,7 @@ export async function openProject(file: File) {
   }
   const replacements = new Map<string, string>();
   for (const a of s.assets) {
-    if (!files[a.path]) throw Error("Missing " + a.path);
+    if (!read(a.path)) throw Error("Missing " + a.path);
     const key = crypto.randomUUID();
     if (a.spine) {
       const asset = await registerRig(
@@ -406,8 +446,8 @@ export async function openProject(file: File) {
         a.path,
         a.spine.atlas,
         async (k) => {
-          if (!files[k]) throw Error("Missing " + k);
-          return files[k];
+          if (!read(k)) throw Error("Missing " + k);
+          return read(k);
         },
       );
       replacements.set(a.id, key);
@@ -419,7 +459,7 @@ export async function openProject(file: File) {
       : "image/webp";
     const img = await register(
       key,
-      await readFile(new Blob([new Uint8Array(files[a.path])], { type })),
+      await readFile(new Blob([new Uint8Array(read(a.path))], { type })),
     );
     if (a.frames) validateRegions(a.frames, img.width, img.height);
     replacements.set(a.id, key);

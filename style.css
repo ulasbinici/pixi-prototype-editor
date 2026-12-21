@@ -414,6 +414,10 @@ canvas,
   color: #13161f;
   cursor: crosshair;
 }
+.scenePicker {
+  max-width: 190px;
+  margin-right: 8px;
+}
 .flipTools {
   display: flex;
   margin-left: auto;

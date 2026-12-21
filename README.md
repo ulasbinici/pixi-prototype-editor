@@ -6,6 +6,14 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.6.6 · Bir projede birden fazla sahne
+
+Sahne görünümünün üstündeki listeden **Lunar Drift** veya **Spine Boy Walk** seç. **New scene** aynı projeye boş bir sahne ekler. **Scene** düğmesiyle sahne ayarlarını açıp adını değiştirebilir veya birden fazla sahne varsa aktif sahneyi silebilirsin. Silme işlemi geri alınamaz.
+
+Her sahnenin kendi Assets kütüphanesi, Timeline’ı ve oturum içi Undo/Redo geçmişi vardır. Sahne değiştirirken oynatma durur. Ctrl+S tüm sahneleri ZIP’e kaydeder. Proje yeniden açıldığında kaydedilen aktif sahne gösterilir. **Export JSON** yalnızca aktif sahneyi dışa aktarır.
+
+Çok sahneli ZIP’te `project.json` sahne sayısını ve aktif sahne indeksini tutar. Aktif sahnenin `scene.json` dosyası ve kaynakları ZIP kökündedir. Diğer sahneler kendi kaynaklarıyla birlikte `scenes/<indeks>/` altındadır. Eski tek sahneli ZIP’ler de açılabilir.
+
 ## v0.6.4 · Assets seçimi
 
 Kartı seçmek için bir kez tıkla. Seçili kart turkuaz çerçeveyle işaretlenir. Sahneye eklemek için kartı sahneye sürükle. Atlas, bitmap font ve audio sprite içeriklerini çift tıklayarak veya Enter ile aç. Atlas içinde Ctrl ve Shift ile birden fazla kare seçebilirsin.
@@ -35,7 +43,7 @@ Sırada **v0.7 · Motion Path Editor** var.
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 
-Üst çubuktan **Spine Boy** örneğini aç. [Örnek dosyaları](public/examples/spine-boy) Spine 4.2 formatındadır. Karakter walk animasyonunu tekrarlarken 3 saniyede soldan sağa ilerler.
+Başlangıç projesinde **Spine Boy Walk** sahnesini seç. [Örnek dosyaları](public/examples/spine-boy) Spine 4.2 formatındadır. Karakter walk animasyonunu tekrarlarken 3 saniyede soldan sağa ilerler.
 
 1. Timeline’da **Position X** satırının son elmasını seç. Karakteri sahnede sürükle. İmleç aynı zamanda kalır, başlangıç pozu ve easing korunur.
 2. **Auto Key** kapalıyken bitiş zamanında yalnızca X key’i varsa dikey sürükleme Y’yi değiştirmez. İki eksende hareket için aynı zamana Y key’i de ekle.

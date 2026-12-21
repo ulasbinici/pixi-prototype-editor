@@ -99,6 +99,13 @@ test("edit, preview, export and reopen", async ({ page }) => {
   expect(doc.items.at(-2).name).toBe("Rocket");
   const zip = await save(page.getByTitle("Save project ZIP"));
   const data = unzipSync(zip);
+  expect(JSON.parse(strFromU8(data["project.json"]))).toMatchObject({
+    active: 0,
+    count: 2,
+  });
+  expect(JSON.parse(strFromU8(data["scenes/1/scene.json"])).name).toBe(
+    "Spine Boy Walk",
+  );
   expect(JSON.parse(strFromU8(data["scene.json"]))).toEqual(doc);
   expect(doc.assets.every((a) => !("frames" in a))).toBe(true);
   expect(doc.assets.find((a) => a.name === "Space Kit").path).toBe(
@@ -124,6 +131,26 @@ test("edit, preview, export and reopen", async ({ page }) => {
     .getByRole("dialog")
     .getByRole("button", { name: "Open project" })
     .click();
+  await expect(page.locator(".row")).toHaveCount(6);
+  const picker = page.getByLabel("Active scene");
+  await picker.selectOption("1");
+  await expect(page.getByLabel("Spine animation")).toHaveValue("walk");
+  await page.getByTitle("New scene").click();
+  await page.getByRole("dialog").getByText("Create scene").click();
+  await expect(picker).toHaveValue("2");
+  await expect(page.locator(".row")).toHaveCount(0);
+  const third = unzipSync(await save(page.getByTitle("Save project ZIP")));
+  expect(JSON.parse(strFromU8(third["project.json"]))).toMatchObject({
+    active: 2,
+    count: 3,
+  });
+  await page.getByRole("button", { name: "Delete scene" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete scene" })
+    .click();
+  await expect(picker.locator("option")).toHaveCount(2);
+  await picker.selectOption("0");
   await expect(page.locator(".row")).toHaveCount(6);
   const entry = await openRuntime(page, data);
   kit.animations = {
@@ -403,6 +430,7 @@ test("pack, browse, drag, replace and reload atlas frames", async ({
     height: f.frame.h,
   }));
   files["scene.json"] = strToU8(JSON.stringify(scene));
+  delete files["project.json"];
   await page
     .locator("input[type=file]")
     .first()
@@ -1152,8 +1180,7 @@ test("drag a Spine Boy end key and auto-key the midpoint", async ({ page }) => {
   await page.goto("http://localhost/");
   await expect(page.locator(".bounds")).toBeVisible();
 
-  await page.getByTitle("Open Spine Boy walk example").click();
-  await page.getByText("Open example", { exact: true }).click();
+  await page.getByLabel("Active scene").selectOption("1");
   await expect(page.getByLabel("Spine animation")).toHaveValue("walk");
   const at = async (t) => {
     const input = page.getByLabel("Playhead seconds");

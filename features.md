@@ -9,11 +9,13 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 | Üst | Yeni, Aç, Kaydet, JSON dışa aktar, Undo/Redo, Timeline oynatma, sürekli oynatma (▶ ∞), Pause ve Stop |
 | Sol araç çubuğu | Seç, taşı, döndür, ölçekle. Sprite, Spine, Bitmap Text, Graphics, Sound, Particle ve Path araçları modüller geldikçe eklenir. |
 | Sol panel | Hierarchy ve Render Layers sekmeleri |
-| Orta | Yakınlaştırılabilen ve kaydırılabilen sahne, seçim çerçevesi, kılavuzlar |
+| Orta | Aktif sahne seçici, yakınlaştırılabilen ve kaydırılabilen sahne, seçim çerçevesi, kılavuzlar |
 | Sağ | Seçime göre değişen Inspector. Seçim yokken sahne boyutu ve arka plan. |
 | Alt | Assets ve Timeline sekmeleri. Particle düzenlerken genişletilebilir çalışma alanı. |
 
 ## 1 · İlk kullanılabilir sahne
+
+- Aynı projeye sahne ekle, adını değiştir, onayla sil. Sahne değiştirirken her sahnenin içerik ve düzenleme geçmişini oturum boyunca koru. Tüm sahneleri ZIP’e, aktif sahneyi JSON’a kaydet.
 
 - Assets kartlarını tek tıklamayla seç, sürükleyerek sahneye ekle. Atlas, audio sprite ve bitmap font içeriğini çift tıklamayla veya Enter ile aç.
 

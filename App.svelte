@@ -308,54 +308,62 @@
     clipId = "";
     stop();
   }
-  async function openWalk() {
-    if (
-      !(await ask({
-        title: "Spine Boy",
-        message: "Open the walk example?",
-        detail: "Unsaved changes to the current scene will be lost.",
-        action: "Open example",
-      }))
-    )
-      return;
-    try {
-      const files = await Promise.all(
-        ["skel", "atlas", "png"].map(async (ext) => {
-          const name = "spineboy-pro." + ext;
-          const response = await fetch(
-            import.meta.env.BASE_URL + "examples/spine-boy/" + name,
-          );
-          if (!response.ok) throw Error("Missing " + name);
-          return new File([await response.blob()], name);
-        }),
-      );
-      const [asset] = await importRigs(files);
-      const actor = rigItem(asset, 200, 360);
-      actor.scale = 380 / asset.spine!.height;
-      actor.playback.name = "walk";
-      actor.playback.loop = true;
-      const doc = blank();
-      doc.name = "Spine Boy Walk";
-      doc.assets.push(asset);
-      doc.items.push(actor);
-      doc.clips.push({
-        id: uid(),
-        target: actor.id,
-        field: "x",
-        start: 0,
-        duration: 3,
-        to: 1080,
-        ease: "none",
-      });
-      check(doc);
-      install(doc);
-      tab = "Timeline";
-      setTool("v");
-    } catch (e) {
-      error(e);
-    }
+  async function walkScene() {
+    const files = await Promise.all(
+      ["skel", "atlas", "png"].map(async (ext) => {
+        const name = "spineboy-pro." + ext;
+        const response = await fetch(
+          import.meta.env.BASE_URL + "examples/spine-boy/" + name,
+        );
+        if (!response.ok) throw Error("Missing " + name);
+        return new File([await response.blob()], name);
+      }),
+    );
+    const [asset] = await importRigs(files);
+    const actor = rigItem(asset, 200, 360);
+    actor.scale = 380 / asset.spine!.height;
+    actor.playback.name = "walk";
+    actor.playback.loop = true;
+    const doc = blank();
+    doc.name = "Spine Boy Walk";
+    doc.assets.push(asset);
+    doc.items.push(actor);
+    doc.clips.push({
+      id: uid(),
+      target: actor.id,
+      field: "x",
+      start: 0,
+      duration: 3,
+      to: 1080,
+      ease: "none",
+    });
+    check(doc);
+    return doc;
   }
-  function install(doc: Scene) {
+  function workspace(doc: Scene) {
+    return {
+      doc,
+      past: [] as Scene[],
+      future: [] as Scene[],
+      length: 3,
+      tab: "Assets",
+      selected: doc.items.at(-1)?.id ?? "",
+    };
+  }
+  let slots = $state.raw([workspace(blank())]);
+  let activeScene = $state(0);
+  let opening = $state(false);
+  const workspaces = $derived(
+    slots.map((slot, i) =>
+      i === activeScene
+        ? { doc: s, past, future, length, tab, selected }
+        : slot,
+    ),
+  );
+  function activate(next: ReturnType<typeof workspace>[], index: number) {
+    const current = next[index];
+    slots = next;
+    activeScene = index;
     autoKey = false;
     selectedFrames = [];
     adding = false;
@@ -365,13 +373,49 @@
     clipboard = undefined;
     collapsed = [];
     layerPanel = false;
-    length = 3;
-    s = doc;
-    select(s.items.at(-1)?.id);
+    debugRig = "";
+    drag = undefined;
+    s = current.doc;
     fit();
-    past = [];
-    future = [];
-    tab = "Assets";
+    select(current.selected);
+    past = current.past;
+    future = current.future;
+    length = current.length;
+    tab = current.tab;
+    setTool("v");
+  }
+  function addScene() {
+    const doc = blank();
+    const names = new Set(workspaces.map((w) => w.doc.name));
+    for (let i = 2; names.has(doc.name); i++) doc.name = "Untitled " + i;
+    activate([...workspaces, workspace(doc)], slots.length);
+  }
+  async function deleteScene() {
+    if (
+      slots.length < 2 ||
+      !(await ask({
+        title: "Delete scene",
+        message: `Delete “${s.name}” from this project?`,
+        detail: "This removes its objects and history. This cannot be undone.",
+        action: "Delete scene",
+      }))
+    )
+      return;
+    activate(
+      workspaces.filter((_, i) => i !== activeScene),
+      Math.max(0, activeScene - 1),
+    );
+  }
+  function saveProject() {
+    try {
+      download(
+        s,
+        true,
+        workspaces.map((w) => w.doc),
+      );
+    } catch (e) {
+      error(e);
+    }
   }
   onMount(() => {
     let frame = 0,
@@ -406,9 +450,16 @@
       const data = demo();
       for (const [id, src] of data.images) await register(id, src);
       data.s.fonts = await paintFonts();
-      install(data.s);
+      const initial = [workspace(data.s)];
+      let warning = "";
+      try {
+        initial.push({ ...workspace(await walkScene()), tab: "Timeline" });
+      } catch (e) {
+        warning = String(e);
+      }
+      activate(initial, 0);
       ready = true;
-      message = "";
+      message = warning;
       loop(performance.now());
     }
     init().catch((e) => (message = "Renderer: " + String(e)));
@@ -571,7 +622,7 @@
       );
   }
   $effect(() => {
-    if (ready) {
+    if (ready && !opening) {
       refresh(
         soloSettings
           ? {
@@ -585,9 +636,11 @@
       );
       prune(
         new Set(
-          [...past, s, ...future].flatMap((d) =>
-            [...d.assets, ...(d.sounds ?? [])].map((a) => a.id),
-          ),
+          workspaces
+            .flatMap((w) => [...w.past, w.doc, ...w.future])
+            .flatMap((d) =>
+              [...d.assets, ...(d.sounds ?? [])].map((a) => a.id),
+            ),
         ),
       );
     }
@@ -1820,6 +1873,7 @@
     playing = true;
   }
   function key(e: KeyboardEvent) {
+    if (opening || !ready) return;
     if (
       audioDraft ||
       creating ||
@@ -1842,7 +1896,7 @@
       else if (k === "z") undo(e.shiftKey);
       else if (k === "y") undo(true);
       else if (k === "d") duplicate();
-      else if (k === "s") download(s, true);
+      else if (k === "s") saveProject();
       else return;
       e.preventDefault();
     } else if (["v", "w", "e", "r", "p"].includes(e.key.toLowerCase()))
@@ -1903,20 +1957,21 @@
   ondragover={(e) => e.preventDefault()}
   ondrop={(e) => e.preventDefault()}
 />
-<header>
+<header inert={opening || !ready}>
   <strong><Orbit size={23} /> Orbit</strong>
   <button
     title="New scene"
+    disabled={!ready}
     onclick={async () => {
       if (
         await ask({
           title: "New scene",
           message: "Start a new scene?",
-          detail: "Unsaved changes to the current scene will be lost.",
+          detail: "Your current scene will stay in this project.",
           action: "Create scene",
         })
       )
-        install(blank());
+        addScene();
     }}
   >
     <FilePlus2 />
@@ -1924,7 +1979,7 @@
   <button title="Open project ZIP" onclick={() => project.click()}>
     <FolderOpen />
   </button>
-  <button title="Save project ZIP" onclick={() => download(s, true)}>
+  <button title="Save project ZIP" disabled={!ready} onclick={saveProject}>
     <Save />
   </button>
   <i></i>
@@ -1933,13 +1988,6 @@
   </button>
   <button title="Redo" disabled={!future.length} onclick={() => undo(true)}>
     <Redo2 />
-  </button>
-  <button
-    title="Open Spine Boy walk example"
-    disabled={!ready}
-    onclick={openWalk}
-  >
-    <Bone /> Spine Boy
   </button>
   <div class="transport">
     <button
@@ -1981,15 +2029,20 @@
       f &&
       (await ask({
         title: "Open project",
-        message: `Replace the current scene with “${f.name}”?`,
-        detail: "Unsaved changes to the current scene will be lost.",
+        message: `Replace the current project with “${f.name}”?`,
+        detail: "Unsaved changes to all scenes will be lost.",
         action: "Open project",
       }))
     )
       try {
-        install(await openProject(f));
+        opening = true;
+        stop();
+        const loaded = await openProject(f);
+        activate(loaded.scenes.map(workspace), loaded.active);
       } catch (err) {
         error(err);
+      } finally {
+        opening = false;
       }
   }}
 />
@@ -2031,7 +2084,7 @@
       />{:else if kind === "sheet"}<Grid2X2 />{:else}<Type />{/if}
   </span>
 {/snippet}
-<main class={{ animating: tab === "Timeline" }}>
+<main inert={opening || !ready} class={{ animating: tab === "Timeline" }}>
   <nav>
     <button
       title="Select (V)"
@@ -2275,7 +2328,18 @@
   </aside>
   <section>
     <div class="bar">
-      <button onclick={() => select()}><Layers /> Scene</button><small>
+      <button onclick={() => select()}><Layers /> Scene</button>
+      <select
+        class="scenePicker"
+        aria-label="Active scene"
+        value={activeScene}
+        onchange={(e) => activate(workspaces, e.currentTarget.selectedIndex)}
+      >
+        {#each workspaces as w, i}<option value={i}>
+            {i + 1} · {w.doc.name}
+          </option>{/each}
+      </select>
+      <small>
         {s.width} × {s.height}
       </small><b></b>
       <button
@@ -3097,6 +3161,9 @@
     {:else}
       <div class="panel">
         <h4>Scene settings</h4>
+        {#if slots.length > 1}<button onclick={deleteScene}>
+            <Trash2 /> Delete scene
+          </button>{/if}
         <label>
           Name<input
             value={s.name}
@@ -3869,7 +3936,13 @@
 </main>
 <footer>
   <span>●</span>
-  {keyPose ? "Keyframe edit" : preview ? "Preview" : "Edit mode"}<b></b>PixiJS 8
+  {opening
+    ? "Opening project…"
+    : keyPose
+      ? "Keyframe edit"
+      : preview
+        ? "Preview"
+        : "Edit mode"}<b></b>PixiJS 8
   <i></i>
   WebGL <i></i> GSAP
 </footer>
