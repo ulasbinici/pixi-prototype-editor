@@ -3,6 +3,9 @@ import { test, expect } from "@playwright/test";
 import { newMotion, pathData, validateMotion } from "@orbit/core";
 test("motion export preserves handles and rejects invalid timing", () => {
   const m = newMotion();
+  validateMotion({ ...m, repeat: -1 });
+  for (const repeat of [-2, -0.5])
+    expect(() => validateMotion({ ...m, repeat })).toThrow();
   m.points.push({ x: 100, y: 50, incoming: { x: 80, y: 0 } });
   expect(pathData(m)).toBe("M0,0 C0,0 80,0 100,50");
   expect(() => validateMotion({ ...m, duration: 0 })).toThrow();
@@ -29,6 +32,9 @@ test("draw and export motion paths", async ({ page }) => {
     .getByRole("button", { name: "Open project", exact: true })
     .click();
 
+  await page.getByTitle("-1 = infinite").fill("-1");
+  await page.getByTitle("-1 = infinite").press("Tab");
+  await expect(page.getByLabel("Infinite")).toBeChecked();
   await page.getByTitle("Draw motion path").click();
   const overlay = page.locator('svg[aria-label="Motion path"]');
   await expect(
@@ -57,7 +63,10 @@ test("draw and export motion paths", async ({ page }) => {
       await readFile(await (await download).path(), "utf8"),
     );
     expect(data.path).toContain(" C");
-    if (kind === "animation") expect(data.duration).toBe(4);
+    if (kind === "animation") {
+      expect(data.duration).toBe(4);
+      expect(data.repeat).toBe(-1);
+    }
   }
   await page.getByTitle("Draw motion path").click();
   const tools = page.getByRole("toolbar", { name: "Path tools" });

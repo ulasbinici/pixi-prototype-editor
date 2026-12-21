@@ -28,8 +28,10 @@ export function pathSampler(m: Motion) {
 }
 export function pathProgress(m: Motion, time: number) {
   if (time < m.start) return { progress: 0, back: false };
-  const cycles = Math.min(m.repeat + 1, (time - m.start) / m.duration);
-  const index = Math.min(m.repeat, Math.floor(cycles));
+  const elapsed = (time - m.start) / m.duration;
+  const cycles = m.repeat === -1 ? elapsed : Math.min(m.repeat + 1, elapsed);
+  // GSAP holds the previous pass's endpoint at an exact repeat boundary.
+  const index = Math.max(0, Math.ceil(cycles) - 1);
   const back = m.yoyo && index % 2 === 1;
   const progress = gsap.parseEase(m.ease)(
     back ? 1 - (cycles - index) : cycles - index,

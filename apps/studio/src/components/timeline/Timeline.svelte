@@ -23,11 +23,15 @@
               class="fxBlock"
               style:pointer-events="auto"
               style:left={(100 * m.start) / editor.span + "%"}
-              style:width={(100 * m.duration * (1 + m.repeat)) / editor.span +
+              style:width={(100 *
+                (m.repeat === -1
+                  ? editor.span - m.start
+                  : m.duration * (1 + m.repeat))) /
+                editor.span +
                 "%"}
               onclick={() => editor.seek(m.start)}
             >
-              {m.ease} · {m.duration}s × {1 + m.repeat}
+              {m.ease} · {m.duration}s × {m.repeat === -1 ? "∞" : 1 + m.repeat}
             </button>
           </div>
         </div>

@@ -1788,3 +1788,26 @@ test("standalone ropes track the same path on backward and forward seeks", async
   expect(result[1]).toEqual(result[3]);
   expect(result[1][3]).toBeGreaterThan(500);
 });
+
+test("infinite yoyo motion continues past finite tracks", async ({ page }) => {
+  const root = "example-projects/motion-lab/";
+  const name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const path of JSON.parse(data[name].toString()).files)
+    data[path] = await readFile(root + path);
+  const scene = JSON.parse(data["scenes/orbit.scene.orbit"].toString());
+  scene.items.find((i) => i.id === "Scout").motion.repeat = -1;
+  data["scenes/orbit.scene.orbit"] = JSON.stringify(scene);
+  const entry = await openRuntime(page, data);
+  const samples = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const view = await loadProjectScene("demo.project.orbit");
+    const values = [4, 8, 12, 16, 20].map((t) => {
+      view.timeline.time(t, false);
+      return Math.round(view.sprites.get("Scout").x);
+    });
+    view.destroy();
+    return values;
+  }, entry.fileName);
+  expect(samples).toEqual([1055, 135, 1055, 135, 1055]);
+});

@@ -146,7 +146,10 @@ export function duration(s: Scene) {
   let end = Math.max(
     0,
     ...s.items.map(({ motion: m }) =>
-      m ? m.start + m.duration * (1 + m.repeat) : 0,
+      m
+        ? m.start +
+          m.duration * (m.repeat === -1 ? (m.yoyo ? 2 : 1) : 1 + m.repeat)
+        : 0,
     ),
     ...(s.audioClips ?? []).map((c) => c.start + clipLength(s, c)),
     ...s.clips.map((c) => c.start + c.duration),

@@ -16,6 +16,8 @@ Assets → Import font ile TTF, OTF, WOFF veya WOFF2 dosyalarını kütüphaneye
 
 ## v0.8.5 · Motion Path
 
+Motion Path → Repeat alanında **-1** veya **Infinite** sonsuz tekrar sağlar. Normal Play sonlu zaman çizelgesinde durur. Sürekli oynatma için ▶ ∞ kullan. Yoyo her turda yön değiştirir.
+
 [Motion Lab](example-projects/motion-lab/README.md) klasörünü aç. Nesneyi seçip **Draw motion path** aracını etkinleştir. Sahneye tıklayarak nokta ekle. Shift ile noktayı sürükleyerek eğri oluştur, Alt ile tıklayarak nokta veya tutamaç kaldır. Esc ile çizimi bitir. Inspector içindeki Motion Path bölümünden süre, başlangıç, tekrar, yön ve easing ayarlarını düzenle. Export path ve Export animation ayrı JSON dosyaları indirir.
 
 ## v0.7.6 · Prefab

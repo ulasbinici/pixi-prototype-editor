@@ -56,7 +56,7 @@ export function validateMotion(m: Motion) {
     m.duration <= 0 ||
     m.start < 0 ||
     !Number.isInteger(m.repeat) ||
-    m.repeat < 0 ||
+    m.repeat < -1 ||
     m.repeat > 999 ||
     !pathEases.includes(m.ease) ||
     ![m.closed, m.orient, m.yoyo].every((v) => typeof v === "boolean")

@@ -13,5 +13,8 @@ export function createTimeline(s: Scene, states: Map<string, Item>) {
   const end = duration(s);
   if (end > timeline.duration())
     timeline.to({ t: 0 }, { t: 1, duration: end }, 0);
+  // Keep the clock alive without replaying finite property tracks.
+  if (s.items.some((i) => i.motion?.repeat === -1))
+    timeline.to({ tick: 0 }, { tick: 1, duration: 1, repeat: -1 }, 0);
   return timeline;
 }

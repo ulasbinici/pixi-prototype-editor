@@ -55,12 +55,22 @@
     <label>
       {field === "offset" ? "Angle °" : field}<input
         type="number"
+        min={field === "repeat" ? -1 : undefined}
+        max={field === "repeat" ? 999 : undefined}
+        title={field === "repeat" ? "-1 = infinite" : undefined}
         step={field === "repeat" ? 1 : 0.1}
         value={m[field]}
         onchange={(e) => change({ [field]: e.currentTarget.valueAsNumber })}
       />
     </label>
   {/each}
+  <label>
+    <input
+      type="checkbox"
+      checked={m.repeat === -1}
+      onchange={(e) => change({ repeat: e.currentTarget.checked ? -1 : 0 })}
+    />Infinite
+  </label>
   <label>
     Ease<select
       value={m.ease}
