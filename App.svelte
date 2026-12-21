@@ -113,7 +113,12 @@
   import { audioBank, importAudio } from "./editor";
   import SoundClipModal from "./SoundClipModal.svelte";
   import Waveform from "./Waveform.svelte";
-  import { Volume2, VolumeX } from "lucide-svelte";
+  import {
+    Volume2,
+    VolumeX,
+    FlipHorizontal2,
+    FlipVertical2,
+  } from "lucide-svelte";
   const mixer = new AudioPlayer();
   import SoundFields from "./SoundFields.svelte";
   let soundId = $state("");
@@ -1645,18 +1650,18 @@
     drag = (m) => {
       const dx = (m.clientX - e.clientX) / z,
         dy = (m.clientY - e.clientY) / z;
-      let fx = Math.max(
-        0.01,
-        1 + (h.x * (inv.a * dx + inv.c * dy)) / box.width,
-      );
-      let fy = Math.max(
-        0.01,
-        1 + (h.y * (inv.b * dx + inv.d * dy)) / box.height,
-      );
+      let fx = 1 + (h.x * (inv.a * dx + inv.c * dy)) / box.width;
+      let fy = 1 + (h.y * (inv.b * dx + inv.d * dy)) / box.height;
       if (m.shiftKey && h.x && h.y)
         fx = fy = Math.abs(fx - 1) > Math.abs(fy - 1) ? fx : fy;
-      const stretchX = Math.max(0.001, round((i.stretchX ?? 1) * fx)),
-        stretchY = Math.max(0.001, round((i.stretchY ?? 1) * fy));
+      const stretchX =
+          fx === 1
+            ? (i.stretchX ?? 1)
+            : signedScale(round((i.stretchX ?? 1) * fx)),
+        stretchY =
+          fy === 1
+            ? (i.stretchY ?? 1)
+            : signedScale(round((i.stretchY ?? 1) * fy));
       const moved = matrix({ ...i, stretchX, stretchY }).apply(fixed);
       edit(
         {
@@ -1871,6 +1876,9 @@
     "Anchor Y",
     "Alpha",
   ];
+  function signedScale(n: number, min = 0.001) {
+    return n < 0 ? Math.min(-min, n) : Math.max(min, n);
+  }
   function number(k: (typeof props)[number] | Field, n: number) {
     if (k === "fontSize") return Math.min(512, Math.max(1, n));
     if (["width", "height"].includes(k)) return Math.max(1, n);
@@ -1878,7 +1886,7 @@
     return ["anchorX", "anchorY", "alpha", "fillAlpha"].includes(k)
       ? Math.min(1, Math.max(0, n))
       : k === "scale"
-        ? Math.max(0.01, n)
+        ? signedScale(n, 0.01)
         : n;
   }
 </script>
@@ -2968,7 +2976,23 @@
               </button>
             {/each}
           </div>
-          <h4><Move /> Transform</h4>
+          <h4>
+            <Move /> Transform
+            <span class="flipTools">
+              {#each [{ axis: "stretchX", factor: obj.stretchX ?? 1 }, { axis: "stretchY", factor: obj.stretchY ?? 1 }] as { axis, factor }}
+                <button
+                  title={axis === "stretchX"
+                    ? "Flip horizontal"
+                    : "Flip vertical"}
+                  aria-pressed={factor * value("scale") < 0}
+                  onclick={() => edit({ [axis]: -factor })}
+                >
+                  {#if axis === "stretchX"}<FlipHorizontal2
+                    />{:else}<FlipVertical2 />{/if}
+                </button>
+              {/each}
+            </span>
+          </h4>
           <div class="props">
             {#each props as k, j}
               {#if j < (obj.group ? 4 : 6)}
@@ -2996,20 +3020,18 @@
               <label>
                 Scale {axis === "stretchX" ? "X" : "Y"}<input
                   type="number"
-                  min=".001"
                   step=".01"
                   value={round((obj[axis as "stretchX"] ?? 1) * value("scale"))}
                   onchange={(e) => {
                     if (
                       obj &&
-                      obj.scale &&
+                      value("scale") &&
                       Number.isFinite(e.currentTarget.valueAsNumber)
                     )
                       edit({
-                        [axis]: Math.max(
-                          0.001,
-                          e.currentTarget.valueAsNumber / obj.scale,
-                        ),
+                        [axis]:
+                          signedScale(e.currentTarget.valueAsNumber) /
+                          value("scale"),
                       });
                   }}
                 />

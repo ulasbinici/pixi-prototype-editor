@@ -414,6 +414,15 @@ canvas,
   color: #13161f;
   cursor: crosshair;
 }
+.flipTools {
+  display: flex;
+  margin-left: auto;
+  gap: 3px;
+}
+.flipTools button[aria-pressed="true"] {
+  color: var(--mint);
+  background: #203e40;
+}
 .extraTransform {
   margin-top: 8px;
 }

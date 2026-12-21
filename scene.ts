@@ -32,6 +32,7 @@ export function matrix(t: Transform) {
 function decompose(
   m: Matrix,
   original: Transform,
+  parent: Transform,
   scale: number,
   angle: number,
 ): Transform {
@@ -39,8 +40,13 @@ function decompose(
   const pivotX = original.pivotX ?? 0,
     pivotY = original.pivotY ?? 0;
   const pt = m.apply({ x: pivotX, y: pivotY });
-  const r = Math.atan2(b, a),
-    q = Math.atan2(-c, d);
+  // Preserve reflections across world/local conversions instead of adding 180° rotation or skew.
+  const signX =
+    Math.sign(scale * (original.stretchX ?? 1) * (parent.stretchX ?? 1)) || 1;
+  const signY =
+    Math.sign(scale * (original.stretchY ?? 1) * (parent.stretchY ?? 1)) || 1;
+  const r = Math.atan2(b * signX, a * signX),
+    q = Math.atan2(-c * signY, d * signY);
   const degrees = (r * 180) / Math.PI;
   return {
     x: pt.x,
@@ -50,14 +56,15 @@ function decompose(
     scale,
     rotation: degrees + 360 * Math.round((angle - degrees) / 360),
     skewX: Math.atan2(Math.sin(r - q), Math.cos(r - q)),
-    stretchX: scale ? Math.hypot(a, b) / scale : 1,
-    stretchY: scale ? Math.hypot(c, d) / scale : 1,
+    stretchX: scale ? (signX * Math.hypot(a, b)) / scale : 1,
+    stretchY: scale ? (signY * Math.hypot(c, d)) / scale : 1,
   };
 }
 export function compose(parent: Transform, child: Transform) {
   return decompose(
     matrix(parent).append(matrix(child)),
     child,
+    parent,
     parent.scale * child.scale,
     parent.rotation + child.rotation,
   );
@@ -67,6 +74,7 @@ export function local(parent: Transform, w: Transform) {
   return decompose(
     matrix(parent).invert().append(matrix(w)),
     w,
+    parent,
     w.scale / parent.scale,
     w.rotation - parent.rotation,
   );

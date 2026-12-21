@@ -20,6 +20,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 - PNG veya WebP dosyasını sürükle ya da Browse ile seç. Assets üzerine bırakınca kütüphaneye ekle, sahneye bırakınca ayrıca imlecin altında bir Sprite oluştur.
 - Sahne veya Hierarchy üzerinden seç. Taşı, döndür, ölçekle, çoğalt, sil ve çizim sırasını değiştir.
 - Inspector üzerinden ad, konum, dönüş, ölçek, anchor, alpha, tint ve blend mode düzenle. Tuval ve alanlar eşzamanlı güncellensin.
+- Transform panelinde Scale X ve Scale Y negatif değer alabilir. Flip horizontal ve Flip vertical düğmeleri ilgili eksenin işaretini değiştirir. Sahnedeki ölçek tutamacını karşı kenarın ötesine sürükleyerek de nesneyi çevirebilirsin.
 - Undo/Redo, Play/Stop, kaydet ve yeniden aç. Eksik görseli işaretle ve yeniden bağlamaya izin ver.
 
 **Kabul denemesi** — Aynı görselden iki Sprite oluştur. Birini döndür, diğerini yarı saydam yap. Taşıma işlemini tek adımda geri al. Kaydet, sayfayı kapat ve yeniden aç. İki nesnenin görünümü ve sırası korunsun.
