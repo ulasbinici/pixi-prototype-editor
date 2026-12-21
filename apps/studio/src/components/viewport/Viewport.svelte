@@ -59,7 +59,8 @@
       </div>{:else if editor.tool === "path" && !editor.preview}<div
         class="notice"
       >
-        Click to add points · Esc to finish
+        Click to add · Shift-drag for curves · Alt-click to remove · Esc to
+        finish
       </div>{:else if editor.message}<div class="notice">
         {editor.message}
       </div>{/if}

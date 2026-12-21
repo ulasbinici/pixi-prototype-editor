@@ -18,9 +18,56 @@
     });
     return { x: Math.round(p.x - obj.x), y: Math.round(p.y - obj.y) };
   }
+  let move: ((e: PointerEvent) => void) | undefined;
   function draw(e: PointerEvent) {
     if (e.button !== 0) return;
     e.stopPropagation();
+    const svg = e.currentTarget as SVGSVGElement;
+    const target = e.target as SVGElement;
+    if (target.dataset.index !== undefined) {
+      const index = Number(target.dataset.index);
+      const handle = target.dataset.handle as
+        "incoming" | "outgoing" | undefined;
+      const start = motion.points[index];
+      if (e.altKey) {
+        const points = structuredClone(motion.points);
+        if (handle) delete points[index][handle];
+        else if (index) points.splice(index, 1);
+        editor.edit({
+          motion: points.length > 1 ? { ...motion, points } : undefined,
+        });
+        return;
+      }
+      svg.setPointerCapture(e.pointerId);
+      let first = true;
+      move = (m) => {
+        const point = position(m);
+        const points = structuredClone(motion.points);
+        const knot = points[index];
+        if (!knot) return;
+        if (handle) knot[handle] = point;
+        else if (e.shiftKey) {
+          knot.outgoing = point;
+          knot.incoming = {
+            x: 2 * start.x - point.x,
+            y: 2 * start.y - point.y,
+          };
+        } else if (index) {
+          Object.assign(knot, point);
+          for (const h of ["incoming", "outgoing"] as const) {
+            const old = start[h];
+            if (old)
+              knot[h] = {
+                x: old.x + point.x - start.x,
+                y: old.y + point.y - start.y,
+              };
+          }
+        } else return;
+        editor.edit({ motion: { ...motion, points } }, obj.id, first);
+        first = false;
+      };
+      return;
+    }
     editor.edit({
       motion: { ...motion, points: [...motion.points, position(e)] },
     });
@@ -32,6 +79,9 @@
   aria-label="Motion path"
   viewBox={"0 0 " + editor.s.width + " " + editor.s.height}
   onpointerdown={draw}
+  onpointermove={(e) => move?.(e)}
+  onlostpointercapture={() => (move = undefined)}
+  onpointerup={() => (move = undefined)}
 >
   <g {transform}>
     <path
@@ -42,7 +92,29 @@
       fill="none"
     />
     {#each motion.points as p, i}
+      {#each ["incoming", "outgoing"] as h}
+        {@const control = h === "incoming" ? p.incoming : p.outgoing}
+        {#if control}
+          <line
+            x1={p.x}
+            y1={p.y}
+            x2={control.x}
+            y2={control.y}
+            stroke="#ffca76"
+            stroke-width={1 / editor.z}
+          />
+          <circle
+            data-index={i}
+            data-handle={h}
+            cx={control.x}
+            cy={control.y}
+            r={5 / editor.z}
+            fill="#ffca76"
+          />
+        {/if}
+      {/each}
       <circle
+        data-index={i}
         cx={p.x}
         cy={p.y}
         r={5 / editor.z}
@@ -53,6 +125,10 @@
 </svg>
 
 <style>
+  circle {
+    cursor: grab;
+    stroke: #151b25;
+  }
   svg {
     position: absolute;
     inset: 0;
