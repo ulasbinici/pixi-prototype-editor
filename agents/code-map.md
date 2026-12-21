@@ -70,3 +70,5 @@ Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` a
 ## Motion paths
 
 Core owns relative knots, timing and SVG conversion in `packages/core/src/animation/path.ts`. Coordinates are offsets from the animated position in parent space.
+
+Studio renders the pen overlay in `components/viewport/PathOverlay.svelte`.

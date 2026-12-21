@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PathOverlay from "./PathOverlay.svelte";
   import ScriptEditor from "$components/scripts/ScriptEditor.svelte";
   import ViewportToolbar from "$components/viewport/ViewportToolbar.svelte";
   import SoundOverlay from "$components/viewport/SoundOverlay.svelte";
@@ -44,7 +45,8 @@
           style:background-size={64 * editor.z + "px " + 64 * editor.z + "px"}
         ></div>{/if}
       <SoundOverlay />
-      <TransformGizmos />
+      {#if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathOverlay
+        />{:else}<TransformGizmos />{/if}
       <TextOverlay />
       {#if !editor.s.items.length && !editor.s.audioClips?.length && editor.ready}<div
           class="empty"
@@ -54,6 +56,10 @@
     </div>
     {#if editor.tool === "draw"}<div class="notice">
         {editor.shape} · Drag to draw · Esc to cancel
+      </div>{:else if editor.tool === "path" && !editor.preview}<div
+        class="notice"
+      >
+        Click to add points · Esc to finish
       </div>{:else if editor.message}<div class="notice">
         {editor.message}
       </div>{/if}

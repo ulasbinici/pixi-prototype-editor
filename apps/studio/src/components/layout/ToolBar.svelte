@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    PenTool,
     FolderPlus,
     Scaling,
     Group,
@@ -24,6 +25,17 @@
 </script>
 
 <nav>
+  <button
+    title="Draw motion path"
+    disabled={!editor.obj || editor.blocked(editor.obj)}
+    class={{ active: editor.tool === "path" }}
+    onclick={() => {
+      editor.stop();
+      editor.setTool("path");
+    }}
+  >
+    <PenTool />
+  </button>
   <button
     title="Select (V)"
     class={{ active: !editor.hand && editor.tool === "v" }}
