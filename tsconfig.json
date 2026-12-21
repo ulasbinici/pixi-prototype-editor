@@ -1,19 +1,8 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "strict": true,
-    "skipLibCheck": true,
-    "allowJs": true,
-    "isolatedModules": true,
-    "types": [
-      "vite/client"
-    ]
-  },
+  "extends": "./apps/studio/tsconfig.json",
   "include": [
-    "apps/studio/**/*.ts",
-    "apps/studio/**/*.svelte",
+    "apps/studio/src/**/*.ts",
+    "apps/studio/src/**/*.svelte",
     "packages/*/src/**/*.ts"
   ]
 }

@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
+    "dev": "vite --config apps/studio/vite.config.ts",
+    "build": "svelte-check --tsconfig ./tsconfig.json && vite build --config apps/studio/vite.config.ts",
     "test": "playwright test",
     "build:runtime": "vite build --config packages/runtime/vite.config.js"
   },

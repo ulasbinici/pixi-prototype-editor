@@ -4,7 +4,7 @@ This page describes checked-in files. See the [migration plan](refactor.md) for 
 
 ## Studio
 
-Paths below are relative to [apps/studio](../apps/studio/). The root [Vite config](../vite.config.js) selects this app. `index.html` loads `main.ts`, which mounts `App.svelte`.
+Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite config](../apps/studio/vite.config.ts) selects this app. `../index.html` loads `main.ts`, which mounts `App.svelte`.
 
 | Area | Entry point | Responsibility |
 | --- | --- | --- |
