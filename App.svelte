@@ -115,6 +115,23 @@
   import Waveform from "./Waveform.svelte";
   import { Volume2, VolumeX } from "lucide-svelte";
   const mixer = new AudioPlayer();
+  import SoundFields from "./SoundFields.svelte";
+  let soundId = $state("");
+  function selectSound(c: SoundClip) {
+    choose([]);
+    soundId = c.id;
+  }
+  function soundLabel(c: SoundClip) {
+    const file = s.sounds?.find((a) => a.id === c.asset)?.name;
+    return c.region === "Full sound" ? file : c.region;
+  }
+  function inspectSound(c: SoundClip) {
+    const at = time;
+    update((d) => {
+      d.audioClips = d.audioClips?.map((k) => (k.id === c.id ? c : k));
+    });
+    seek(at);
+  }
   let audioDraft = $state.raw<SoundClip>();
   let audioDrag = $state.raw<SoundClip>();
   let suppressSoundClick = false;
@@ -137,6 +154,7 @@
   }
   function saveSound(c: SoundClip, remove = false, keepTime = false) {
     audioDraft = undefined;
+    if (remove && soundId === c.id) soundId = "";
     const at = remove || keepTime ? time : c.start;
     update((d) => {
       const list = (d.audioClips ??= []);
@@ -208,6 +226,7 @@
     time = $state.raw(0),
     playing = $state.raw(false),
     preview = $state.raw(false);
+  const activeSound = $derived(s.audioClips?.find((c) => c.id === soundId));
   let stage: HTMLDivElement,
     host: HTMLDivElement,
     files: HTMLInputElement,
@@ -276,6 +295,7 @@
     time = 0;
   }
   function select(id = "") {
+    soundId = "";
     adding = false;
     selection = id ? [id] : [];
     field = "x";
@@ -599,6 +619,10 @@
       past = past.slice(0, -1);
     }
     s = next;
+    if (soundId && s.audioClips?.some((c) => c.id === soundId)) {
+      seek(time);
+      return;
+    }
     select(s.items.find((i) => i.id === selected)?.id);
   }
   function edit(values: Partial<Item>, id = selected, record = true) {
@@ -721,6 +745,10 @@
     if (chosen.length) pasteSelection({ scene: s, ids: selection });
   }
   function remove() {
+    if (activeSound) {
+      saveSound(activeSound, true);
+      return;
+    }
     if (current && tab === "Timeline") {
       deleteKey();
       return;
@@ -2079,7 +2107,11 @@
     <button title="Duplicate" disabled={!obj} onclick={duplicate}>
       <Copy />
     </button>
-    <button title="Delete" disabled={!obj || blocked(obj)} onclick={remove}>
+    <button
+      title="Delete"
+      disabled={!activeSound && (!obj || blocked(obj))}
+      onclick={remove}
+    >
       <Trash2 />
     </button>
   </nav>
@@ -2280,6 +2312,34 @@
             class="grid"
             style:background-size={64 * z + "px " + 64 * z + "px"}
           ></div>{/if}
+        {#if ready && !playing && (!preview || timelineEdit) && s.audioClips?.length && !hand}
+          <div class="soundMarkers" aria-label="Scene sounds" role="group">
+            {#each s.audioClips as c, i (c.id)}
+              <button
+                class={["soundMarker", { muted: c.muted }]}
+                aria-label={"Select sound " +
+                  soundLabel(c) +
+                  " at " +
+                  c.start +
+                  "s"}
+                aria-pressed={soundId === c.id}
+                title={soundLabel(c) +
+                  " · " +
+                  c.start +
+                  " s" +
+                  (c.muted ? " · Muted" : "")}
+                onpointerdown={(e) => {
+                  if (e.button === 0) e.stopPropagation();
+                }}
+                onclick={() => selectSound(c)}
+              >
+                {#if c.muted}<VolumeX />{:else}<Volume2 />{/if}<small>
+                  {i + 1}
+                </small>
+              </button>
+            {/each}
+          </div>
+        {/if}
         {#if ready && (!preview || timelineEdit)}
           {#each outlines as o}
             <div
@@ -2422,7 +2482,9 @@
               }
             }}></textarea>
         {/if}
-        {#if !s.items.length && ready}<div class="empty">
+        {#if !s.items.length && !s.audioClips?.length && ready}<div
+            class="empty"
+          >
             Drop images or Spine files here
           </div>{/if}
       </div>
@@ -2434,7 +2496,31 @@
 
   <aside class="right">
     <h3><SlidersHorizontal /> Inspector</h3>
-    {#if obj}
+    {#if activeSound && !audioDraft}
+      <div class="panel soundInspector">
+        <div class="identity">
+          {#if activeSound.muted}<VolumeX />{:else}<Volume2 />{/if}<strong>
+            {soundLabel(activeSound)}
+          </strong>
+        </div>
+        <h4>Audio Source</h4>
+        <SoundFields
+          assets={s.sounds!}
+          clip={activeSound}
+          change={inspectSound}
+        />
+        <button
+          class="add"
+          onclick={() => {
+            tab = "Timeline";
+            seek(activeSound!.start);
+          }}
+        >
+          <Film />Show in Timeline
+        </button>
+        <button class="add" onclick={remove}><Trash2 />Delete clip</button>
+      </div>
+    {:else if obj}
       <div class="panel">
         <div class="identity">
           {#if obj.group}<Folder />{:else if obj.text !== undefined}<Type
@@ -3313,7 +3399,7 @@
               </button>
             </div>
             {#each s.audioClips ?? [] as clip}
-              <div class="line">
+              <div class={["line", { highlight: clip.id === soundId }]}>
                 <div class="property">
                   <button
                     title={clip.muted ? "Unmute clip" : "Mute clip"}
@@ -3324,13 +3410,10 @@
                   </button>
                   <button
                     class="soundName"
-                    onclick={() =>
-                      soundDialog(
-                        s.sounds!.find((a) => a.id === clip.asset),
-                        clip,
-                      )}
+                    title="Inspect sound"
+                    onclick={() => selectSound(clip)}
                   >
-                    {s.sounds!.find((a) => a.id === clip.asset)?.name}
+                    {soundLabel(clip)}
                   </button>
                 </div>
                 <div class="lane">

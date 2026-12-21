@@ -1228,6 +1228,20 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page.getByLabel("Sound start").fill("0.5");
   await page.getByLabel("Sound speed").fill("2");
   await page.getByText("Save clip").click();
+  const markers = page.locator(".stage .soundMarker");
+  await expect(markers).toHaveCount(1);
+  await markers.first().click();
+  const inspector = page.locator(".soundInspector");
+  await expect(inspector.getByLabel("Audio sprite")).toHaveValue("Portal");
+  await inspector.getByLabel("Sound speed").fill("1.5");
+  await inspector.getByLabel("Sound speed").press("Tab");
+  await expect(page.locator(".audioBlock")).toContainText("1.5×");
+  await page.getByTitle("Undo").click();
+  await expect(inspector.getByLabel("Sound speed")).toHaveValue("2");
+  await inspector.getByRole("checkbox", { name: "Mute" }).check();
+  await expect(markers.first()).toHaveClass(/muted/);
+  await inspector.getByRole("checkbox", { name: "Mute" }).uncheck();
+  await inspector.getByText("Show in Timeline").click();
   const clock = page.getByLabel("Playhead seconds");
   await clock.fill("0.6");
   await clock.press("Tab");
@@ -1235,6 +1249,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   const play = page.getByTitle("Play / Pause timeline");
   await play.click();
   await expect.poll(async () => (await events()).length).toBe(1);
+  await expect(markers).toHaveCount(0);
   await play.click();
   const [cue] = await events();
   expect(cue.args[1]).toBeCloseTo(1.7, 3);
@@ -1249,6 +1264,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page.getByTitle("Play continuously / Pause").click();
   await page.getByTitle("Stop", { exact: true }).click();
   await expect.poll(async () => (await events()).at(-1).stopped).toBe(true);
+  await expect(markers).toHaveCount(1);
   await page.getByTitle("Edit sound Portal").click();
   await page.getByLabel("Audio sprite").selectOption("Coin");
   await page.getByText("Save clip").click();
@@ -1272,6 +1288,9 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await expect(page.locator(".soundTile")).toHaveCount(2);
   await page.getByText("Timeline", { exact: true }).click();
   await expect(page.getByTitle("Edit sound Coin")).toBeVisible();
+  await expect(markers).toHaveCount(2);
+  await markers.first().click();
+  await expect(inspector.getByLabel("Audio sprite")).toHaveValue("Coin");
   await page.screenshot({ path: "test-results/sound.png" });
   const block = page.getByTitle("Edit sound Coin");
   const box = await block.boundingBox();

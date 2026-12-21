@@ -6,6 +6,12 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.6.1 · Sahne üzerinde ses seçimi
+
+Her ses klibi için sahnenin sol üstünde numaralı bir hoparlör görünür. Hoparlörü veya Timeline satırındaki ses adını seçerek **Inspector → Audio Source** bölümünde ses dosyasını, audio sprite aralığını, başlangıç zamanını, hızını, ses düzeyini, döngüyü ve sessize alma ayarını düzenle. **Show in Timeline** ile klibin başlangıcına git.
+
+Hoparlörler yalnızca editörde görünür. Sahne oynatılırken gizlenir ve PixiJS çıktısına eklenmez. Konumları sesi etkilemez.
+
 ## v0.6 · Sound & Audio Sprite
 
 1. **Assets → Orbit SFX** ile [örnek WAV ve JSON çiftini](public/examples/orbit-sfx) yükle. Laser, Coin, Launch veya Portal seç. Kendi sesin için sol araç çubuğundaki hoparlörle dosyayı ve varsa JSON’unu birlikte aç.

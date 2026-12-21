@@ -48,6 +48,8 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 - Edit modunda yerel ses dosyalarını bağla ve Timeline üzerinde ileri geri sararken sahneyi sessiz tut. Play sırasında ses kliplerini ve JSON audio sprite aralıklarını Timeline ile eş zamanlı oynat. Stop tüm sesleri durdursun.
 - Assets’te dalga biçimini göster. Timeline’da klibi sürükleyerek başlangıcını değiştir. Ses düzeyi, hız, döngü ve sessize alma ayarlarını klip başına sakla. Orbit SFX örneğinde dört bölümü dene.
 
+- Her ses klibini editörde bir hoparlörle göster. Tıklanınca Inspector üzerinden düzenle ve Timeline satırını vurgula. Oynatma sırasında simgeleri gizle.
+
 ### v0.7 · Motion Path Editor
 
 - Move klibine isteğe bağlı bir hareket yolu bağla.
