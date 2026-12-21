@@ -1220,8 +1220,21 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   };
 
   const events = () => page.evaluate(() => window.cues);
-  await page.getByTitle("Import sample audio sprite").click();
-  await page.getByLabel("Audio sprite").selectOption("Portal");
+  await expect(page.getByText("Orbit SFX")).toHaveCount(0);
+  await page
+    .locator("input[type=file]")
+    .last()
+    .setInputFiles([
+      "public/examples/orbit-sfx/orbit.wav",
+      "public/examples/orbit-sfx/orbit.json",
+    ]);
+  await expect(page.locator(".soundRegion")).toHaveCount(4);
+  await page.getByText("‹ All assets").click();
+  await page.getByTitle("Open audio sprite orbit.wav").click();
+  await page.getByLabel("Filter sounds").fill("port");
+  await expect(page.locator(".soundRegion")).toHaveCount(1);
+  await page.getByTitle("Add sound Portal").click();
+  await expect(page.getByLabel("Audio sprite")).toHaveValue("Portal");
   await expect(
     page.getByRole("checkbox", { name: "Loop", exact: true }),
   ).toBeChecked();
@@ -1323,6 +1336,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
         buffer: Buffer.from(JSON.stringify({ sprite: { Pulse: [300, 400] } })),
       },
     ]);
+  await page.getByTitle("Add sound Pulse").dragTo(page.locator(".viewport"));
   await expect(page.getByLabel("Sound start")).toHaveValue("1.25");
   await page.getByText("Save clip").click();
   await expect(page.getByTitle("Edit sound Pulse")).toBeVisible();

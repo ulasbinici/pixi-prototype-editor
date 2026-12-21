@@ -46,7 +46,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 ### v0.6 · Sound & Audio Sprite
 
 - Edit modunda yerel ses dosyalarını bağla ve Timeline üzerinde ileri geri sararken sahneyi sessiz tut. Play sırasında ses kliplerini ve JSON audio sprite aralıklarını Timeline ile eş zamanlı oynat. Stop tüm sesleri durdursun.
-- Assets’te dalga biçimini göster. Timeline’da klibi sürükleyerek başlangıcını değiştir. Ses düzeyi, hız, döngü ve sessize alma ayarlarını klip başına sakla. Orbit SFX örneğinde dört bölümü dene.
+- Assets’te dalga biçimini göster. Timeline’da klibi sürükleyerek başlangıcını değiştir. Ses düzeyi, hız, döngü ve sessize alma ayarlarını klip başına sakla. Audio sprite kartını açıp bölümleri adlarına göre filtrele. Her sesin dalga biçimini, süresini ve döngü durumunu göster. Tıklayarak veya sahneye sürükleyerek seç.
 
 - Her ses klibini editörde bir hoparlörle göster. Tıklanınca Inspector üzerinden düzenle ve Timeline satırını vurgula. Oynatma sırasında simgeleri gizle.
 

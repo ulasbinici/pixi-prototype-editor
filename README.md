@@ -14,7 +14,7 @@ Hoparlörler yalnızca editörde görünür. Sahne oynatılırken gizlenir ve Pi
 
 ## v0.6 · Sound & Audio Sprite
 
-1. **Assets → Orbit SFX** ile [örnek WAV ve JSON çiftini](public/examples/orbit-sfx) yükle. Laser, Coin, Launch veya Portal seç. Kendi sesin için sol araç çubuğundaki hoparlörle dosyayı ve varsa JSON’unu birlikte aç.
+1. **Assets → Import** ile ses dosyasını ve varsa JSON’unu birlikte aç. Audio sprite içe aktarıldığında her ses ayrı bir kartta görünür. **Filter sounds** ile isme göre filtrele. Karta tıklayarak veya kartı sahneye sürükleyerek ses ekle. **‹ All assets** ile kütüphaneye dön. Audio sprite kartına tıklayarak içeriğini tekrar açabilirsin.
 2. Start, Speed, Volume, Loop ve Mute ayarlarını yapıp **Save clip** ile kaydet. Timeline’daki mavi bloğu sürükleyerek zamanı değiştir veya tıklayıp düzenle. **+ Sound** ile yeni klip ekle. Her klip kendi satırındadır ve aynı anda çalabilir.
 3. Düzenlerken ve zaman imlecini sürüklerken ses çalmaz. Play, imlecin bulunduğu noktadan devam eder. Loop açık kliplerin bloğu bir çevrimi gösterir. Normal Play sahnenin sonunda, sürekli Play ise Stop veya Pause ile susar.
 4. Ctrl+S ile ses ve varsa kaynak JSON’u ZIP içindeki audio/ klasörüne kaydet. Export JSON yalnızca sahneyi ve dosya referanslarını verir.

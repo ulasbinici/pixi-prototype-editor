@@ -135,19 +135,24 @@
   let audioDraft = $state.raw<SoundClip>();
   let audioDrag = $state.raw<SoundClip>();
   let suppressSoundClick = false;
-  function soundDialog(asset?: SoundAsset, clip?: SoundClip) {
+  function soundDialog(
+    asset?: SoundAsset,
+    clip?: SoundClip,
+    region = asset?.regions[0],
+  ) {
     if (!asset) {
       files.click();
       return;
     }
+    if (!region) return;
     seek(time);
     audioDraft = clip ?? {
       id: uid(),
       asset: asset.id,
-      region: asset.regions[0].name,
+      region: region.name,
       start: round(time),
       speed: 1,
-      loop: asset.regions[0].loop,
+      loop: region.loop,
       volume: 1,
       muted: false,
     };
@@ -188,29 +193,16 @@
       seek(start);
     };
   }
-  async function exampleAudio() {
-    try {
-      const list = await Promise.all(
-        ["orbit.wav", "orbit.json"].map(async (name) => {
-          const response = await fetch(
-            import.meta.env.BASE_URL + "examples/orbit-sfx/" + name,
-          );
-          if (!response.ok) throw Error("Missing " + name);
-          return new File([await response.blob()], name);
-        }),
-      );
-      await addSounds(list, true);
-    } catch (e) {
-      error(e);
-    }
-  }
   async function addSounds(list: File[], place: boolean) {
     try {
       const at = time;
       const assets = await importAudio(list);
       browseSheet("");
       update((d) => (d.sounds ??= []).push(...assets));
-      if (place) {
+      if (assets.length === 1 && assets[0].map) {
+        browseSheet(assets[0].id);
+        seek(at);
+      } else if (place && assets.length === 1) {
         seek(at);
         soundDialog(assets[0]);
       }
@@ -896,6 +888,9 @@
     packing = $state(false);
   let packOpen = $state(false);
   let picked = $state.raw<string[]>([]);
+  const soundSheet = $derived(
+    s.sounds?.find((asset) => asset.map && asset.id === sheetId),
+  );
   const bitmap = $derived(s.fonts?.find((f) => f.page && f.id === sheetId));
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
@@ -1448,6 +1443,14 @@
     const box = stage.getBoundingClientRect();
     const x = (e.clientX - box.left) / z,
       y = (e.clientY - box.top) / z;
+    const audio = s.sounds?.find((a) => a.id === dt.getData("orbit-sound"));
+    if (scene && audio) {
+      const region = audio.regions.find(
+        (r) => r.name === dt.getData("orbit-region"),
+      );
+      if (region) soundDialog(audio, undefined, region);
+      return;
+    }
     const font = s.fonts?.find((f) => f.id === dt.getData("orbit-font"));
     if (scene && font) {
       if (font.page)
@@ -3099,7 +3102,16 @@
         <Film /> Timeline
       </button><b></b>
       {#if tab === "Assets"}
-        {#if bitmap}
+        {#if soundSheet}
+          <button onclick={() => browseSheet("")}>‹ All assets</button>
+          <small>{soundSheet.name} · {soundSheet.regions.length} cues</small>
+          <input
+            class="sheetSearch"
+            aria-label="Filter sounds"
+            placeholder="Filter sounds"
+            bind:value={search}
+          />
+        {:else if bitmap}
           <button onclick={() => browseSheet("")}>‹ All assets</button>
           <small>{bitmap.name} · {glyphs(bitmap).length}</small>
           <input
@@ -3165,9 +3177,6 @@
             <Download /> Atlas
           </button>
         {:else}
-          <button title="Import sample audio sprite" onclick={exampleAudio}>
-            <Volume2 />Orbit SFX
-          </button>
           <button onclick={packStart}><Grid2X2 /> Create atlas</button>
           <button
             title="Select atlas JSON and PNG or WebP together"
@@ -3237,7 +3246,38 @@
     {#if tab === "Assets"}
       {#key sheetId}
         <div class="assets">
-          {#if bitmap}
+          {#if soundSheet}
+            {#each soundSheet.regions.filter((r) => r.name
+                .toLowerCase()
+                .includes(search.trim().toLowerCase())) as region}
+              <button
+                class="soundRegion"
+                draggable="true"
+                title={"Add sound " + region.name}
+                ondragstart={(e) => {
+                  e.dataTransfer?.setData("orbit-sound", soundSheet!.id);
+                  e.dataTransfer?.setData("orbit-region", region.name);
+                }}
+                onclick={() => soundDialog(soundSheet, undefined, region)}
+              >
+                <div class="waveBox">
+                  <Waveform
+                    buffer={audioBank.get(soundSheet.id)!.buffer}
+                    start={region.start}
+                    end={region.end}
+                  />
+                  <small>
+                    {region.loop ? "↻ " : ""}{(
+                      region.end - region.start
+                    ).toFixed(2)} s
+                  </small>
+                </div>
+                <span class="assetBadge sound"><Volume2 /></span><span>
+                  {region.name}
+                </span>
+              </button>
+            {:else}<small>No matching sounds</small>{/each}
+          {:else if bitmap}
             <button class="import" onclick={() => addBitmap([bitmap!])}>
               <LetterText />Add text
             </button>
@@ -3303,8 +3343,10 @@
             {#each s.sounds ?? [] as asset}
               <button
                 class="soundTile"
-                title={"Add sound " + asset.name}
-                onclick={() => soundDialog(asset)}
+                title={(asset.map ? "Open audio sprite " : "Add sound ") +
+                  asset.name}
+                onclick={() =>
+                  asset.map ? browseSheet(asset.id) : soundDialog(asset)}
               >
                 <div class="waveBox">
                   <Waveform buffer={audioBank.get(asset.id)!.buffer} /><small>
@@ -3313,7 +3355,9 @@
                       : asset.duration.toFixed(2) + " s"}
                   </small>
                 </div>
-                <span class="assetBadge sound"><Volume2 /></span><span>
+                <span class="assetBadge sound">
+                  {#if asset.map}<Grid2X2 />{:else}<Volume2 />{/if}
+                </span><span>
                   {asset.name}
                 </span>
               </button>
