@@ -859,3 +859,57 @@ test("scrub the sample warp sequence in both directions", async ({ page }) => {
   await page.screenshot({ path: "test-results/sequence.png" });
   expect(errors).toEqual([]);
 });
+
+test("play once or keep only looping animations running", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  await page.locator(".row .name").filter({ hasText: "Warp Gate" }).click();
+  await page.getByText("Timeline", { exact: true }).click();
+  const seconds = page.getByLabel("Playhead seconds");
+
+  const once = page.getByTitle("Play / Pause timeline");
+  const forever = page.getByTitle("Play continuously / Pause");
+  const stop = page.getByTitle("Stop", { exact: true });
+  const clock = page.locator(".transport code");
+  const nearEnd = async () => {
+    await seconds.fill("2.35");
+    await seconds.press("Tab");
+  };
+  await nearEnd();
+  await once.click();
+  await expect(clock).toHaveText("2.50 s");
+  await expect(once).toHaveAttribute("aria-pressed", "false");
+  await forever.click();
+  await expect(forever).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(async () => parseFloat(await clock.innerText()))
+    .toBeGreaterThan(3);
+  const frame = page.locator(".strip button.active");
+  await expect(frame).not.toHaveAttribute(
+    "title",
+    await frame.getAttribute("title"),
+  );
+  await forever.click();
+  const paused = await clock.innerText();
+  await page.keyboard.press("Space");
+  await expect(clock).not.toHaveText(paused);
+  await stop.click();
+  await expect(clock).toHaveText("0.00 s");
+  await page.getByRole("checkbox", { name: /^loop$/i }).uncheck();
+  await nearEnd();
+  await forever.click();
+  await expect
+    .poll(async () => parseFloat(await clock.innerText()))
+    .toBeGreaterThan(3);
+  await expect(frame).toHaveAttribute("title", "Portal_12.png");
+  await stop.click();
+  expect(errors).toEqual([]);
+});

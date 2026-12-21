@@ -6,7 +6,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 | Bölge | İçerik |
 | --- | --- |
-| Üst | Yeni, Aç, Kaydet, JSON dışa aktar, Undo/Redo, Play/Pause/Stop |
+| Üst | Yeni, Aç, Kaydet, JSON dışa aktar, Undo/Redo, Timeline oynatma, sürekli oynatma (▶ ∞), Pause ve Stop |
 | Sol araç çubuğu | Seç, taşı, döndür, ölçekle. Sprite, Spine, Bitmap Text, Graphics, Sound, Particle ve Path araçları modüller geldikçe eklenir. |
 | Sol panel | Hierarchy ve Render Layers sekmeleri |
 | Orta | Yakınlaştırılabilen ve kaydırılabilen sahne, seçim çerçevesi, kılavuzlar |

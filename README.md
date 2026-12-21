@@ -6,6 +6,12 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.4.2 · Sahne oynatma
+
+- **▶** oynatma imlecinden başlar ve Timeline sonunda durur.
+- **▶ ∞** sahne saatini Stop’a kadar ilerletir. Loop açık AnimatedSprite sekansları tekrar eder. Diğer sekanslar ve konum, ölçek gibi animasyonlar son değerlerinde kalır.
+- Etkin düğmeye tekrar basarak veya Space ile duraklatıp devam et. **■** zamanı sıfırlar ve düzenleme moduna döner.
+
 ## v0.4.1 · AnimatedSprite anahtarları
 
 Warp Gate’i seç, Timeline’da zamanı ayarla ve Inspector’daki **+ Animation**, **+ Frame** veya **+ Speed** düğmesine bas. Timeline’da ilgili satırın boş bir yerine çift tıklayarak veya sağ tıklayarak da aynı pencereyi açabilirsin.

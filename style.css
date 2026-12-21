@@ -1008,3 +1008,22 @@ textarea {
   height: 40px;
   object-fit: contain;
 }
+.transport .forever {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  color: #beaaff;
+}
+.transport button[aria-pressed="true"] {
+  background: #224943;
+  color: var(--mint);
+}
+.transport .forever[aria-pressed="true"] {
+  background: #443768;
+  color: #e3dcff;
+}
+.transport code {
+  min-width: 7ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

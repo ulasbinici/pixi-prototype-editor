@@ -28,6 +28,7 @@
     Undo2,
     Redo2,
     Play,
+    Infinity as Infinite,
     Pause,
     Square,
     MousePointer2,
@@ -135,6 +136,7 @@
     zoom = 1;
     px = py = 0;
   }
+  let continuous = $state(false);
   let solo = $state(false);
   let soloTime = $state(0);
   const obj = $derived(s.items.find((i) => i.id === selected));
@@ -154,6 +156,7 @@
     playing = !playing;
   }
   function stop() {
+    continuous = false;
     solo = false;
     playing = false;
     clipId = "";
@@ -195,8 +198,11 @@
           playing = false;
         }
       } else if (playing) {
-        time = Math.min(end, time + (now - last) / 1000);
-        if (time >= end) playing = false;
+        time += (now - last) / 1000;
+        if (!continuous && time >= end) {
+          time = end;
+          playing = false;
+        }
       }
       last = now;
       frame = requestAnimationFrame(loop);
@@ -244,6 +250,7 @@
   );
   const step = $derived(span <= 5 ? 0.5 : span <= 10 ? 1 : Math.ceil(span / 8));
   function seek(t: number) {
+    continuous = false;
     solo = false;
     playing = false;
     time = Math.max(0, Math.min(span, t));
@@ -1439,18 +1446,19 @@
       }, s === origin);
     };
   }
-  function toggle() {
+  function toggle(forever = continuous) {
     if (solo) stop();
-    if (!end) {
+    if (!end && !forever) {
       tab = "Timeline";
       notify("Add a keyframe after 0s");
       return;
     }
-    if (playing) {
+    if (playing && continuous === forever) {
       playing = false;
       return;
     }
-    if (time >= end) time = 0;
+    if (time >= end && (!forever || (!continuous && !playing))) time = 0;
+    continuous = forever;
     clipId = "";
     preview = true;
     playing = true;
@@ -1566,8 +1574,25 @@
     <Redo2 />
   </button>
   <div class="transport">
-    <button class="mint" title="Play / Pause" onclick={toggle}>
-      {#if playing}<Pause />{:else}<Play fill="currentColor" />{/if}
+    <button
+      class="mint"
+      title="Play / Pause timeline"
+      aria-pressed={playing && !solo && !continuous}
+      onclick={() => toggle(false)}
+    >
+      {#if playing && !solo && !continuous}<Pause />{:else}<Play
+          fill="currentColor"
+        />{/if}
+    </button>
+    <button
+      class="forever"
+      title="Play continuously / Pause"
+      aria-pressed={playing && continuous}
+      onclick={() => toggle(true)}
+    >
+      {#if playing && continuous}<Pause />{:else}<Play
+          fill="currentColor"
+        />{/if}<Infinite />
     </button><button title="Stop" onclick={stop}><Square /></button><code>
       {time.toFixed(2)} s
     </code>
@@ -2780,7 +2805,7 @@
                     {j * step}s
                   </small>
                 {/each}
-                <mark style:left={(time / span) * 100 + "%"}></mark>
+                <mark style:left={Math.min(1, time / span) * 100 + "%"}></mark>
               </button>
             </div>
             {#if obj.playback && live}
@@ -2875,7 +2900,8 @@
                         ◆
                       </button>
                     {/each}
-                    <mark style:left={(100 * time) / span + "%"}></mark>
+                    <mark style:left={Math.min(100, (100 * time) / span) + "%"}
+                    ></mark>
                   </div>
                 </div>
               {/each}
@@ -2945,7 +2971,8 @@
                       </button>
                     {/if}
                   {/each}
-                  <mark style:left={(time / span) * 100 + "%"}></mark>
+                  <mark style:left={Math.min(1, time / span) * 100 + "%"}
+                  ></mark>
                   {#each tracks.get(f) ?? [] as k (k.id)}
                     <button
                       class={["keypoint", { picked: k.id === clipId }]}
