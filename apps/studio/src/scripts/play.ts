@@ -1,6 +1,10 @@
 import type { Scene } from "@orbit/core";
 import { AudioPlayer } from "@orbit/runtime";
-import { audioBank, type ScriptPose, type ScriptAnimation } from "../editor";
+import type {
+  ScriptPose,
+  ScriptAnimation,
+} from "../services/renderer/EditorRenderer";
+import type { AudioData } from "@orbit/runtime";
 import { sandbox } from "./sandbox";
 import type { Sources } from "./model";
 
@@ -39,6 +43,7 @@ export async function prepare(scene: Scene, sources: Sources) {
   return { code, bindings };
 }
 export function runScripts(
+  audioBank: Map<string, AudioData>,
   scene: Scene,
   build: Awaited<ReturnType<typeof prepare>>,
   now: () => number,

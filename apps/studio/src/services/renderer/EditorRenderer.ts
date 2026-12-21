@@ -1,0 +1,143 @@
+import { world, drawOrder, ancestors, subtree, matrix } from "../../scene";
+import type { Item } from "@orbit/core";
+import { Application } from "pixi.js";
+import { makeText, player } from "@orbit/runtime";
+import { geometry, sequenceAt, type Scene } from "@orbit/core";
+import { playback } from "@orbit/core";
+import type { AssetStore } from "../assets/AssetStore";
+export type ScriptPose = {
+  x: number;
+  y: number;
+  rotation: number;
+  alpha: number;
+};
+export type ScriptAnimation = {
+  name: string;
+  speed: number;
+  start: number;
+  duration: number;
+  loop: boolean;
+};
+
+export function createRenderer(
+  app: Application,
+  { textures, rigs }: AssetStore,
+) {
+  let view: ReturnType<typeof player> | undefined;
+  function refresh(s: Scene, debug?: string) {
+    view?.destroy();
+    app.renderer.resize(s.width, s.height);
+    app.renderer.background.color = s.background;
+    view = player(s, textures, rigs, debug);
+    app.stage.addChild(view.container);
+  }
+  function render(
+    time: number,
+    solo?: string,
+    soloTime = 0,
+    offsets?: Map<string, ScriptPose>,
+    actions?: Map<string, ScriptAnimation>,
+  ) {
+    if (!view) return;
+    view.seek(time, solo, soloTime);
+    offsets?.forEach((offset, id) => {
+      const node = view?.nodes.get(id);
+      if (!node) return;
+      node.x += offset.x;
+      node.y += offset.y;
+      node.angle += offset.rotation;
+      node.alpha *= offset.alpha;
+    });
+    actions?.forEach((a, id) => {
+      const t = (time - a.start) * a.speed;
+      if (a.loop || t < a.duration)
+        view?.overrides.get(id)?.(t, a.name, a.loop);
+    });
+    app.render();
+  }
+  function hit(s: Scene, x: number, y: number) {
+    return drawOrder(s)
+      .reverse()
+      .find((node) => {
+        if ([node, ...ancestors(s, node)].some((n) => !n.visible || n.locked))
+          return false;
+        const p = matrix(world(s, node.id)).applyInverse({ x, y });
+        const [w, h] = dimensions(s, node);
+        const u = p.x / w + node.anchorX,
+          v = p.y / h + node.anchorY;
+        return u >= 0 && u <= 1 && v >= 0 && v <= 1;
+      });
+  }
+  function bounds(s: Scene, item: Item, relative = false) {
+    const inverse = relative ? matrix(world(s, item.id)).invert() : null;
+    const points = subtree(s, [item.id])
+      .filter((i) => !i.group)
+      .flatMap((i) => {
+        const w = world(s, i.id),
+          [width, height] = dimensions(s, i);
+        return [0, 1].flatMap((x) =>
+          [0, 1].map((y) =>
+            (inverse ? inverse.clone().append(matrix(w)) : matrix(w)).apply({
+              x: (x - i.anchorX) * width,
+              y: (y - i.anchorY) * height,
+            }),
+          ),
+        );
+      });
+    if (!points.length)
+      points.push(matrix(world(s, item.id)).apply({ x: 0, y: 0 }));
+    const xs = points.map((p) => p.x),
+      ys = points.map((p) => p.y);
+    const left = Math.min(...xs),
+      right = Math.max(...xs),
+      top = Math.min(...ys),
+      bottom = Math.max(...ys);
+    return {
+      left,
+      right,
+      top,
+      bottom,
+      width: right - left,
+      height: bottom - top,
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+    };
+  }
+  function dimensions(s: Scene, i: Item) {
+    if (i.text !== undefined) {
+      const text = makeText(i);
+      const size = [Math.max(1, text.width), Math.max(1, text.height)];
+      text.destroy();
+      return size;
+    }
+    if (i.shape) return geometry(i);
+    const rig = s.assets.find((a) => a.id === i.asset)?.spine;
+    if (rig) return [rig.width, rig.height];
+    if (i.frame) {
+      const key = i.playback
+        ? sequenceAt(
+            s.assets.find((a) => a.id === i.asset)!,
+            i.playback,
+            0,
+          ).key
+        : i.frame;
+      const frame = s.assets
+        .find((a) => a.id === i.asset)!
+        .frames!.find((f) => f.name === key)!;
+      return [frame.width, frame.height];
+    }
+    const t = textures.get(i.asset)!;
+    return [t.width, t.height];
+  }
+
+  return {
+    refresh,
+    render,
+    hit,
+    bounds,
+    dispose() {
+      view?.destroy();
+      view = undefined;
+    },
+  };
+}

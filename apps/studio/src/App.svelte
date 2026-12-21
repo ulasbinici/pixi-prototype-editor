@@ -1,6 +1,6 @@
 <script lang="ts">
   import { curve, eases, names, round, type Frame } from "./keyframes";
-  import { exportSheet, thumbnail } from "./atlas";
+
   import {
     Magnet,
     FolderPlus,
@@ -50,18 +50,9 @@
   import { sprite } from "@orbit/core";
   import { world, subtree, group, reparent } from "./scene";
   import { shapes, type Scene, type Item, type Field } from "@orbit/core";
-  import {
-    sources as imagesById,
-    render,
-    glyphs,
-    fontPreview,
-    exportFont,
-    bounds,
-    download,
-    openProject,
-  } from "./editor";
+
   import { clipLength } from "@orbit/core";
-  import { audioBank } from "./editor";
+
   import SoundClipModal from "./SoundClipModal.svelte";
   import Waveform from "./Waveform.svelte";
   import {
@@ -73,13 +64,23 @@
   import SoundFields from "./SoundFields.svelte";
   import ScriptPanel from "./ScriptPanel.svelte";
   import { FileCode2 } from "lucide-svelte";
-  import { folderPicker } from "./project-folder";
+  import { folderPicker } from "./services/project/folder";
   import AnimationPanel from "./AnimationPanel.svelte";
   import { playback, duration, type Playback } from "@orbit/core";
   import Modal from "./Modal.svelte";
   import { modes, playbackMode } from "@orbit/core";
   import { createEditor } from "$editor/EditorContext.svelte";
   const editor = createEditor();
+  const {
+    sources: imagesById,
+    glyphs,
+    fontPreview,
+    exportFont,
+    audioBank,
+  } = editor.services.assets;
+  const { exportSheet, thumbnail } = editor.services.atlas;
+  const { render, bounds } = editor.services.renderer;
+  const { download, openProject } = editor.services.project;
 </script>
 
 <svelte:window

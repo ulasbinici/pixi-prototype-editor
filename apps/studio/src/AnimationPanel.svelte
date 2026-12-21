@@ -1,6 +1,7 @@
 <script lang="ts">
   import { sequenceAt, type Playback, type Asset } from "@orbit/core";
-  import { thumbnail } from "./atlas";
+  import { useEditor } from "$editor/EditorContext.svelte";
+  const { thumbnail } = useEditor().services.atlas;
   import {
     Play,
     Pause,

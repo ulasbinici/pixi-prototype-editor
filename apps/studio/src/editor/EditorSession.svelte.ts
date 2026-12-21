@@ -8,7 +8,7 @@ import {
   round,
   type Frame,
 } from "../keyframes";
-import { pack, importSheet } from "../atlas";
+
 import { onMount } from "svelte";
 import { recordChange, stepHistory } from "./History";
 import { blank, sprite, uid, manifestName } from "@orbit/core";
@@ -36,34 +36,20 @@ import {
   type Field,
   type FontAsset,
 } from "@orbit/core";
-import {
-  app,
-  refresh,
-  render,
-  registerFont,
-  glyphs,
-  register,
-  hit,
-  bounds,
-  download,
-  readFile,
-  openProject,
-  prune,
-} from "../editor";
+
 import { AudioPlayer } from "@orbit/runtime";
 import { audioFormat, type SoundClip, type SoundAsset } from "@orbit/core";
-import { audioBank, importAudio } from "../editor";
-import { importRigs, rigItem } from "../editor";
+
 import { type Sources, type FieldSpec, type Binding } from "../scripts/model";
 import { prepare, runScripts } from "../scripts/play";
 import { loadFolderFiles } from "@orbit/core";
-import { projectFiles, readProjectFiles } from "../editor";
+
 import {
   folderPicker,
   openFolder,
   writeFolder,
   type Folder as ProjectFolder,
-} from "../project-folder";
+} from "../services/project/folder";
 import {
   playback,
   sequenceAt,
@@ -71,7 +57,24 @@ import {
   type Playback,
   type Cue,
 } from "@orbit/core";
+import { createServices } from "../services/createServices";
+import { readFile } from "../services/project/files";
 export function createSession() {
+  const services = createServices();
+  const { app, assets, renderer, project: projectIO, atlas } = services;
+  const { refresh, render, hit, bounds } = renderer;
+  const {
+    registerFont,
+    glyphs,
+    register,
+    prune,
+    audioBank,
+    importAudio,
+    importRigs,
+    rigItem,
+  } = assets;
+  const { download, openProject, projectFiles, readProjectFiles } = projectIO;
+  const { pack, importSheet } = atlas;
   const mixer = new AudioPlayer();
   let soundId = $state("");
   function selectSound(c: SoundClip) {
@@ -618,6 +621,9 @@ export function createSession() {
     return () => {
       mixer.stop();
       cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      teardown();
+      services.dispose();
     };
   });
   const z = $derived(
@@ -2018,7 +2024,7 @@ export function createSession() {
       try {
         const build = await prepare(s, sources);
         if (version !== generation) return;
-        run = runScripts(s, build, () => time, logLine, failed);
+        run = runScripts(audioBank, s, build, () => time, logLine, failed);
         logLine("Run · " + s.name);
       } catch (e) {
         failed(String(e));
@@ -2133,6 +2139,7 @@ export function createSession() {
         : n;
   }
   return {
+    services,
     get soundId() {
       return soundId;
     },

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { SoundAsset, SoundClip } from "@orbit/core";
-  import { audioBank } from "./editor";
+  import { useEditor } from "$editor/EditorContext.svelte";
+  const { audioBank } = useEditor().services.assets;
   import Waveform from "./Waveform.svelte";
   let {
     assets,

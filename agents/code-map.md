@@ -13,9 +13,10 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 | Inspector | `App.svelte` | Scene fields, type-specific object fields, transform controls and script bindings |
 | Timeline | `App.svelte`, `keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
 | Animated sprite inspector | `AnimationPanel.svelte` | Sequence selection, frame ordering, preview and key callbacks. The main timeline lives in App |
-| Asset browser | `App.svelte`, `atlas.ts` | Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
-| Pixi and resources | `editor.ts` | Application, resource maps, registration, rendering, hit testing, bounds and cleanup. Also owns project import and download adapters |
-| Local folders | `project-folder.ts` | Browser directory handles, folder reads and writes |
+| Asset browser | `App.svelte`, `services/assets/atlas.ts` | Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
+| Pixi and resources | `services/renderer/EditorRenderer.ts` | Rendering, hit testing and bounds |
+| Session services | `services/createServices.ts`, `services/assets/AssetStore.ts`, `services/project/ProjectIO.ts` | Pixi lifecycle, asset registration, project import and download adapters |
+| Local folders | `services/project/folder.ts` | Browser directory handles, folder reads and writes |
 | Sound | `SoundFields.svelte`, `SoundClipModal.svelte`, `Waveform.svelte` | Inspector controls, clip editing dialog and waveform visualization |
 | Shared presentation | `Modal.svelte`, `style.css` | Dialog shell and global styling. Check global selectors when changing markup |
 | Script authoring | `ScriptPanel.svelte`, `scripts/ide.ts`, `scripts/types.worker.js` | Source editor, Monaco integration and TypeScript worker |
@@ -39,5 +40,5 @@ Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` a
 
 - **A drag changes the wrong key.** Start in the session's pointer handlers. Trace the selected time and object through `keyframes.ts`, then compare the saved track with Core's sampling at that time.
 - **An edit disappears after reload.** Compare the draft passed to `commitScene` with `serializeScene`, `buildProjectFiles` and `readProjectFiles`. Check the Studio folder adapter if only directory saves fail.
-- **Preview differs from the standalone player.** Compare Studio's `editor.ts` with Runtime's `player/player.ts` using the same scene and timestamp. Inspect shared timing before adding a renderer-specific fix.
+- **Preview differs from the standalone player.** Compare Studio's `services/renderer/EditorRenderer.ts` with Runtime's `player/player.ts` using the same scene and timestamp. Inspect shared timing before adding a renderer-specific fix.
 - **An example needs changes.** Start at the [Space example manifest](../example-projects/space-example/demo.project.orbit). Follow its relative references. Keep examples independent of Studio imports.

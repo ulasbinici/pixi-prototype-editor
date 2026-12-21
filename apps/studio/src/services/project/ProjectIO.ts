@@ -1,0 +1,149 @@
+import {
+  serializeScene,
+  buildProjectFiles,
+  readProjectFiles as decodeProject,
+  type Files,
+} from "@orbit/core";
+import { decodeAudio } from "@orbit/runtime";
+import { parseRegions } from "@orbit/core";
+import { atlasJSON, validateRegions, type Scene } from "@orbit/core";
+import { unzipSync, zipSync, strToU8 } from "fflate";
+import { saveBlob, readFile } from "../project/files";
+import type { AssetStore } from "../assets/AssetStore";
+
+export function createProjectIO({
+  rigFiles,
+  sources,
+  fonts,
+  audioBank,
+  registerFont,
+  registerRig,
+  register,
+}: AssetStore) {
+  function sceneFiles(s: Scene, zip: boolean) {
+    const { json, assets } = serializeScene(s);
+    const files: Record<string, Uint8Array> = { "scene.json": strToU8(json) };
+    if (zip)
+      for (const [index, a] of s.assets.entries()) {
+        if (a.spine) {
+          Object.assign(files, rigFiles.get(a.id));
+          continue;
+        }
+        if (a.frames)
+          files[assets[index].path] = strToU8(
+            atlasJSON(a, a.path.slice("assets/".length)),
+          );
+        const src = sources.get(a.id);
+        if (!src) throw Error("Missing " + a.name);
+        files[a.path] = Uint8Array.from(atob(src.split(",")[1]), (ch) =>
+          ch.charCodeAt(0),
+        );
+      }
+    if (zip)
+      for (const f of s.fonts ?? []) {
+        const entry = fonts.get(f.id)!;
+        files[f.path] = entry.bytes;
+        if (f.page) files[f.page] = entry.page!;
+      }
+    if (zip)
+      for (const asset of s.sounds ?? []) {
+        const data = audioBank.get(asset.id)!;
+        files[asset.path] = data.bytes;
+        if (asset.map) files[asset.map] = data.json!;
+      }
+    return files;
+  }
+  function projectFiles(
+    scenes: Scene[],
+    active: number,
+    scripts: Record<string, string>,
+    folder: boolean | { name: string; paths: string[] } = false,
+  ) {
+    return buildProjectFiles(
+      (s) => sceneFiles(s, true),
+      scenes,
+      active,
+      scripts,
+      folder,
+    );
+  }
+  function download(
+    s: Scene,
+    zip: boolean,
+    scenes: Scene[] = [s],
+    scripts: Record<string, string> = {},
+  ) {
+    const files = zip
+      ? projectFiles(scenes, scenes.indexOf(s), scripts)
+      : sceneFiles(s, false);
+    saveBlob(
+      zip ? s.name + ".zip" : "scene.json",
+      zip
+        ? new Blob([new Uint8Array(zipSync(files, { level: 0 }))])
+        : new Blob([new Uint8Array(files["scene.json"])], {
+            type: "application/json",
+          }),
+    );
+  }
+  async function openProject(file: File) {
+    const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
+    return readProjectFiles(files);
+  }
+  function readProjectFiles(files: Files) {
+    return decodeProject(files, hydrateScene);
+  }
+  async function hydrateScene(s: Scene, read: (path: string) => Uint8Array) {
+    for (const f of s.fonts ?? [])
+      await registerFont(f, read(f.path), f.page ? read(f.page) : undefined);
+    for (const a of s.sounds ?? []) {
+      const bytes = read(a.path);
+      if (!bytes) throw Error("Missing " + a.path);
+      const data = await decodeAudio(bytes, a.map ? read(a.map) : undefined);
+      const id = crypto.randomUUID();
+      for (const c of s.audioClips ?? []) if (c.asset === a.id) c.asset = id;
+      for (const item of s.items)
+        for (const b of item.components ?? [])
+          for (const [key, v] of Object.entries(b.values))
+            if (typeof v === "string" && v.startsWith(a.id + "/"))
+              b.values[key] = id + v.slice(a.id.length);
+      a.id = id;
+      a.duration = data.buffer.duration;
+      a.regions = parseRegions(data.json, a.duration);
+      audioBank.set(id, data);
+    }
+    const replacements = new Map<string, string>();
+    for (const a of s.assets) {
+      if (!read(a.path)) throw Error("Missing " + a.path);
+      const key = crypto.randomUUID();
+      if (a.spine) {
+        const asset = await registerRig(
+          key,
+          a.name,
+          a.path,
+          a.spine.atlas,
+          async (k) => {
+            if (!read(k)) throw Error("Missing " + k);
+            return read(k);
+          },
+        );
+        replacements.set(a.id, key);
+        Object.assign(a, asset);
+        continue;
+      }
+      const type = a.path.toLowerCase().endsWith(".png")
+        ? "image/png"
+        : "image/webp";
+      const img = await register(
+        key,
+        await readFile(new Blob([new Uint8Array(read(a.path))], { type })),
+      );
+      if (a.frames) validateRegions(a.frames, img.width, img.height);
+      replacements.set(a.id, key);
+      a.id = key;
+    }
+    for (const i of s.items)
+      if (!i.group && i.asset) i.asset = replacements.get(i.asset)!;
+  }
+
+  return { projectFiles, download, openProject, readProjectFiles };
+}
