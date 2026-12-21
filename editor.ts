@@ -1,3 +1,46 @@
+import {
+  decodeAudio,
+  parseRegions,
+  audioFormat,
+  type AudioData,
+  type SoundAsset,
+} from "./audio";
+export const audioBank = new Map<string, AudioData>();
+export async function importAudio(files: File[]) {
+  const audio = files.filter((f) => audioFormat.test(f.name)),
+    maps = files.filter((f) => /\.json$/i.test(f.name));
+  const result: SoundAsset[] = [];
+  const loaded = new Map<string, AudioData>();
+  const used = new Set<File>();
+  for (const file of audio) {
+    const base = file.name.replace(audioFormat, "");
+    const map =
+      maps.find((m) => m.name === base + ".json") ??
+      (maps.length === 1 && audio.length === 1 ? maps[0] : undefined);
+    if (map) used.add(map);
+    const json = map ? new Uint8Array(await map.arrayBuffer()) : undefined;
+    const data = await decodeAudio(
+      new Uint8Array(await file.arrayBuffer()),
+      json,
+    );
+    const id = crypto.randomUUID(),
+      duration = data.buffer.duration;
+    const regions = parseRegions(json, duration);
+    result.push({
+      id,
+      name: file.name,
+      path: "audio/" + id + file.name.slice(base.length),
+      map: map ? "audio/" + id + ".json" : undefined,
+      duration,
+      regions,
+    });
+    loaded.set(id, data);
+  }
+  if (used.size !== maps.length)
+    throw Error("Select matching sound and JSON filenames");
+  loaded.forEach((v, k) => audioBank.set(k, v));
+  return result;
+}
 import { world, drawOrder, ancestors, subtree, matrix } from "./scene";
 import type { Item } from "./runtime";
 import { Application, Texture, Cache, type BitmapFont } from "pixi.js";
@@ -276,7 +319,11 @@ export function download(s: Scene, zip: boolean) {
   );
   if (new Set(assets.map((a) => a.path)).size !== assets.length)
     throw Error("Duplicate asset path");
-  const json = JSON.stringify({ ...s, assets }, null, 2);
+  const json = JSON.stringify(
+    { ...s, assets, sounds: s.sounds?.map(({ regions, ...asset }) => asset) },
+    null,
+    2,
+  );
   const files: Record<string, Uint8Array> = { "scene.json": strToU8(json) };
   if (zip)
     for (const [index, a] of s.assets.entries()) {
@@ -299,6 +346,12 @@ export function download(s: Scene, zip: boolean) {
       const entry = fonts.get(f.id)!;
       files[f.path] = entry.bytes;
       if (f.page) files[f.page] = entry.page!;
+    }
+  if (zip)
+    for (const asset of s.sounds ?? []) {
+      const data = audioBank.get(asset.id)!;
+      files[asset.path] = data.bytes;
+      if (asset.map) files[asset.map] = data.json!;
     }
   saveBlob(
     zip ? s.name + ".zip" : "scene.json",
@@ -331,6 +384,17 @@ export async function openProject(file: File) {
   });
   for (const f of s.fonts ?? [])
     await registerFont(f, files[f.path], f.page ? files[f.page] : undefined);
+  for (const a of s.sounds ?? []) {
+    const bytes = files[a.path];
+    if (!bytes) throw Error("Missing " + a.path);
+    const data = await decodeAudio(bytes, a.map ? files[a.map] : undefined);
+    const id = crypto.randomUUID();
+    for (const c of s.audioClips ?? []) if (c.asset === a.id) c.asset = id;
+    a.id = id;
+    a.duration = data.buffer.duration;
+    a.regions = parseRegions(data.json, a.duration);
+    audioBank.set(id, data);
+  }
   const replacements = new Map<string, string>();
   for (const a of s.assets) {
     if (!files[a.path]) throw Error("Missing " + a.path);
@@ -366,6 +430,7 @@ export async function openProject(file: File) {
   return s;
 }
 export function prune(keep: Set<string>) {
+  for (const id of audioBank.keys()) if (!keep.has(id)) audioBank.delete(id);
   for (const [id, r] of rigs)
     if (!keep.has(id)) {
       r.dispose();

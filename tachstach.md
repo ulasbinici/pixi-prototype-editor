@@ -28,7 +28,7 @@ GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin k
 ## Modül adayları
 
 - Spine için [spine-pixi-v8](https://esotericsoftware.com/spine-pixi). Spine 4.2.43 örnekleri için @esotericsoftware/spine-pixi-v8 4.2.121 sabitlendi. Pixi ticker yerine sahne saati kullanılıyor.
-- Ses için @pixi/sound, efektler için pixi-filters. İlgili modül geldiğinde uyumluluk testi yapılacak.
+- Ses için @pixi/sound 6.2.0 kullanılıyor. Sesler ortak Web Audio saatinde AudioBufferSourceNode ile zamanlanır ve GainNode üzerinden Pixi ses çıkışına bağlanır. Efektler için pixi-filters değerlendirilecek.
 - Motion Path için eğri verisi, zamanlama ve çizim aracı ayrı tutulacak. Aynı yolu farklı sürelerle oynatabilmeliyiz.
 - Particle için ilk aday mevcut rb/particle kaynakları. Önce aşağıdaki küçük entegrasyon denemesini yapalım.
 - 3D için önce somut bir kullanım örneği seçelim. Perspektif, kamera derinliği veya gerçek model ihtiyacına göre karar verelim.

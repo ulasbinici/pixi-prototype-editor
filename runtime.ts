@@ -1,3 +1,13 @@
+import {
+  AudioPlayer,
+  checkSounds,
+  clipLength,
+  decodeAudio,
+  parseRegions,
+  type SoundAsset,
+  type SoundClip,
+  type AudioData,
+} from "./audio";
 import { modes, playbackMode, type Mode } from "./playback";
 import {
   readRig,
@@ -228,7 +238,11 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
   };
 }
 export function duration(s: Scene) {
-  let end = Math.max(0, ...s.clips.map((c) => c.start + c.duration));
+  let end = Math.max(
+    0,
+    ...(s.audioClips ?? []).map((c) => c.start + clipLength(s, c)),
+    ...s.clips.map((c) => c.start + c.duration),
+  );
   for (const i of s.items)
     if (i.playback) {
       const p = i.playback;
@@ -315,6 +329,8 @@ export type Clip = {
   ease: string;
 };
 export type Scene = {
+  sounds?: SoundAsset[];
+  audioClips?: SoundClip[];
   fonts?: FontAsset[];
   layers?: { id: string; name: string }[];
   version: 1;
@@ -503,6 +519,7 @@ export function tree(s: Scene, collapsed: string[] = [], front = false) {
   return rows;
 }
 export function check(s: Scene) {
+  checkSounds(s);
   for (const a of s.assets) validateAnimations(a);
   for (const i of s.items)
     if (i.playback) {
@@ -829,6 +846,14 @@ export async function resolveSheets(
       a.path = "assets/" + file;
     }),
   );
+  for (const a of scene.sounds ?? []) {
+    if (a.map && !/^audio\/[\w-]+\.json$/.test(a.map))
+      throw Error("Invalid audio map path");
+    a.regions = parseRegions(
+      a.map ? new TextEncoder().encode(await read(a.map)) : undefined,
+      a.duration,
+    );
+  }
   check(scene);
 }
 export async function loadScene(url: string) {
@@ -878,11 +903,43 @@ export async function loadScene(url: string) {
       textures.set(a.id, Texture.from(image));
     }),
   );
+  const bank = new Map<string, AudioData>();
+  for (const asset of scene.sounds ?? []) {
+    const res = await fetch(new URL(asset.path, response.url));
+    if (!res.ok) throw Error("Missing " + asset.path);
+    bank.set(
+      asset.id,
+      await decodeAudio(new Uint8Array(await res.arrayBuffer())),
+    );
+  }
+  const audio = new AudioPlayer();
   const view = player(scene, textures, rigs);
+  view.timeline.eventCallback("onComplete", () => audio.stop());
   return {
     ...view,
     scene,
+    play() {
+      if (view.timeline.time() >= view.timeline.duration()) view.seek(0);
+      view.timeline.play();
+      return audio.play(scene, bank, view.timeline.time());
+    },
+    pause() {
+      view.timeline.pause();
+      audio.stop();
+    },
+    stop() {
+      view.timeline.pause();
+      audio.stop();
+      view.seek(0);
+    },
+    seek(t: number) {
+      view.timeline.pause();
+      audio.stop();
+      view.seek(t);
+    },
     destroy() {
+      audio.stop();
+      bank.clear();
       view.destroy();
       rigs.forEach((r) => r.dispose());
       release.forEach((fn) => fn());

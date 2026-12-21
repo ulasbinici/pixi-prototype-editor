@@ -1061,3 +1061,51 @@ textarea {
   background: #512932;
   box-shadow: inset 0 0 0 1px #ab495a;
 }
+.waveBox {
+  position: relative;
+  width: 92px;
+  height: 70px;
+  padding: 6px;
+  background: #12151c;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.waveBox small {
+  position: absolute;
+  bottom: 3px;
+  left: 5px;
+  color: #bce5fd;
+  font: 10px monospace;
+}
+.assetBadge.sound {
+  color: #72d7fc;
+}
+.audioBlock {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  background: #214d66;
+  border: 1px solid #4383a6;
+  color: #bbebff;
+  white-space: nowrap;
+  display: block;
+  overflow: hidden;
+  min-width: 8px;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  text-align: left;
+  cursor: ew-resize;
+  padding: 0 6px;
+}
+.audioBlock.muted {
+  opacity: 0.45;
+}
+.audioBlock:hover {
+  background: #2d6581;
+}
+.property .soundName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+}

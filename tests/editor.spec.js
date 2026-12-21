@@ -1161,3 +1161,172 @@ test("drag a Spine Boy end key and auto-key the midpoint", async ({ page }) => {
   await expect(page.getByLabel("Position X key 1.5")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("sound clips use the right sprite, stop and survive reload", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.addInitScript(() => {
+    window.cues = [];
+    const proto = AudioBufferSourceNode.prototype;
+    const start = proto.start,
+      stop = proto.stop;
+    proto.start = function (...args) {
+      if (this.buffer?.duration > 1.9) {
+        this.log = {
+          args,
+          loop: this.loop,
+          from: this.loopStart,
+          to: this.loopEnd,
+          speed: this.playbackRate.value,
+          peak: Math.max(...this.buffer.getChannelData(0).slice(0, 1024)),
+          stopped: false,
+        };
+        window.cues.push(this.log);
+      }
+      return start.apply(this, args);
+    };
+    proto.stop = function (...args) {
+      if (this.log) this.log.stopped = true;
+      return stop.apply(this, args);
+    };
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  const save = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByTitle("Save project ZIP").click();
+    return readFile(await (await pending).path());
+  };
+  const reopen = async (buffer) => {
+    await page.getByTitle("New scene").click();
+    await page.getByRole("dialog").getByText("Create scene").click();
+    await page.locator("input[type=file]").first().setInputFiles({
+      name: "scene.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Open project" })
+      .click();
+  };
+
+  const events = () => page.evaluate(() => window.cues);
+  await page.getByTitle("Import sample audio sprite").click();
+  await page.getByLabel("Audio sprite").selectOption("Portal");
+  await expect(
+    page.getByRole("checkbox", { name: "Loop", exact: true }),
+  ).toBeChecked();
+  await page.getByLabel("Sound start").fill("0.5");
+  await page.getByLabel("Sound speed").fill("2");
+  await page.getByText("Save clip").click();
+  const clock = page.getByLabel("Playhead seconds");
+  await clock.fill("0.6");
+  await clock.press("Tab");
+  expect(await events()).toHaveLength(0);
+  const play = page.getByTitle("Play / Pause timeline");
+  await play.click();
+  await expect.poll(async () => (await events()).length).toBe(1);
+  await play.click();
+  const [cue] = await events();
+  expect(cue.args[1]).toBeCloseTo(1.7, 3);
+  expect(cue).toMatchObject({
+    speed: 2,
+    from: 1.5,
+    to: 2,
+    loop: true,
+    stopped: true,
+  });
+  expect(cue.peak).toBeGreaterThan(0.01);
+  await page.getByTitle("Play continuously / Pause").click();
+  await page.getByTitle("Stop", { exact: true }).click();
+  await expect.poll(async () => (await events()).at(-1).stopped).toBe(true);
+  await page.getByTitle("Edit sound Portal").click();
+  await page.getByLabel("Audio sprite").selectOption("Coin");
+  await page.getByText("Save clip").click();
+  await page.getByText("Assets", { exact: true }).click();
+  await page
+    .locator("input[type=file]")
+    .last()
+    .setInputFiles("public/examples/orbit-sfx/orbit.wav");
+  await page.getByText("Save clip").click();
+  await expect(page.locator(".audioBlock")).toHaveCount(2);
+  await page.getByTitle("Mute clip", { exact: true }).last().click();
+  const zip = await save(),
+    data = unzipSync(zip);
+  expect(Object.keys(data).filter((k) => k.startsWith("audio/"))).toHaveLength(
+    3,
+  );
+  const doc = JSON.parse(strFromU8(data["scene.json"]));
+  expect(doc.sounds[0].regions).toBeUndefined();
+  expect(doc.audioClips[1].muted).toBe(true);
+  await reopen(zip);
+  await expect(page.locator(".soundTile")).toHaveCount(2);
+  await page.getByText("Timeline", { exact: true }).click();
+  await expect(page.getByTitle("Edit sound Coin")).toBeVisible();
+  await page.screenshot({ path: "test-results/sound.png" });
+  const block = page.getByTitle("Edit sound Coin");
+  const box = await block.boundingBox();
+  await page.mouse.move(box.x + 6, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 70, box.y + 10, { steps: 4 });
+  await page.mouse.up();
+  await block.click();
+  expect(
+    Number(await page.getByLabel("Sound start").inputValue()),
+  ).toBeGreaterThan(0.5);
+  await page.getByText("Delete clip").click();
+  await expect(block).toHaveCount(0);
+  await page.getByTitle("Undo").click();
+  await expect(block).toHaveCount(1);
+  await page.getByTitle("New scene").click();
+  await page.getByRole("dialog").getByText("Create scene").click();
+  await page.getByText("Timeline", { exact: true }).click();
+  await clock.fill("1.25");
+  await clock.press("Tab");
+  const audioFile = await readFile("public/examples/orbit-sfx/orbit.wav");
+  await page
+    .locator("input[type=file]")
+    .last()
+    .setInputFiles([
+      { name: "music.wav", mimeType: "audio/wav", buffer: audioFile },
+      {
+        name: "music.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ sprite: { Pulse: [300, 400] } })),
+      },
+    ]);
+  await expect(page.getByLabel("Sound start")).toHaveValue("1.25");
+  await page.getByText("Save clip").click();
+  await expect(page.getByTitle("Edit sound Pulse")).toBeVisible();
+  await page.getByTitle("Stop", { exact: true }).click();
+  await play.click();
+  await expect
+    .poll(async () => (await events()).at(-1).args[1])
+    .toBeCloseTo(0.3);
+  const last = (await events()).at(-1);
+  expect(last.args[2]).toBeCloseTo(0.4);
+  await page.getByTitle("Stop", { exact: true }).click();
+  const entry = await openRuntime(page, data);
+  const audio = await page.evaluate(async (file) => {
+    const { loadScene } = await import("./" + file);
+    const view = await loadScene("scene.json");
+    view.seek(0.6);
+    await view.play();
+    view.pause();
+    view.destroy();
+    return window.cues;
+  }, entry.fileName);
+  expect(audio).toHaveLength(1);
+  expect(audio[0].args[1]).toBeCloseTo(0.7, 1);
+  expect(audio[0].args[2]).toBeCloseTo(0.3, 1);
+  expect(errors).toEqual([]);
+});

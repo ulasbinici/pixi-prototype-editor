@@ -6,10 +6,20 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
-## Sıradaki sürümler
+## v0.6 · Sound & Audio Sprite
 
-1. **v0.6 · Sound & Audio Sprite** — Yerel ses dosyaları, JSON audio sprite ve Timeline ile senkron oynatma.
-2. **v0.7 · Motion Path Editor** — Hareket yolu çizimi, düzenleme ve Timeline entegrasyonu.
+1. **Assets → Orbit SFX** ile [örnek WAV ve JSON çiftini](public/examples/orbit-sfx) yükle. Laser, Coin, Launch veya Portal seç. Kendi sesin için sol araç çubuğundaki hoparlörle dosyayı ve varsa JSON’unu birlikte aç.
+2. Start, Speed, Volume, Loop ve Mute ayarlarını yapıp **Save clip** ile kaydet. Timeline’daki mavi bloğu sürükleyerek zamanı değiştir veya tıklayıp düzenle. **+ Sound** ile yeni klip ekle. Her klip kendi satırındadır ve aynı anda çalabilir.
+3. Düzenlerken ve zaman imlecini sürüklerken ses çalmaz. Play, imlecin bulunduğu noktadan devam eder. Loop açık kliplerin bloğu bir çevrimi gösterir. Normal Play sahnenin sonunda, sürekli Play ise Stop veya Pause ile susar.
+4. Ctrl+S ile ses ve varsa kaynak JSON’u ZIP içindeki audio/ klasörüne kaydet. Export JSON yalnızca sahneyi ve dosya referanslarını verir.
+
+Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları kullanılabilir. Birden çok ses ve JSON seçerken dosya adlarını uzantı dışında aynı tut. Örneğin orbit.wav ve orbit.json. `spritemap` nesnesi saniye cinsinden başlangıç ve bitiş alır. Howler `sprite` dizileri milisaniye cinsinden başlangıç ve süre alır.
+
+```json
+{ "spritemap": { "Coin": { "start": 0.5, "end": 1 }, "Portal": { "start": 1.5, "end": 2, "loop": true } } }
+```
+
+Sırada **v0.7 · Motion Path Editor** var.
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 
@@ -109,18 +119,20 @@ Node.js 24 ile test edildi. Proje klasöründe `npm ci` ve ardından `npm run de
 
 İlk aktarımda ZIP içeriğini hedef projenin statik dosya dizininde bir klasöre çıkar. Atlas dosyaları, görseller ve yolları değişmediği sürece sonraki düzenlemelerde Export JSON ile sadece scene.json dosyasını güncelle.
 
-PixiJS 8 ve GSAP 3 kullanan TypeScript projesine [runtime.ts](runtime.ts), [playback.ts](playback.ts) ve [spine.ts](spine.ts) dosyalarını birlikte kopyala. `@esotericsoftware/spine-pixi-v8@4.2.121` paketini kur. Runtime modülünü PixiJS uygulamasını başlatmadan önce içe aktar. Aşağıdaki örnekte app, başlatılmış PixiJS uygulamasıdır.
+PixiJS 8 ve GSAP 3 kullanan TypeScript projesine [runtime.ts](runtime.ts), [playback.ts](playback.ts), [audio.ts](audio.ts) ve [spine.ts](spine.ts) dosyalarını birlikte kopyala. `@esotericsoftware/spine-pixi-v8@4.2.121` ve `@pixi/sound@6.2.0` paketlerini kur. Runtime modülünü PixiJS uygulamasını başlatmadan önce içe aktar. Aşağıdaki örnekte app, başlatılmış PixiJS uygulamasıdır.
 
 ```ts
 import { loadScene } from "./runtime";
 
 const view = await loadScene("/lunar/scene.json");
 app.stage.addChild(view.container);
-view.timeline.play();
+// Ses için kullanıcı etkileşiminde başlat.
+playButton.onclick = () => view.play();
+// view.pause(), view.seek(saniye) ve view.stop() sesleri de durdurur.
 // Sahneyi kaldırırken view.destroy() çağır.
 ```
 
-Oynatıcı hedef uygulamanın tuval boyutunu ve arka planını değiştirmez. Bu değerleri view.scene üzerinden okuyabilirsin. Ses, parçacık ve yol düzenleme henüz geliştirme planında.
+Oynatıcı hedef uygulamanın tuval boyutunu ve arka planını değiştirmez. Bu değerleri view.scene üzerinden okuyabilirsin. Parçacık ve yol düzenleme henüz geliştirme planında.
 
 - [Özellikler ve geliştirme sırası](features.md)
 - [Teknoloji önerileri ve açık kararlar](tachstach.md)

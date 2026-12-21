@@ -103,6 +103,104 @@
     prune,
   } from "./editor";
 
+  import {
+    AudioPlayer,
+    audioFormat,
+    clipLength,
+    type SoundClip,
+    type SoundAsset,
+  } from "./audio";
+  import { audioBank, importAudio } from "./editor";
+  import SoundClipModal from "./SoundClipModal.svelte";
+  import Waveform from "./Waveform.svelte";
+  import { Volume2, VolumeX } from "lucide-svelte";
+  const mixer = new AudioPlayer();
+  let audioDraft = $state.raw<SoundClip>();
+  let audioDrag = $state.raw<SoundClip>();
+  let suppressSoundClick = false;
+  function soundDialog(asset?: SoundAsset, clip?: SoundClip) {
+    if (!asset) {
+      files.click();
+      return;
+    }
+    seek(time);
+    audioDraft = clip ?? {
+      id: uid(),
+      asset: asset.id,
+      region: asset.regions[0].name,
+      start: round(time),
+      speed: 1,
+      loop: asset.regions[0].loop,
+      volume: 1,
+      muted: false,
+    };
+  }
+  function saveSound(c: SoundClip, remove = false, keepTime = false) {
+    audioDraft = undefined;
+    const at = remove || keepTime ? time : c.start;
+    update((d) => {
+      const list = (d.audioClips ??= []);
+      const index = list.findIndex((k) => k.id === c.id);
+      if (remove) list.splice(index, 1);
+      else if (index >= 0) list[index] = c;
+      else list.push(c);
+    });
+    tab = "Timeline";
+    seek(at);
+  }
+  function moveSound(e: PointerEvent, c: SoundClip) {
+    if (e.button !== 0) return;
+    suppressSoundClick = false;
+    const button = e.currentTarget as HTMLButtonElement;
+    button.setPointerCapture(e.pointerId);
+    const width = button.parentElement!.getBoundingClientRect().width;
+    seek(c.start);
+    drag = (m) => {
+      if (!audioDrag && Math.abs(m.clientX - e.clientX) < 3) return;
+      const start = Math.max(
+        0,
+        Math.min(
+          span,
+          Math.round(
+            (c.start + ((m.clientX - e.clientX) * span) / width) * 100,
+          ) / 100,
+        ),
+      );
+      audioDrag = { ...c, start };
+      seek(start);
+    };
+  }
+  async function exampleAudio() {
+    try {
+      const list = await Promise.all(
+        ["orbit.wav", "orbit.json"].map(async (name) => {
+          const response = await fetch(
+            import.meta.env.BASE_URL + "examples/orbit-sfx/" + name,
+          );
+          if (!response.ok) throw Error("Missing " + name);
+          return new File([await response.blob()], name);
+        }),
+      );
+      await addSounds(list, true);
+    } catch (e) {
+      error(e);
+    }
+  }
+  async function addSounds(list: File[], place: boolean) {
+    try {
+      const at = time;
+      const assets = await importAudio(list);
+      browseSheet("");
+      update((d) => (d.sounds ??= []).push(...assets));
+      if (place) {
+        seek(at);
+        soundDialog(assets[0]);
+      }
+    } catch (e) {
+      error(e);
+    }
+  }
+
   let s = $state.raw(blank()),
     selected = $state.raw(""),
     ready = $state.raw(false),
@@ -168,6 +266,7 @@
     playing = !playing;
   }
   function stop() {
+    mixer.stop();
     continuous = false;
     solo = false;
     scrubbingClip = false;
@@ -262,6 +361,7 @@
         time += (now - last) / 1000;
         if (!continuous && time >= end) {
           time = end;
+          mixer.stop();
           playing = false;
         }
       }
@@ -286,7 +386,10 @@
       loop(performance.now());
     }
     init().catch((e) => (message = "Renderer: " + String(e)));
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      mixer.stop();
+      cancelAnimationFrame(frame);
+    };
   });
   const z = $derived(
     Math.max(0.01, Math.min((vw - 70) / s.width, (vh - 70) / s.height)) * zoom,
@@ -314,6 +417,7 @@
   );
   const step = $derived(span <= 5 ? 0.5 : span <= 10 ? 1 : Math.ceil(span / 8));
   function seek(t: number) {
+    mixer.stop();
     continuous = false;
     solo = false;
     playing = false;
@@ -455,7 +559,9 @@
       );
       prune(
         new Set(
-          [...past, s, ...future].flatMap((d) => d.assets.map((a) => a.id)),
+          [...past, s, ...future].flatMap((d) =>
+            [...d.assets, ...(d.sounds ?? [])].map((a) => a.id),
+          ),
         ),
       );
     }
@@ -967,6 +1073,11 @@
     };
   }
   function dropCue() {
+    if (audioDrag) {
+      suppressSoundClick = true;
+      saveSound(audioDrag);
+      audioDrag = undefined;
+    }
     drag = undefined;
     if (!movingCue) return;
     const { key, c, t } = movingCue;
@@ -1181,6 +1292,16 @@
     if (obj && draft !== obj.text) edit({ text: draft });
   }
   async function importImages(list: File[], x?: number, y?: number) {
+    if (list.some((f) => audioFormat.test(f.name))) {
+      if (
+        list.some((f) => !audioFormat.test(f.name) && !/\.json$/i.test(f.name))
+      ) {
+        notify("Import audio separately with its optional JSON file");
+        return;
+      }
+      await addSounds(list, x !== undefined);
+      return;
+    }
     if (list.some((f) => /\.(atlas|skel)$/i.test(f.name))) {
       try {
         const assets = await importRigs(list);
@@ -1638,10 +1759,12 @@
       return;
     }
     if (playing && continuous === forever) {
+      mixer.stop();
       playing = false;
       return;
     }
     if (time >= end && (!forever || (!continuous && !playing))) time = 0;
+    mixer.play(s, audioBank, time).catch(error);
     continuous = forever;
     clipId = "";
     preview = true;
@@ -1649,6 +1772,7 @@
   }
   function key(e: KeyboardEvent) {
     if (
+      audioDraft ||
       creating ||
       editingCue ||
       question ||
@@ -1722,6 +1846,7 @@
   onpointercancel={() => {
     drag = undefined;
     movingCue = undefined;
+    audioDrag = undefined;
   }}
   ondragover={(e) => e.preventDefault()}
   ondrop={(e) => e.preventDefault()}
@@ -1820,7 +1945,7 @@
   hidden
   type="file"
   multiple
-  accept="image/png,image/webp,.atlas,.skel,.json,.ttf,.otf,.woff,.woff2,.fnt"
+  accept=".mp3,.wav,.ogg,.m4a,.aac,.webm,.flac,image/png,image/webp,.atlas,.skel,.json,.ttf,.otf,.woff,.woff2,.fnt"
   bind:this={files}
   onchange={(e) => {
     importImages([...(e.currentTarget.files ?? [])], s.width / 2, s.height / 2);
@@ -1894,6 +2019,12 @@
       <Hand />
     </button>
     <hr />
+    <button
+      title="Add sound · select audio and optional sprite JSON"
+      onclick={() => files.click()}
+    >
+      <Volume2 />
+    </button>
     <button
       title="Add Spine · select JSON or SKEL, atlas and textures"
       onclick={() => files.click()}
@@ -2948,6 +3079,9 @@
             <Download /> Atlas
           </button>
         {:else}
+          <button title="Import sample audio sprite" onclick={exampleAudio}>
+            <Volume2 />Orbit SFX
+          </button>
           <button onclick={packStart}><Grid2X2 /> Create atlas</button>
           <button
             title="Select atlas JSON and PNG or WebP together"
@@ -2960,6 +3094,12 @@
           <Plus /> Import
         </button>
       {:else}
+        <button
+          title="Add audio clip"
+          onclick={() => soundDialog(s.sounds?.[0])}
+        >
+          <Volume2 /> + Sound
+        </button>
         <button
           aria-pressed={autoKey}
           class="autoKey"
@@ -3074,6 +3214,24 @@
               </button>
             {:else}<small>No matching frames</small>{/each}
           {:else}
+            {#each s.sounds ?? [] as asset}
+              <button
+                class="soundTile"
+                title={"Add sound " + asset.name}
+                onclick={() => soundDialog(asset)}
+              >
+                <div class="waveBox">
+                  <Waveform buffer={audioBank.get(asset.id)!.buffer} /><small>
+                    {asset.map
+                      ? asset.regions.length + " cues"
+                      : asset.duration.toFixed(2) + " s"}
+                  </small>
+                </div>
+                <span class="assetBadge sound"><Volume2 /></span><span>
+                  {asset.name}
+                </span>
+              </button>
+            {/each}
             {#each s.assets as a}
               {#if a.frames}
                 <button
@@ -3137,10 +3295,10 @@
         </div>{/key}
     {:else}
       <div class="timeline">
-        {#if obj}
+        {#if obj || s.sounds?.length}
           <div class="lanes">
             <div class="line">
-              <strong>{obj.name}</strong>
+              <strong>{obj?.name ?? "Scene audio"}</strong>
               <button
                 class="lane ruler"
                 aria-label="Scrub timeline"
@@ -3154,285 +3312,349 @@
                 <mark style:left={Math.min(1, time / span) * 100 + "%"}></mark>
               </button>
             </div>
-            {#if obj.playback && live}
-              {#each fxRows as { k, label, points }}
-                <div class="line fx">
-                  <div class="property">
-                    <button
-                      class="fxAdd"
-                      disabled={blocked(obj)}
-                      title={"Add " + label.toLowerCase() + " key"}
-                      onclick={() => editCue(k)}
-                    >
-                      <span>
-                        {points.some(({ pos }) => pos === round(time))
-                          ? "◆"
-                          : "+"}
-                      </span>{label}
-                    </button>
-                    <code>
-                      {k === "name"
-                        ? live.name
-                        : k === "speed"
-                          ? live.speed + "×"
-                          : k === "skin"
-                            ? live.skin
-                            : (live.held ? "Ⅱ " : "") + (live.frame + 1)}
-                    </code>
-                  </div>
-                  <div class="lane">
-                    {#if k === "name"}
-                      {#each fxBlocks as block, i}
-                        <span
-                          class={["fxBlock", { alt: i % 2 === 1 }]}
-                          style:left={(100 * block.time) / span + "%"}
-                          style:width={(100 * block.width) / span + "%"}
-                        >
-                          {block.name}
-                          <small>
-                            · {modes[
-                              playbackMode(obj.playback, block.mode).value
-                            ]}{(block.speed ?? block.clipSpeed)
-                              ? " · " + (block.speed ?? block.clipSpeed) + "×"
-                              : ""}
-                          </small>
-                        </span>
-                      {/each}
-                    {/if}
-                    <button
-                      class="surface"
-                      disabled={blocked(obj)}
-                      aria-label={"Scrub " + label.toLowerCase()}
-                      title="Double-click or right-click to add a key"
-                      onpointerdown={(e) => {
-                        if (e.button === 0) scrub(e);
-                      }}
-                      ondblclick={(e) => editCue(k, atPointer(e))}
-                      oncontextmenu={(e) => {
-                        e.preventDefault();
-                        editCue(k, atPointer(e));
-                      }}
-                    ></button>
-                    {#each points as { c, pos }, i}
-                      {#if k !== "name"}
-                        <span
-                          class="fxValue"
-                          style:left={(100 * pos) / span + "%"}
-                          style:width={(100 *
-                            Math.max(0, (points[i + 1]?.pos ?? span) - pos)) /
-                            span +
-                            "%"}
-                        >
-                          {k === "speed"
-                            ? c.speed + "×"
+            {#each s.audioClips ?? [] as clip}
+              <div class="line">
+                <div class="property">
+                  <button
+                    title={clip.muted ? "Unmute clip" : "Mute clip"}
+                    onclick={() =>
+                      saveSound({ ...clip, muted: !clip.muted }, false, true)}
+                  >
+                    {#if clip.muted}<VolumeX />{:else}<Volume2 />{/if}
+                  </button>
+                  <button
+                    class="soundName"
+                    onclick={() =>
+                      soundDialog(
+                        s.sounds!.find((a) => a.id === clip.asset),
+                        clip,
+                      )}
+                  >
+                    {s.sounds!.find((a) => a.id === clip.asset)?.name}
+                  </button>
+                </div>
+                <div class="lane">
+                  <button
+                    class="surface"
+                    aria-label="Scrub audio"
+                    onpointerdown={scrub}
+                  ></button>
+                  <button
+                    class={["audioBlock", { muted: clip.muted }]}
+                    title={"Edit sound " + clip.region}
+                    style:left={(100 *
+                      (audioDrag?.id === clip.id
+                        ? audioDrag.start
+                        : clip.start)) /
+                      span +
+                      "%"}
+                    style:width={(100 * clipLength(s, clip)) / span + "%"}
+                    onpointerdown={(e) => moveSound(e, clip)}
+                    onclick={(e) => {
+                      if (!suppressSoundClick || !e.detail)
+                        soundDialog(
+                          s.sounds!.find((a) => a.id === clip.asset),
+                          clip,
+                        );
+                      suppressSoundClick = false;
+                    }}
+                  >
+                    {clip.loop ? "↻ " : ""}{clip.region === "Full sound"
+                      ? s.sounds!.find((a) => a.id === clip.asset)?.name
+                      : clip.region} · {clip.speed}×
+                  </button>
+                  <mark style:left={Math.min(1, time / span) * 100 + "%"}
+                  ></mark>
+                </div>
+              </div>
+            {/each}
+            {#if obj}
+              {#if obj.playback && live}
+                {#each fxRows as { k, label, points }}
+                  <div class="line fx">
+                    <div class="property">
+                      <button
+                        class="fxAdd"
+                        disabled={blocked(obj)}
+                        title={"Add " + label.toLowerCase() + " key"}
+                        onclick={() => editCue(k)}
+                      >
+                        <span>
+                          {points.some(({ pos }) => pos === round(time))
+                            ? "◆"
+                            : "+"}
+                        </span>{label}
+                      </button>
+                      <code>
+                        {k === "name"
+                          ? live.name
+                          : k === "speed"
+                            ? live.speed + "×"
                             : k === "skin"
-                              ? c.skin
-                              : c.frame == null
-                                ? "Play"
-                                : "Hold " + (c.frame + 1)}
-                        </span>
+                              ? live.skin
+                              : (live.held ? "Ⅱ " : "") + (live.frame + 1)}
+                      </code>
+                    </div>
+                    <div class="lane">
+                      {#if k === "name"}
+                        {#each fxBlocks as block, i}
+                          <span
+                            class={["fxBlock", { alt: i % 2 === 1 }]}
+                            style:left={(100 * block.time) / span + "%"}
+                            style:width={(100 * block.width) / span + "%"}
+                          >
+                            {block.name}
+                            <small>
+                              · {modes[
+                                playbackMode(obj.playback, block.mode).value
+                              ]}{(block.speed ?? block.clipSpeed)
+                                ? " · " + (block.speed ?? block.clipSpeed) + "×"
+                                : ""}
+                            </small>
+                          </span>
+                        {/each}
                       {/if}
                       <button
-                        class={["keypoint", { picked: round(time) === pos }]}
+                        class="surface"
                         disabled={blocked(obj)}
-                        style:left={(100 * pos) / span + "%"}
-                        title={"Edit " + label.toLowerCase() + " key " + c.time}
-                        onpointerdown={(e) => dragCue(e, k, c)}
+                        aria-label={"Scrub " + label.toLowerCase()}
+                        title="Double-click or right-click to add a key"
+                        onpointerdown={(e) => {
+                          if (e.button === 0) scrub(e);
+                        }}
+                        ondblclick={(e) => editCue(k, atPointer(e))}
                         oncontextmenu={(e) => {
                           e.preventDefault();
-                          editCue(k, c.time);
+                          editCue(k, atPointer(e));
                         }}
-                        onkeydown={(e) => {
-                          if (e.key === "Delete") {
-                            e.stopPropagation();
+                      ></button>
+                      {#each points as { c, pos }, i}
+                        {#if k !== "name"}
+                          <span
+                            class="fxValue"
+                            style:left={(100 * pos) / span + "%"}
+                            style:width={(100 *
+                              Math.max(0, (points[i + 1]?.pos ?? span) - pos)) /
+                              span +
+                              "%"}
+                          >
+                            {k === "speed"
+                              ? c.speed + "×"
+                              : k === "skin"
+                                ? c.skin
+                                : c.frame == null
+                                  ? "Play"
+                                  : "Hold " + (c.frame + 1)}
+                          </span>
+                        {/if}
+                        <button
+                          class={["keypoint", { picked: round(time) === pos }]}
+                          disabled={blocked(obj)}
+                          style:left={(100 * pos) / span + "%"}
+                          title={"Edit " +
+                            label.toLowerCase() +
+                            " key " +
+                            c.time}
+                          onpointerdown={(e) => dragCue(e, k, c)}
+                          oncontextmenu={(e) => {
                             e.preventDefault();
-                            writeCue(k, c);
-                          }
-                        }}
+                            editCue(k, c.time);
+                          }}
+                          onkeydown={(e) => {
+                            if (e.key === "Delete") {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              writeCue(k, c);
+                            }
+                          }}
+                          onclick={(e) => {
+                            if (!skipClick || !e.detail) editCue(k, c.time);
+                            skipClick = false;
+                          }}
+                        >
+                          ◆
+                        </button>
+                      {/each}
+                      <mark
+                        style:left={Math.min(100, (100 * time) / span) + "%"}
+                      ></mark>
+                    </div>
+                  </div>
+                {/each}
+              {/if}
+              {#each fields as f}
+                <div class={["line", { highlight: field === f }]}>
+                  <div class="property">
+                    <button
+                      title={"Add keyframe: " + names[f]}
+                      disabled={blocked(obj)}
+                      onclick={() => insert(f)}
+                      class={[
+                        "diamond",
+                        {
+                          lit: tracks
+                            .get(f)
+                            ?.some((k) => Math.abs(time - k.time) < 0.00001),
+                        },
+                      ]}
+                    >
+                      ◆
+                    </button>
+                    <button
+                      onclick={() => {
+                        field = f;
+                        clipId = "";
+                      }}
+                    >
+                      {names[f]}
+                    </button>
+                    <code>{+value(f).toFixed(2)}</code>
+                  </div>
+                  <div class="lane">
+                    <button
+                      class="surface"
+                      aria-label={"Scrub " + names[f]}
+                      onpointerdown={(e) => {
+                        field = f;
+                        scrub(e);
+                      }}
+                      ondblclick={(e) => insert(f, atPointer(e))}
+                    ></button>
+                    {#each tracks.get(f) ?? [] as k, j (k.id)}
+                      {#if j > 0}
+                        <button
+                          class="segment"
+                          title={"Incoming ease: " + k.ease}
+                          style:left={(100 * tracks.get(f)![j - 1].time) /
+                            span +
+                            "%"}
+                          style:width={(100 *
+                            (k.time - tracks.get(f)![j - 1].time)) /
+                            span +
+                            "%"}
+                          onclick={() => focusKey(f, k)}
+                          ondblclick={(e) =>
+                            insert(
+                              f,
+                              round(
+                                tracks.get(f)![j - 1].time +
+                                  ((k.time - tracks.get(f)![j - 1].time) *
+                                    atPointer(e)) /
+                                    span,
+                              ),
+                            )}
+                        >
+                          {k.ease === "none" ? "Linear" : k.ease}
+                        </button>
+                      {/if}
+                    {/each}
+                    <mark style:left={Math.min(1, time / span) * 100 + "%"}
+                    ></mark>
+                    {#each tracks.get(f) ?? [] as k (k.id)}
+                      <button
+                        class={["keypoint", { picked: k.id === clipId }]}
+                        style:left={(100 * k.time) / span + "%"}
+                        title={names[f] + " · " + k.time + "s · " + k.value}
+                        aria-label={names[f] + " key " + k.time}
+                        onpointerdown={(e) => slide(e, f, k)}
                         onclick={(e) => {
-                          if (!skipClick || !e.detail) editCue(k, c.time);
-                          skipClick = false;
+                          if (!e.detail) focusKey(f, k);
                         }}
                       >
                         ◆
                       </button>
                     {/each}
-                    <mark style:left={Math.min(100, (100 * time) / span) + "%"}
-                    ></mark>
                   </div>
                 </div>
               {/each}
             {/if}
-            {#each fields as f}
-              <div class={["line", { highlight: field === f }]}>
-                <div class="property">
-                  <button
-                    title={"Add keyframe: " + names[f]}
+          </div>
+          {#if obj}<div class="keypanel">
+              {#if current}
+                <div class="keytitle">
+                  ◆ {names[field]} <b></b><button
+                    title="Delete keyframe"
                     disabled={blocked(obj)}
-                    onclick={() => insert(f)}
-                    class={[
-                      "diamond",
-                      {
-                        lit: tracks
-                          .get(f)
-                          ?.some((k) => Math.abs(time - k.time) < 0.00001),
-                      },
-                    ]}
+                    onclick={deleteKey}
                   >
-                    ◆
+                    <Trash2 />
                   </button>
-                  <button
-                    onclick={() => {
-                      field = f;
-                      clipId = "";
-                    }}
-                  >
-                    {names[f]}
-                  </button>
-                  <code>{+value(f).toFixed(2)}</code>
                 </div>
-                <div class="lane">
-                  <button
-                    class="surface"
-                    aria-label={"Scrub " + names[f]}
-                    onpointerdown={(e) => {
-                      field = f;
-                      scrub(e);
-                    }}
-                    ondblclick={(e) => insert(f, atPointer(e))}
-                  ></button>
-                  {#each tracks.get(f) ?? [] as k, j (k.id)}
-                    {#if j > 0}
-                      <button
-                        class="segment"
-                        title={"Incoming ease: " + k.ease}
-                        style:left={(100 * tracks.get(f)![j - 1].time) / span +
-                          "%"}
-                        style:width={(100 *
-                          (k.time - tracks.get(f)![j - 1].time)) /
-                          span +
-                          "%"}
-                        onclick={() => focusKey(f, k)}
-                        ondblclick={(e) =>
-                          insert(
-                            f,
-                            round(
-                              tracks.get(f)![j - 1].time +
-                                ((k.time - tracks.get(f)![j - 1].time) *
-                                  atPointer(e)) /
-                                  span,
-                            ),
-                          )}
+                <fieldset disabled={blocked(obj)}>
+                  <div class="pair">
+                    <label>
+                      Time (s)<input
+                        aria-label="Key time"
+                        type="number"
+                        min="0"
+                        step=".01"
+                        disabled={current.time === 0}
+                        value={current.time}
+                        onchange={(e) =>
+                          modify({ time: e.currentTarget.valueAsNumber })}
+                      />
+                    </label>
+                    <label>
+                      Value<input
+                        aria-label="Key value"
+                        type="number"
+                        step="any"
+                        value={current.value}
+                        onchange={(e) =>
+                          modify({ value: e.currentTarget.valueAsNumber })}
+                      />
+                    </label>
+                  </div>
+                  {#if current.time > 0}
+                    <label>
+                      Ease in<select
+                        aria-label="Incoming ease"
+                        value={current.ease}
+                        onchange={(e) =>
+                          modify({ ease: e.currentTarget.value })}
                       >
-                        {k.ease === "none" ? "Linear" : k.ease}
-                      </button>
-                    {/if}
-                  {/each}
-                  <mark style:left={Math.min(1, time / span) * 100 + "%"}
-                  ></mark>
-                  {#each tracks.get(f) ?? [] as k (k.id)}
-                    <button
-                      class={["keypoint", { picked: k.id === clipId }]}
-                      style:left={(100 * k.time) / span + "%"}
-                      title={names[f] + " · " + k.time + "s · " + k.value}
-                      aria-label={names[f] + " key " + k.time}
-                      onpointerdown={(e) => slide(e, f, k)}
-                      onclick={(e) => {
-                        if (!e.detail) focusKey(f, k);
-                      }}
+                        {#each [...new Set( [...eases, current.ease] )] as ease}<option
+                            value={ease}
+                          >
+                            {ease === "none" ? "Linear" : ease}
+                          </option>{/each}
+                      </select>
+                    </label>
+                    <svg
+                      class="curve"
+                      viewBox="0 0 140 56"
+                      aria-label="Ease preview"
                     >
-                      ◆
-                    </button>
-                  {/each}
-                </div>
-              </div>
-            {/each}
-          </div>
-          <div class="keypanel">
-            {#if current}
-              <div class="keytitle">
-                ◆ {names[field]} <b></b><button
-                  title="Delete keyframe"
+                      <path
+                        d="M0 48 L140 10"
+                        stroke="#475065"
+                        stroke-dasharray="3 3"
+                      /><polyline
+                        points={curve(current.ease)}
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      />
+                    </svg>
+                  {:else}<small>
+                      Starting value · select the next key to edit easing.
+                    </small>{/if}
+                </fieldset>
+              {:else}
+                <div class="keytitle">◆ {names[field]}</div>
+                <p>
+                  Move the playhead and add a key. Select a diamond to edit its
+                  value and easing.
+                </p>
+                <button
+                  class="add"
                   disabled={blocked(obj)}
-                  onclick={deleteKey}
+                  onclick={() => insert(field)}
                 >
-                  <Trash2 />
+                  + Key at {time.toFixed(2)}s
                 </button>
-              </div>
-              <fieldset disabled={blocked(obj)}>
-                <div class="pair">
-                  <label>
-                    Time (s)<input
-                      aria-label="Key time"
-                      type="number"
-                      min="0"
-                      step=".01"
-                      disabled={current.time === 0}
-                      value={current.time}
-                      onchange={(e) =>
-                        modify({ time: e.currentTarget.valueAsNumber })}
-                    />
-                  </label>
-                  <label>
-                    Value<input
-                      aria-label="Key value"
-                      type="number"
-                      step="any"
-                      value={current.value}
-                      onchange={(e) =>
-                        modify({ value: e.currentTarget.valueAsNumber })}
-                    />
-                  </label>
-                </div>
-                {#if current.time > 0}
-                  <label>
-                    Ease in<select
-                      aria-label="Incoming ease"
-                      value={current.ease}
-                      onchange={(e) => modify({ ease: e.currentTarget.value })}
-                    >
-                      {#each [...new Set( [...eases, current.ease] )] as ease}<option
-                          value={ease}
-                        >
-                          {ease === "none" ? "Linear" : ease}
-                        </option>{/each}
-                    </select>
-                  </label>
-                  <svg
-                    class="curve"
-                    viewBox="0 0 140 56"
-                    aria-label="Ease preview"
-                  >
-                    <path
-                      d="M0 48 L140 10"
-                      stroke="#475065"
-                      stroke-dasharray="3 3"
-                    /><polyline
-                      points={curve(current.ease)}
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    />
-                  </svg>
-                {:else}<small>
-                    Starting value · select the next key to edit easing.
-                  </small>{/if}
-              </fieldset>
-            {:else}
-              <div class="keytitle">◆ {names[field]}</div>
-              <p>
-                Move the playhead and add a key. Select a diamond to edit its
-                value and easing.
-              </p>
-              <button
-                class="add"
-                disabled={blocked(obj)}
-                onclick={() => insert(field)}
-              >
-                + Key at {time.toFixed(2)}s
-              </button>
-            {/if}
-          </div>
+              {/if}
+            </div>{/if}
         {:else}<p>
             Select a sprite in Hierarchy to animate its properties.
           </p>{/if}
@@ -3446,7 +3668,15 @@
   <i></i>
   WebGL <i></i> GSAP
 </footer>
-{#if question}
+{#if audioDraft}
+  <SoundClipModal
+    assets={s.sounds!}
+    clip={audioDraft}
+    existing={!!s.audioClips?.some((c) => c.id === audioDraft?.id)}
+    save={saveSound}
+    cancel={() => (audioDraft = undefined)}
+  />
+{:else if question}
   <Modal
     title={question.title}
     danger
