@@ -1,3 +1,4 @@
+import { createRope } from "../components/rope";
 import { motionPose } from "../animation/path";
 import { rigNode, type Resource } from "../components/spine";
 import {
@@ -37,6 +38,7 @@ export function player(
     }
   const container = new Container();
   const sprites = new Map<string, Sprite>();
+  const ropes = new Map<string, ReturnType<typeof createRope>>();
   const states = new Map<string, Item>();
   const nodes = new Map<string, Container>();
   const layers = new Map(s.layers?.map((l) => [l.id, new RenderLayer()]));
@@ -86,16 +88,26 @@ export function player(
       show(0);
       animations.set(i.id, show);
     }
-    if (!i.group && !i.shape && i.text === undefined && !texture && !skeleton)
+    if (
+      !i.rope &&
+      !i.group &&
+      !i.shape &&
+      i.text === undefined &&
+      !texture &&
+      !skeleton
+    )
       throw Error("Missing texture: " + i.name);
+    if (i.rope) ropes.set(i.id, createRope(i, texture));
     const p = parent.addChild(
-      i.group
-        ? new Container()
-        : i.shape
-          ? new Graphics()
-          : i.text !== undefined
-            ? makeText(i)
-            : (skeleton ?? animated ?? new Sprite(texture!)),
+      i.rope
+        ? ropes.get(i.id)!.mesh
+        : i.group
+          ? new Container()
+          : i.shape
+            ? new Graphics()
+            : i.text !== undefined
+              ? makeText(i)
+              : (skeleton ?? animated ?? new Sprite(texture!)),
     );
     pose(p, i);
     nodes.set(i.id, p);
@@ -108,7 +120,13 @@ export function player(
   function sync(t = timeline.time()) {
     for (const show of animations.values()) show(t);
     states.forEach((v, id) => pose(nodes.get(id)!, motionPose(v, t)));
+    for (const [id, rope] of ropes) {
+      const item = states.get(id)!;
+      const source = states.get(item.rope!.source ?? "");
+      rope.update(item, source?.motion ?? item.motion, t);
+    }
   }
+  sync(0);
   timeline.eventCallback("onUpdate", sync);
   return {
     container,

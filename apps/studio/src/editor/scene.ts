@@ -214,6 +214,8 @@ export function paste(s: Scene, source: Scene, ids: string[]) {
         p.instance = instances.get(p.instance)!;
       }
     }
+    if (copy.rope?.source)
+      copy.rope.source = mapping.get(copy.rope.source) ?? copy.rope.source;
     copy.id = mapping.get(i.id)!;
     for (const binding of copy.components ?? []) {
       if (binding.component) {

@@ -105,6 +105,7 @@ export type Playback = {
 };
 export type Prefab = { id: string; items: Item[]; clips: Clip[] };
 export type Item = {
+  rope?: import("../mesh/rope").Rope;
   motion?: import("../animation/path").Motion;
   prefab?: { id: string; key: string; instance: string };
   components?: Binding[];

@@ -82,3 +82,5 @@ Core builds the scene manifest in `assets/manifest.ts`. Runtime `assets/AssetMan
 Path presets live in Studio `tools/PathPresets.ts`. `PathToolbar.svelte` chooses a shape and `PathShape.svelte` updates its parameters. Keep the generated knots authoritative for playback. Manual edits discard the optional preset metadata.
 
 Shared motion sampling and time mapping live in Runtime `animation/path.ts`. Distances use parent-space pixels.
+
+Core `mesh/rope.ts` defines rope configuration. Runtime `components/rope.ts` owns the MeshRope geometry. Path links use scene object IDs and remap during prefab placement.

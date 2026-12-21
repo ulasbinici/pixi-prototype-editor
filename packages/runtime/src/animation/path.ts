@@ -38,7 +38,7 @@ export function pathProgress(m: Motion, time: number) {
 }
 export function motionPose(item: Item, time: number) {
   const m = item.motion;
-  if (!m || time < m.start) return item;
+  if (item.rope || !m || time < m.start) return item;
   const sampler = pathSampler(m);
   if (!sampler) return item;
   const { progress, back } = pathProgress(m, time);

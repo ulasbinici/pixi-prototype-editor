@@ -1,3 +1,4 @@
+import { validateRope } from "../mesh/rope";
 import { assetManifest } from "../assets/manifest";
 import { validateMotion } from "../animation/path";
 import { validConfig } from "../components/config";
@@ -40,6 +41,7 @@ export function check(s: Scene) {
       linked.add(key);
     }
   for (const item of s.items) {
+    if (item.rope !== undefined) validateRope(item, s);
     if (item.motion !== undefined) validateMotion(item.motion);
     if (item.components === undefined) continue;
     if (
@@ -136,6 +138,7 @@ export function check(s: Scene) {
     s.items.some(
       (i) =>
         (!i.group &&
+          !i.rope &&
           !i.shape &&
           i.text === undefined &&
           !s.assets.some(
