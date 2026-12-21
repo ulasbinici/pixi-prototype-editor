@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { type Scene } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
 </script>

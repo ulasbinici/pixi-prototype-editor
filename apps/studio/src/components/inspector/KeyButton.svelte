@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { names } from "../../keyframes";
+  import { names } from "$editor/keyframes";
   import { type Field } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();

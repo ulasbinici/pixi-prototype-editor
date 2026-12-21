@@ -1,6 +1,6 @@
 import type { Scene, Item } from "@orbit/core";
 import { round } from "@orbit/core/utils";
-import { matrix, world } from "../scene";
+import { matrix, world } from "$editor/scene";
 import type { createRenderer } from "../services/renderer/EditorRenderer";
 
 export function signedScale(n: number, min = 0.001) {

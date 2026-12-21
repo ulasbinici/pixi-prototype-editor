@@ -1,0 +1,146 @@
+.packList {
+  max-height: 42vh;
+  overflow: auto;
+}
+.packList label {
+  cursor: pointer;
+  padding: 4px;
+  background: #151820;
+  border-radius: 6px;
+  margin: 4px 0;
+  text-transform: none;
+}
+.packList img {
+  width: 40px;
+  height: 36px;
+  object-fit: contain;
+}
+.packList input {
+  flex: none;
+  width: 18px;
+}
+
+.sheetSearch {
+  max-width: 160px;
+}
+.frameBox {
+  width: 92px;
+  height: 70px;
+  padding: 5px;
+  border-radius: 6px;
+  background: #12151c;
+  border: 1px solid var(--line);
+}
+canvas.thumb {
+  position: static;
+  object-fit: contain;
+  pointer-events: none;
+}
+.identity canvas.thumb {
+  height: 36px;
+  width: 36px;
+  flex: none;
+}
+.active .frameBox {
+  border-color: var(--mint);
+}
+.atlasTile {
+  position: relative;
+}
+.atlasTile small {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  padding: 3px;
+  background: var(--sel);
+  color: var(--mint);
+}
+.sheetBrowse {
+  font-size: 12px;
+  color: var(--mint);
+  width: 100%;
+}
+.tabs {
+  overflow-x: auto;
+}
+.assets button {
+  position: relative;
+}
+.assets .assetBadge {
+  position: absolute;
+  top: 48px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  background: #101421ef;
+  border: 1px solid #ffffff26;
+  pointer-events: none;
+}
+.assetBadge svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+.assetBadge.image {
+  color: #91c7ff;
+}
+.assetBadge.sheet {
+  color: var(--mint);
+}
+.assetBadge.font {
+  color: #ffcb79;
+}
+.fontTile strong {
+  margin: 8px auto;
+  justify-content: center;
+  font-size: 30px;
+}
+.assets .glyphTile,
+.glyphTile .frameBox {
+  width: 72px;
+}
+.tabs .seqSelect {
+  flex: 0 0 126px;
+  color: var(--mint);
+}
+.assets button[aria-pressed="true"] {
+  color: var(--mint);
+  background: var(--sel);
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.assets button[draggable="true"] {
+  cursor: grab;
+}
+.assets button[draggable="true"]:active {
+  cursor: grabbing;
+}
+.assetBadge.spine {
+  color: #ff9383;
+}
+.waveBox {
+  position: relative;
+  width: 92px;
+  height: 70px;
+  padding: 6px;
+  background: #12151c;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.waveBox small {
+  position: absolute;
+  bottom: 3px;
+  left: 5px;
+  color: #bce5fd;
+  font: 10px monospace;
+}
+.assetBadge.sound {
+  color: #72d7fc;
+}
+.soundRegion,
+.soundTile[draggable="true"] {
+  cursor: grab;
+}

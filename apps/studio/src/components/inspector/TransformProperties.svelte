@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { round } from "../../keyframes";
+  import { round } from "$editor/keyframes";
   import { Plus, Move } from "lucide-svelte";
-  import { subtree, reparent } from "../../scene";
-  import { type Scene } from "@orbit/core";
+  import { subtree, reparent } from "$editor/scene";
   import { FlipHorizontal2, FlipVertical2 } from "lucide-svelte";
   import KeyButton from "$components/inspector/KeyButton.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";

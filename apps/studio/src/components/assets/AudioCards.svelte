@@ -1,6 +1,5 @@
 <script lang="ts">
   import { Grid2X2 } from "lucide-svelte";
-  import { sprite } from "@orbit/core";
   import { Waveform } from "@orbit/editor-ui";
   import { Volume2 } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";

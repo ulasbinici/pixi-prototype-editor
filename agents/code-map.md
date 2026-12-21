@@ -1,6 +1,6 @@
 # Current code map
 
-This page describes checked-in files. See the [migration plan](refactor.md) for proposed destinations. Search by symbol instead of line number.
+This page describes checked-in files. See [architecture](../architecture.md) for package boundaries and the [refactor record](refactor.md) for migration history. Search by symbol instead of line number.
 
 ## Studio
 
@@ -8,20 +8,29 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 
 | Area | Entry point | Responsibility |
 | --- | --- | --- |
-| Shell and session | `App.svelte`, `editor/EditorContext.svelte.ts`, `editor/EditorSession.svelte.ts`, `editor/History.ts` | File actions, scene switching, selection, keyboard shortcuts, playback, undo and redo |
-| Hierarchy and viewport | `components/hierarchy/Hierarchy.svelte`, `components/viewport/Viewport.svelte`, `tools/TransformTools.ts`, `scene.ts` | Tree and layer UI, pointer gestures and gizmos. HierarchyItem renders a row and RenderLayers owns layer assignment. Scene functions handle local/world transforms, reparenting, grouping, paste and draw order |
+| Shell and session | `App.svelte`, `components/layout/`, `components/dialogs/DialogHost.svelte`, `editor/EditorContext.svelte.ts`, `editor/EditorSession.svelte.ts`, `editor/History.ts` | File actions, scene switching, selection, keyboard shortcuts, playback, undo and redo |
+| Hierarchy and viewport | `components/hierarchy/Hierarchy.svelte`, `components/viewport/Viewport.svelte`, `tools/TransformTools.ts`, `editor/scene.ts` | Tree and layer UI, pointer gestures and gizmos. HierarchyItem renders a row and RenderLayers owns layer assignment. Scene functions handle local/world transforms, reparenting, grouping, paste and draw order |
 | Inspector | `components/inspector/Inspector.svelte` and sibling property panels | Scene fields, type-specific object fields, transform controls and script bindings |
-| Timeline | `components/timeline/Timeline.svelte`, `editor/TimelineState.ts`, `keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
-| Animated sprite inspector | `AnimationPanel.svelte` | Sequence selection, frame ordering, preview and key callbacks. The main timeline lives in components/timeline |
+| Timeline | `components/timeline/Timeline.svelte`, `editor/TimelineState.ts`, `editor/keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
+| Animated sprite inspector | `components/inspector/AnimationPanel.svelte` | Sequence selection, frame ordering, preview and key callbacks. The main timeline lives in components/timeline |
 | Asset browser | `components/assets/AssetBrowser.svelte`, `AssetToolbar.svelte` and sibling cards, `services/assets/atlas.ts` | Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
 | Pixi and resources | `services/renderer/EditorRenderer.ts` | Rendering, hit testing and bounds |
 | Session services | `services/createServices.ts`, `services/assets/AssetStore.ts`, `services/project/ProjectIO.ts` | Pixi lifecycle, asset registration, project import and download adapters |
 | Local folders | `services/project/folder.ts` | Browser directory handles, folder reads and writes |
-| Sound | `SoundFields.svelte`, `SoundClipModal.svelte`, `Waveform` from `@orbit/editor-ui` | Inspector controls, clip editing dialog and waveform visualization |
-| Shared presentation | `Modal` from [editor-ui](../packages/editor-ui/src/index.ts), `style.css` | Dialog shell and global styling. Check global selectors when changing markup |
+| Sound | `components/inspector/SoundFields.svelte`, `components/dialogs/SoundClipModal.svelte`, `Waveform` from `@orbit/editor-ui` | Inspector controls, clip editing dialog and waveform visualization |
+| Shared presentation | `Modal` from [editor-ui](../packages/editor-ui/src/index.ts), `styles/index.css` | Dialog shell and global styling. Check global selectors when changing markup |
 | Script authoring | `components/scripts/ScriptPanel.svelte`, `scripting/ide.ts`, `scripting/types.worker.js` | Source editor, Monaco integration and TypeScript worker |
 | Script contracts | `scripting/model.ts`, `scripting/orbit.d.ts` | Field metadata, source template and author-facing API declarations |
 | Script playback | `scripting/play.ts`, `scripting/sandbox.ts`, `scripting/runner.js` | Preparation, execution bridge and worker-side behavior |
+
+### Editing operations
+
+The session coordinates reactive state and commands. Start with these files under `editor/` for individual rules.
+
+- `Shortcuts.ts` routes keyboard input. `Clipboard.ts` keeps copied objects local to the session.
+- `Selection.ts` handles selection modifiers. `AssetSelection.ts` applies range selection to visible frames.
+- `History.ts` manages snapshot transitions. `Playback.ts` advances the clock in seconds.
+- `ViewportState.ts` calculates fit and focus. `TimelineState.ts` prepares playback tracks and cue blocks.
 
 ## Packages
 
@@ -38,7 +47,7 @@ Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` a
 
 ## Useful traces
 
-- **A drag changes the wrong key.** Start in the session's pointer handlers. Trace the selected time and object through `keyframes.ts`, then compare the saved track with Core's sampling at that time.
+- **A drag changes the wrong key.** Start in the session's pointer handlers. Trace the selected time and object through `editor/keyframes.ts`, then compare the saved track with Core's sampling at that time.
 - **An edit disappears after reload.** Compare the draft passed to `commitScene` with `serializeScene`, `buildProjectFiles` and `readProjectFiles`. Check the Studio folder adapter if only directory saves fail.
 - **Preview differs from the standalone player.** Compare Studio's `services/renderer/EditorRenderer.ts` with Runtime's `player/player.ts` using the same scene and timestamp. Inspect shared timing before adding a renderer-specific fix.
 - **An example needs changes.** Start at the [Space example manifest](../example-projects/space-example/demo.project.orbit). Follow its relative references. Keep examples independent of Studio imports.

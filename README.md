@@ -10,12 +10,15 @@ Studio tek bir boş **Untitled** sahnesi ile açılır. Editör kaynakları `app
 
 ## Çalışma alanları
 
+[Mimari rehber](architecture.md) ve [kod haritası](agents/code-map.md) paket sınırlarını ve bileşenlerin görevlerini açıklar.
+
 Depo kökünde `npm ci` ile yerel paketleri bağla. `npm run dev` Studio’yu açar. `npm run build` tip denetimini çalıştırır ve web uygulamasını `dist/` dizinine derler. `npm test` Node ve Chrome testlerini çalıştırır.
 
 | Çalışma alanı | Sorumluluk |
 | --- | --- |
 | [@orbit/core](packages/core/src/index.ts) | Sahne tipleri, doğrulama, zaman hesapları ve proje biçimi. DOM ve PixiJS gerektirmez. |
 | [@orbit/runtime](packages/runtime/src/index.ts) | PixiJS çizimi, GSAP oynatma, Spine, ses ve font yükleme. |
+| [@orbit/editor-ui](packages/editor-ui/src/index.ts) | Oturumdan bağımsız Svelte bileşenleri, modal ve ses dalga biçimi. |
 | [@orbit/studio](apps/studio/src/App.svelte) | Svelte arayüzü, sahne düzenleme, yerel dosyalar, Monaco ve script önizlemesi. |
 
 ## Yerel proje klasörü

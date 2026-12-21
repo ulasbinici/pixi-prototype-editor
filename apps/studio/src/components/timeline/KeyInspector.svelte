@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { curve, eases, names } from "../../keyframes";
-  import { Trash2, Move } from "lucide-svelte";
+  import { curve, eases, names } from "$editor/keyframes";
+  import { Trash2 } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
 </script>

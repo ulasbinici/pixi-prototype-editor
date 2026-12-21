@@ -6,7 +6,7 @@ Orbit is a web editor for prototyping PixiJS scenes. Designers author projects i
 
 1. Run `git status -sb`. Preserve unrelated edits. Check for more specific instructions in the directories you touch.
 2. Find the owner in the [current code map](agents/code-map.md). Follow the relevant call sites and read the closest test before editing.
-3. Apply the [coding standards](agents/standards.md) and [feature workflow](agents/features.md). For structural changes, consult the [refactor plan](agents/refactor.md). Planned paths may not exist yet.
+3. Apply the [coding standards](agents/standards.md) and [feature workflow](agents/features.md). For structural changes, follow the [architecture guide](architecture.md).
 4. Check [features.md](features.md) for product scope and [tachstach.md](tachstach.md) for technology decisions. Keep contributor documentation in English.
 
 ## Invariants

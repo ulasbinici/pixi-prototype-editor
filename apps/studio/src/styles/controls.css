@@ -1,0 +1,154 @@
+footer {
+  padding: 0 14px;
+  font-size: 11px;
+  color: var(--dim);
+  height: 24px;
+  border-top: 1px solid var(--edge);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #414757 transparent;
+}
+.shapeMenu {
+  position: fixed;
+  left: 48px;
+  top: 220px;
+  background: var(--bg);
+  padding: 6px;
+  z-index: 4;
+  box-shadow: 0 5px 25px #0008;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.shapeMenu button {
+  width: 100%;
+  justify-content: start;
+}
+.drawing {
+  cursor: crosshair;
+}
+.detail {
+  padding-right: 24px;
+}
+.detail .keyadd {
+  top: 4px;
+}
+nav {
+  gap: 3px;
+}
+nav button {
+  padding: 6px;
+}
+textarea {
+  width: 100%;
+  font: inherit;
+  background: #10141b;
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  resize: vertical;
+  user-select: text;
+}
+.textButtons {
+  display: flex;
+  text-transform: capitalize;
+}
+.textButtons button {
+  text-transform: capitalize;
+  flex: 1;
+}
+.framePicker {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  max-height: 205px;
+  overflow: auto;
+}
+.framePicker button {
+  display: grid;
+  place-items: center;
+  background: #151720;
+  font-size: 11px;
+  padding: 3px;
+  border: 1px solid transparent;
+}
+.framePicker button.chosen,
+.framePicker button:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.framePicker canvas {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.transport .forever {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  color: #beaaff;
+}
+.transport button[aria-pressed="true"] {
+  background: #224943;
+  color: var(--mint);
+}
+.transport .forever[aria-pressed="true"] {
+  background: #443768;
+  color: #e3dcff;
+}
+.transport code {
+  min-width: 7ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.controlsSpine,
+.rigChecks {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.controlsSpine button {
+  color: var(--mint);
+  background: #203138;
+  font-size: 11px;
+  padding: 6px;
+}
+.rigChecks input {
+  width: 15px;
+  flex: none;
+}
+.rigChecks label {
+  margin: 3px;
+}
+.autoKey {
+  white-space: nowrap;
+  color: #bbc2d5;
+  font-size: 12px;
+}
+.autoKey[aria-pressed="true"] {
+  color: #ff95a1;
+  background: #512932;
+  box-shadow: inset 0 0 0 1px #ab495a;
+}
+.soundInspector select[aria-label="Sound instance"] {
+  color: #9cddff;
+  text-overflow: ellipsis;
+}
+.soundInspector .identity {
+  gap: 8px;
+  color: #8ddfff;
+}
+.soundInspector strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.soundInspector .pair label {
+  display: grid;
+  gap: 4px;
+}
+.soundInspector .add {
+  gap: 6px;
+}

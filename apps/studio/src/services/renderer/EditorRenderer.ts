@@ -1,4 +1,4 @@
-import { world, drawOrder, ancestors, subtree, matrix } from "../../scene";
+import { world, drawOrder, ancestors, subtree, matrix } from "$editor/scene";
 import type { Item } from "@orbit/core";
 import { Application } from "pixi.js";
 import { makeText, player } from "@orbit/runtime";

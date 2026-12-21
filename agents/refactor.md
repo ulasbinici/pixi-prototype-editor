@@ -1,6 +1,6 @@
-# Studio and package refactor plan
+# Studio and package refactor record
 
-Status — completed through step 10. The [code map](code-map.md) tracks the actual tree. Treat each numbered step as a local commit boundary. Preserve behavior and avoid mixing feature changes into moves.
+The eleven migration steps are complete. Use the [architecture guide](../architecture.md) and [code map](code-map.md) for current development. This table records the original goals.
 
 | Step | Target | Completion criteria |
 | --- | --- | --- |
@@ -17,5 +17,3 @@ Status — completed through step 10. The [code map](code-map.md) tracks the act
 | 11 | Shell and styles | Compose layout, menus, dialogs and playback controls in a small App. Separate shared styles from local CSS. Publish the resulting architecture and reconcile the code map |
 
 Within Studio, target paths in steps 4–11 are relative to `apps/studio/src/` unless a workspace path is shown. Keep feature-specific UI in Studio. Only introduce folders and package exports with actual consumers.
-
-Before each commit, update affected paths in the guides, build Studio and Runtime and run focused regressions. Run the full suite at the end. Mark completed steps here as they land. Once migration is complete, replace this plan with a link to the maintained architecture guide.

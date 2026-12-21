@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Layers, Folder, ChevronDown, ChevronUp } from "lucide-svelte";
+  import { Folder, ChevronDown, ChevronUp } from "lucide-svelte";
   import HierarchyItem from "$components/hierarchy/HierarchyItem.svelte";
   import RenderLayers from "$components/hierarchy/RenderLayers.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";

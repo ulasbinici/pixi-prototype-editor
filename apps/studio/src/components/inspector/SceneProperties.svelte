@@ -1,6 +1,5 @@
 <script lang="ts">
   import { Trash2 } from "lucide-svelte";
-  import { type Scene } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
 </script>

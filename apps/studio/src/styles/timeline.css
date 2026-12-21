@@ -1,0 +1,228 @@
+.timeline {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  font-size: 12px;
+}
+.timeline p {
+  color: var(--dim);
+  line-height: 1.55;
+  margin: 14px;
+}
+.lanes {
+  flex: 1;
+  overflow: auto;
+  min-width: 0;
+}
+.line {
+  display: grid;
+  grid-template-columns: 166px 1fr;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+  padding-right: 22px;
+}
+.line strong {
+  font-size: 13px;
+  padding-left: 14px;
+  display: block;
+  line-height: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.line.highlight {
+  background: #242f39;
+}
+.property {
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+}
+.property button {
+  padding: 6px;
+  font-size: 12px;
+}
+.property code {
+  color: #bdc7dd;
+  margin-left: auto;
+  font-size: 11px;
+}
+.property .diamond {
+  font-size: 15px;
+  padding-left: 10px;
+}
+.lane {
+  position: relative;
+  background: repeating-linear-gradient(
+    90deg,
+    #343946 0 1px,
+    transparent 1px 10%
+  );
+  border-left: 1px solid #495162;
+  border-radius: 0;
+  touch-action: none;
+}
+.lane.ruler {
+  cursor: ew-resize;
+}
+.ruler small {
+  position: absolute;
+  top: 6px;
+  padding-left: 4px;
+}
+.surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  cursor: crosshair;
+}
+.segment {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  padding: 0;
+  background: #38315f;
+  color: #d3c9ff;
+  font-size: 11px;
+  overflow: hidden;
+  border-radius: 1px;
+}
+.keypoint {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 19px;
+  color: #c2acf9;
+  padding: 0 2px;
+  text-shadow: 0 0 3px #171626;
+  cursor: ew-resize;
+}
+.keypoint.picked {
+  color: #ffe18a;
+}
+mark {
+  position: absolute;
+  width: 1px;
+  top: 0;
+  bottom: -1px;
+  background: var(--mint);
+  pointer-events: none;
+}
+.ruler mark:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -5px;
+  width: 11px;
+  height: 12px;
+  background: var(--mint);
+  clip-path: polygon(0 0, 100% 0, 100% 65%, 50% 100%, 0 65%);
+}
+.keypanel {
+  width: clamp(188px, 17vw, 250px);
+  border-left: 1px solid var(--line);
+  padding: 8px 14px;
+  overflow: auto;
+}
+.keytitle,
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.keytitle {
+  height: 26px;
+  font-weight: 600;
+}
+.pair label {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.pair input {
+  margin-top: 4px;
+}
+svg.curve {
+  width: 100%;
+  height: 58px;
+  color: var(--mint);
+  background: #131720;
+  border-radius: 4px;
+}
+.tabs .clock {
+  flex: 0 0 80px;
+}
+.fx .property {
+  min-width: 0;
+}
+.fx .property code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx .fxAdd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+.fxAdd span {
+  color: var(--mint);
+  width: 19px;
+  font-size: 16px;
+}
+.fxBlock,
+.fxValue {
+  pointer-events: none;
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 23px;
+  text-indent: 13px;
+  font-size: 11px;
+}
+.fxBlock {
+  color: #dfd7ff;
+  background: #413565;
+  border-radius: 4px;
+  border-right: 1px solid #191b23;
+}
+.fxBlock.alt {
+  color: #b6fff3;
+  background: #245052;
+}
+.fxValue {
+  color: #b5c6d9;
+}
+.audioBlock {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  background: #214d66;
+  border: 1px solid #4383a6;
+  color: #bbebff;
+  white-space: nowrap;
+  display: block;
+  overflow: hidden;
+  min-width: 8px;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  text-align: left;
+  cursor: ew-resize;
+  padding: 0 6px;
+}
+.audioBlock.muted {
+  opacity: 0.45;
+}
+.audioBlock:hover {
+  background: #2d6581;
+}
+.property .soundName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+}

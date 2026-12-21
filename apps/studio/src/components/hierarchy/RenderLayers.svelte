@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Layers, Plus, Trash2, ChevronDown, ChevronUp } from "lucide-svelte";
-  import { type Scene } from "@orbit/core";
+  import { Plus, Trash2, ChevronDown, ChevronUp } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
 </script>

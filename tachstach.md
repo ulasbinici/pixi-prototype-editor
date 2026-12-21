@@ -71,3 +71,7 @@ File System Access API desteklendiğinde klasör tanıtıcısı yalnızca açık
 - Görselleri assets/ altında tutalım. Yolları scene.json konumuna göre çözelim. Geçici tarayıcı adreslerini ve bilgisayara özgü dosya yollarını kaydetmeyelim.
 - İlk aktarımda JSON ve kullanılan dosyalar birlikte ZIP olarak indirilebilsin. Görseller hedef projede aynı yollarda duruyorsa sonraki değişiklikler için yalnızca JSON yeterli olsun.
 - Editördeki Play ve harici PixiJS projesi aynı oynatıcıyı kullansın. Oynatıcı sahneyi bir PixiJS Container olarak sunsun. Böylece oyun sahneyi kendi hiyerarşisine ekleyebilir. Oynatıcı Svelte bileşenlerine bağımlı olmasın.
+
+## Studio ve ortak paketler
+
+Studio, Svelte 5 context ile her editör örneğine ayrı bir oturum sağlar. Paylaşılan görsel bileşenler `@orbit/editor-ui` içinde yer alır. Core, Runtime ve Studio arasındaki bağımlılıklar [mimari rehberde](architecture.md) açıklanmıştır.

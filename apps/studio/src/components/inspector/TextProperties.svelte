@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { names } from "../../keyframes";
+  import { names } from "$editor/keyframes";
   import { LetterText, Plus } from "lucide-svelte";
   import { type Item } from "@orbit/core";
   import KeyButton from "$components/inspector/KeyButton.svelte";

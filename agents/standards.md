@@ -19,7 +19,7 @@ Use the narrowest owner that covers real callers. Import across workspace bounda
 - Match local formatting. Use two spaces, double quotes and semicolons in TypeScript. Format touched files only. Use the Prettier Svelte plugin for Svelte files.
 - Use PascalCase for components, classes and types, camelCase for functions and variables. Keep established filenames during unrelated edits. Use `.svelte.ts` for extracted modules that use runes.
 - Give a component one identifiable UI responsibility. Use typed `$props()` and callback props for local interactions, `$state` for owned mutable state and `$derived` for computed values. Reserve effects for synchronization with external systems.
-- Keep state per editor instance. Once the session context exists, access shared editor operations through it. Keep reusable controls independent of the session. Clean up listeners, workers, textures and playback handles at their owner's lifecycle boundary.
+- Keep state per editor instance. Access shared editor operations through the nearest session context. Keep reusable controls independent of the session. Clean up listeners, workers, textures and playback handles at their owner's lifecycle boundary.
 - Use semantic controls, accessible names for icon buttons, keyboard focus and the shared modal. Preserve existing shortcuts while typing in text fields. Keep component styles local where possible and shared theme values centralized.
 - Document exported contracts with TSDoc when units, coordinate spaces, ownership or disposal are significant. Explain decisions that a future reader cannot infer from the code.
 

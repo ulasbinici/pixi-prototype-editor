@@ -1,3 +1,7 @@
+import { createClipboard } from "./Clipboard";
+import { createShortcuts } from "./Shortcuts";
+import { fitScale, focusBounds } from "./ViewportState";
+import { advance } from "./Playback";
 import {
   cueLabels,
   channelsFX,
@@ -18,7 +22,7 @@ import {
   sample,
   round,
   type Frame,
-} from "../keyframes";
+} from "$editor/keyframes";
 
 import { onMount } from "svelte";
 import { recordChange, stepHistory } from "./History";
@@ -31,11 +35,10 @@ import {
   ancestors,
   roots,
   subtree,
-  paste,
   group,
   ungroup,
   reparent,
-} from "../scene";
+} from "$editor/scene";
 import { readBitmap } from "@orbit/runtime";
 import {
   check,
@@ -544,7 +547,7 @@ export function createSession() {
     pickedAsset = "";
     sheetId = "";
     search = "";
-    clipboard = undefined;
+    clearClipboard();
     collapsed = [];
     layerPanel = false;
     debugRig = "";
@@ -593,23 +596,27 @@ export function createSession() {
     }
   }
   onMount(() => {
+    let disposed = false;
+    let initialized = false;
     let frame = 0,
       last = 0;
     function loop(now: number) {
       if (playing && solo && live && obj?.playback) {
-        soloTime += (now - last) / 1000;
-        if (!obj.playback.loop && soloTime >= live.end) {
-          soloTime = live.end;
-          playing = false;
-        }
+        ({ time: soloTime, playing } = advance(
+          soloTime,
+          (now - last) / 1000,
+          live.end,
+          obj.playback.loop,
+        ));
       } else if (playing) {
         run?.tick(Math.min(0.1, (now - last) / 1000));
-        time += (now - last) / 1000;
-        if (!continuous && time >= end) {
-          time = end;
-          mixer.stop();
-          playing = false;
-        }
+        ({ time, playing } = advance(
+          time,
+          (now - last) / 1000,
+          end,
+          continuous,
+        ));
+        if (!playing) mixer.stop();
       }
       last = now;
       frame = requestAnimationFrame(loop);
@@ -622,6 +629,11 @@ export function createSession() {
         preference: "webgl",
         antialias: true,
       });
+      initialized = true;
+      if (disposed) {
+        services.dispose();
+        return;
+      }
       host.append(app.canvas);
       activate([workspace(blank())], 0);
       ready = true;
@@ -630,16 +642,15 @@ export function createSession() {
     }
     init().catch((e) => (message = "Renderer: " + String(e)));
     return () => {
+      disposed = true;
       mixer.stop();
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       teardown();
-      services.dispose();
+      if (initialized) services.dispose();
     };
   });
-  const z = $derived(
-    Math.max(0.01, Math.min((vw - 70) / s.width, (vh - 70) / s.height)) * zoom,
-  );
+  const z = $derived(fitScale(s, vw, vh) * zoom);
   const end = $derived(duration(s));
   let autoKey = $state(false);
   const timelineEdit = $derived(tab === "Timeline" && !playing && !solo);
@@ -867,7 +878,7 @@ export function createSession() {
   let layerPanel = $state(false);
   let tool = $state("v");
   let snap = $state(false);
-  let clipboard: { scene: Scene; ids: string[] } | undefined;
+
   const rows = $derived(tree(s, collapsed, true));
   const chosen = $derived(roots(s, selection));
   const keyPose = $derived(
@@ -942,20 +953,12 @@ export function createSession() {
     update((d) => ungroup(d, g));
     if (!s.items.some((i) => i.id === g.id)) choose(ids);
   }
-  function copySelection() {
-    if (chosen.length) clipboard = { scene: s, ids: selection };
-  }
-  function pasteSelection(source = clipboard) {
-    if (!source) return;
-    let ids: string[] = [];
-    update((d) => {
-      ids = paste(d, source.scene, source.ids);
-    });
-    choose(ids);
-  }
-  function duplicate() {
-    if (chosen.length) pasteSelection({ scene: s, ids: selection });
-  }
+  const { copySelection, pasteSelection, duplicate, clearClipboard } =
+    createClipboard(
+      () => (chosen.length ? { scene: s, ids: selection } : undefined),
+      update,
+      choose,
+    );
   function remove() {
     if (activeSound) {
       saveSound(activeSound, true);
@@ -1061,19 +1064,7 @@ export function createSession() {
   }
   function focusSelected() {
     if (!obj) return;
-    const b = bounds(s, obj),
-      fitScale = z / zoom;
-    zoom = Math.max(
-      0.1,
-      Math.min(
-        6,
-        (Math.min(vw / Math.max(1, b.width), vh / Math.max(1, b.height)) *
-          0.65) /
-          fitScale,
-      ),
-    );
-    px = (s.width / 2 - b.x) * z;
-    py = (s.height / 2 - b.y) * z;
+    ({ zoom, px, py } = focusBounds(s, vw, vh, bounds(s, obj)));
   }
   function align(axis: "x" | "y", edge: number) {
     if (!chosen.length || chosen.some(blocked)) return;
@@ -1911,73 +1902,37 @@ export function createSession() {
     preview = true;
     playing = true;
   }
-  function key(e: KeyboardEvent) {
-    if (e.key === "Escape" && fileMenu.open) {
-      fileMenu.open = false;
-      return;
-    }
-    if (e.target instanceof Element && e.target.closest(".monaco-editor")) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        saveCurrent();
-      }
-      return;
-    }
-    if (opening || !ready) return;
-    if (
-      (e.ctrlKey || e.metaKey) &&
-      e.key.toLowerCase() === "o" &&
-      !question &&
-      !saving
-    ) {
-      e.preventDefault();
-      void chooseFolder();
-      return;
-    }
-    if (
-      audioDraft ||
-      creating ||
-      editingCue ||
-      question ||
-      packOpen ||
-      e.target instanceof HTMLTextAreaElement
-    )
-      return;
-    if (
-      e.target instanceof HTMLInputElement ||
-      e.target instanceof HTMLSelectElement
-    )
-      return;
-    if (run && playing && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (e.key === "Escape") stop();
-      else if (!e.repeat) run.event("onKeyDown", "", e.key);
-      if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault();
-      return;
-    }
-    if (e.ctrlKey || e.metaKey) {
-      const k = e.key.toLowerCase();
-      if (k === "g") e.shiftKey ? dissolve() : createGroup();
-      else if (k === "c") copySelection();
-      else if (k === "v") pasteSelection();
-      else if (k === "z") undo(e.shiftKey);
-      else if (k === "y") undo(true);
-      else if (k === "d") duplicate();
-      else if (k === "s") saveCurrent();
-      else return;
-      e.preventDefault();
-    } else if (["v", "w", "e", "r", "p"].includes(e.key.toLowerCase()))
-      setTool(e.key.toLowerCase());
-    else if (e.key.toLowerCase() === "f") focusSelected();
-    else if (e.code === "Space") {
-      toggle();
-      e.preventDefault();
-    } else if (e.key === "Delete") remove();
-    else if (e.key === "Escape") {
-      shapeMenu = false;
-      setTool("v");
-      select();
-    }
-  }
+  const key = createShortcuts(
+    () => ({
+      fileMenu,
+      opening,
+      ready,
+      saving,
+      question: !!question,
+      modal: !!(audioDraft || creating || editingCue || question || packOpen),
+      playing,
+      run,
+    }),
+    {
+      saveCurrent,
+      chooseFolder,
+      stop,
+      dissolve,
+      createGroup,
+      copySelection,
+      pasteSelection,
+      undo,
+      duplicate,
+      setTool,
+      focusSelected,
+      toggle,
+      remove,
+      select,
+      closeShapeMenu: () => {
+        shapeMenu = false;
+      },
+    },
+  );
   const props = [
     "x",
     "y",

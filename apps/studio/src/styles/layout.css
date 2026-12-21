@@ -1,0 +1,144 @@
+header {
+  height: 55px;
+  padding: 0 15px;
+  gap: 4px;
+  border-bottom: 1px solid var(--edge);
+  background: #20232c;
+}
+strong {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+  margin-right: 25px;
+}
+strong svg {
+  width: 26px;
+  height: 26px;
+  color: var(--mint);
+}
+.fileMenu {
+  position: relative;
+  z-index: 20;
+}
+.fileMenu summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 7px 9px;
+  border-radius: 4px;
+}
+.fileMenu[open] summary,
+.fileMenu summary:hover {
+  background: #323846;
+}
+.fileMenu div {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 215px;
+  padding: 5px;
+  background: #20232c;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 10px 24px #0007;
+}
+.fileMenu button {
+  width: 100%;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  header strong {
+    margin-right: 0;
+  }
+  header {
+    padding: 0 5px;
+    gap: 1px;
+  }
+}
+.transport {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #14171e;
+  padding: 3px 10px 3px 4px;
+  border-radius: 7px;
+}
+.mint,
+.chosen svg,
+footer span {
+  color: var(--mint);
+}
+.export {
+  margin-left: auto;
+  background: var(--mint);
+  color: #0c2b26;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+.export:hover:not(:disabled) {
+  background: #97f7de;
+  color: #112825;
+}
+main {
+  display: grid;
+  grid-template-columns: 48px clamp(180px, 16vw, 250px) minmax(0, 1fr) clamp(
+      237px,
+      20vw,
+      305px
+    );
+  grid-template-rows: minmax(0, 1fr) clamp(158px, 22vh, 245px);
+  height: max(531px, calc(100dvh - 79px));
+  background: var(--edge);
+  gap: 1px;
+}
+nav,
+aside,
+section,
+.bottom {
+  background: var(--bg);
+  min-height: 0;
+  overflow: auto;
+}
+nav,
+.right {
+  grid-row: 1/3;
+}
+nav {
+  flex-direction: column;
+  padding-top: 12px;
+}
+nav svg {
+  width: 19px;
+  height: 19px;
+}
+hr {
+  border: none;
+  background: var(--line);
+  height: 1px;
+  width: 65%;
+}
+aside,
+section,
+.bottom {
+  display: flex;
+  flex-direction: column;
+}
+.right {
+  grid-column: 4;
+}
+h3,
+h4 {
+  font-weight: 600;
+  font-size: 13px;
+  margin: 0;
+  min-height: 41px;
+}
+h3,
+.bar,
+.tabs {
+  border-bottom: 1px solid var(--line);
+  padding: 0 13px;
+  flex-shrink: 0;
+}
+h3 button {
+  margin-left: auto;
+}

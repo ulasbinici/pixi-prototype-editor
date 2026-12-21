@@ -1,8 +1,6 @@
 <script lang="ts">
-  import { type Frame } from "../../keyframes";
   import { Grid2X2 } from "lucide-svelte";
-  import { sprite } from "@orbit/core";
-  import AnimationPanel from "../../AnimationPanel.svelte";
+  import AnimationPanel from "$components/inspector/AnimationPanel.svelte";
   import { playback } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();

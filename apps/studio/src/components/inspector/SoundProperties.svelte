@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Trash2, Film } from "lucide-svelte";
   import { Volume2, VolumeX } from "lucide-svelte";
-  import SoundFields from "../../SoundFields.svelte";
+  import SoundFields from "$components/inspector/SoundFields.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
 </script>

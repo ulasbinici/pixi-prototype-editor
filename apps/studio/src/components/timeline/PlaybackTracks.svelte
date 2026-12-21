@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { round } from "../../keyframes";
-  import { Play } from "lucide-svelte";
+  import { round } from "$editor/keyframes";
   import { modes, playbackMode } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();

@@ -63,8 +63,9 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 - **v0.7.1 · Script Editor.** Scripts sekmesinde TypeScript dosyası oluştur, örneği kopyala veya düzenle. Derleme hatalarını dosya ve satır bilgisiyle Console’da gör. Aynı script’i farklı nesnelere farklı ayarlarla bağla.
 - **v0.7.2 · Paket ayrımı.** Studio, core ve runtime ayrı npm çalışma alanlarıdır. Proje verileri Node’da okunabilir. Oynatıcı proje dosyasından seçilen sahneyi bağımsız yükler.
 - **v0.7.3 · Proje biçimi.** Uygulama tek boş sahneyle açılır. Örnekler yalnızca `example-projects/space-example` klasörü açıldığında yüklenir. Eski ZIP ve klasör biçimleri de desteklenir.
-- **v0.7.4 · Component Registry ve Plugin SDK (plan).** Özel Inspector alanları, nested config, asset referansları ve test düğmeleri için ortak tanımlar sun. Slot bileşenleri ileride ayrı eklentide kalacak.
-- **v0.7.5 · Prefab (plan).** Hierarchy’den bir nesneyi Assets’e sürükleyerek alt nesneleri, component’leri ve kaynak referanslarıyla şablon oluştur. Sahneye bırakılan her örneğe yeni kimlikler ver ve iç referansları o örneğe bağla. Dış sahne referanslarını Inspector’dan ata. Şablon değişiklikleri yalnızca örnekte değiştirilmemiş alanlara yansısın. Özel değerleri Revert ile geri al.
+- **v0.7.4 · Yapısal düzenleme.** Studio panelleri, oturum ve servisler ayrıldı. Ortak Svelte bileşenleri `@orbit/editor-ui` paketinde. [Mimari rehber](architecture.md) paket sınırlarını açıklar.
+- **v0.7.5 · Component Registry ve Plugin SDK (plan).** Özel Inspector alanları, nested config, asset referansları ve test düğmeleri için ortak tanımlar sun. Slot bileşenleri ileride ayrı eklentide kalacak.
+- **v0.7.6 · Prefab (plan).** Hierarchy’den bir nesneyi Assets’e sürükleyerek alt nesneleri, component’leri ve kaynak referanslarıyla şablon oluştur. Sahneye bırakılan her örneğe yeni kimlikler ver ve iç referansları o örneğe bağla. Dış sahne referanslarını Inspector’dan ata. Şablon değişiklikleri yalnızca örnekte değiştirilmemiş alanlara yansısın. Özel değerleri Revert ile geri al.
 
 Tek seferlik Timeline önizlemesi ve elle sarma script çalıştırmaz. Sürekli oynatma (Run) sırasında Timeline pozu hesaplandıktan sonra component değişiklikleri uygulanır. Pause durumu korur. Stop veya sahne geçişi dinleyicileri, sesleri ve geçici değişiklikleri temizler.
 

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { sprite } from "@orbit/core";
   import TimelineRuler from "$components/timeline/TimelineRuler.svelte";
   import AudioTracks from "$components/timeline/AudioTracks.svelte";
   import PlaybackTracks from "$components/timeline/PlaybackTracks.svelte";

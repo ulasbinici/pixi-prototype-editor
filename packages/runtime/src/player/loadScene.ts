@@ -5,6 +5,7 @@ import { Texture } from "pixi.js";
 import { installFont } from "../assets/fonts";
 import { player } from "../player/player";
 
+/** Load one scene and its resources. Call destroy() on the result when leaving the scene. */
 export async function loadScene(url: string, assetBase?: string) {
   const response = await fetch(url);
   if (!response.ok) throw Error("Cannot load scene");

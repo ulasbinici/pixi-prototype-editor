@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { world } from "../../scene";
+  import { world } from "$editor/scene";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
 </script>
@@ -25,3 +25,14 @@
       }
     }}></textarea>
 {/if}
+
+<style>
+  .stageText {
+    position: absolute;
+    pointer-events: auto;
+    transform: translate(-50%, -50%);
+    width: 250px;
+    z-index: 3;
+    border-color: var(--mint);
+  }
+</style>

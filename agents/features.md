@@ -14,7 +14,7 @@ Use the [code map](code-map.md) to find current owners. Apply only the steps tha
 Suppose a new sprite effect has a strength from zero to one. This is an illustration, not an existing field.
 
 - Define the neutral default and valid range in Core. Decide whether an out-of-range file should be rejected or normalized. Test that decision.
-- Follow an existing numeric channel such as alpha through `model.ts`, Studio's `keyframes.ts` and the player. Check whether generic track handling already covers the new channel.
+- Follow an existing numeric channel such as alpha through `model.ts`, Studio's `editor/keyframes.ts` and the player. Check whether generic track handling already covers the new channel.
 - Expose the field only on supported objects. Edit the base value without keys, then create start and end keys. Edit the selected end key and verify the starting pose stays unchanged.
 - Sample the start, midpoint and end with linear easing. Scrub backward, undo the last change, redo it, save and reopen. Compare Studio and standalone playback at the same timestamps.
 
@@ -23,6 +23,7 @@ Suppose a new sprite effect has a strength from zero to one. This is an illustra
 | Scope | Check |
 | --- | --- |
 | Pure model, manifest or validation | `npm test -- tests/core.spec.js` runs Node-side assertions |
+| Editor state and math | `npm test -- tests/studio-state.spec.js` covers extracted editing rules |
 | Studio or project workflow | Run `npm run build` first, then `npm test -- tests/editor.spec.js -g "edit, preview"` or a matching test title |
 | Player or public exports | Run both builds, then `npm test -- -g "standalone player"`. Check the consumer in `tests/runtime-entry.ts` |
 | Cross-package change or completed refactor | Run both builds and the full `npm test` suite |

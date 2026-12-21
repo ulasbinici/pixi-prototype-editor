@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import { Modal } from "@orbit/editor-ui";
   import { type SoundAsset, type SoundClip } from "@orbit/core";
-  import SoundFields from "./SoundFields.svelte";
+  import SoundFields from "$components/inspector/SoundFields.svelte";
   let {
     assets,
     clip,
