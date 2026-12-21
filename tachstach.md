@@ -33,6 +33,14 @@ GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin k
 - Particle için ilk aday mevcut rb/particle kaynakları. Önce aşağıdaki küçük entegrasyon denemesini yapalım.
 - 3D için önce somut bir kullanım örneği seçelim. Perspektif, kamera derinliği veya gerçek model ihtiyacına göre karar verelim.
 
+## v0.7 için scripting önerisi
+
+- Editör ve oynatıcı TypeScript olarak kalır. İlk kullanıcı script’leri JavaScript ile yazılır. Alt panelde CodeMirror 6 öneriliyor. Henüz bağımlılık eklenmedi.
+- Script dosyası ortak davranışı ve Inspector alanlarını tanımlar. Component örneği script kimliğini, ayarları ve referansları saklar. Prefab bir nesne ağacını ve bu bağları paketler.
+- İlk API için onStart, onEvent, onUpdate ve onDestroy yeterli. Olaylar ve izin verilen sahne komutları üzerinden haberleş. Editörün DOM’una ve Pixi nesnelerine doğrudan erişim verme.
+- ZIP açılırken kullanıcı kodu çalıştırma. Dışarıdan gelen kod için açık güven onayı, ayrı çalıştırma ortamı, ağ ve kaynak sınırları tasarlanıp test edilene kadar yalnızca uygulamayla gelen kayıtlı davranışları çalıştır. Tek başına Worker güvenlik sınırı sayılmaz.
+- Script ve prefab tanımlarını proje düzeyinde, örnek ayarlarını sahnede tut. JSON dışa aktarımında bağımlılıkları kimlikle belirt. Eksik script ve kaynakları görünür kıl. Mevcut tek sahne yükleyicisinin bu davranışları çalıştırması için ayrıca runtime desteği gerekir.
+
 ## Particle kaynak incelemesi
 
 İncelenen klasör bağımsız bir package.json içermiyor. Kaynaklar pixi.js ve @esotericsoftware/spine-pixi-v8 kullanıyor. Projeye eklemeden önce bağımlılık sürümlerini ve paketleme yöntemini netleştirelim.

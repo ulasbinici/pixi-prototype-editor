@@ -39,7 +39,7 @@ Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları k
 { "spritemap": { "Coin": { "start": 0.5, "end": 1 }, "Portal": { "start": 1.5, "end": 2, "loop": true } } }
 ```
 
-Sırada **v0.7 · Motion Path Editor** var.
+[Yol haritasında](features.md) v0.7 için script editörü, component ve prefab desteği, v0.8 için Motion Path Editor planlanıyor.
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 

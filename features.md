@@ -55,7 +55,19 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 - Aynı sesi tekrar sürükleyerek bağımsız klipler ekle. Klip sayısını tek bir hoparlör simgesinde göster. Inspector’daki Instance listesinden klip seç ve ilgili Timeline satırını vurgula. Oynatma sırasında simgeyi gizle.
 
-### v0.7 · Motion Path Editor
+### v0.7 · Script Editor, Component ve Prefab (taslak)
+
+İlk hedef, bir düğmeye tıklayınca Spine Boy’un zıplaması ve bir ses çalması. Aynı düğmeyi ikinci kez sahneye bırakıp farklı bir animasyona bağlayabilmeliyiz.
+
+- **v0.7.0 · Component ve Run.** Inspector’daki Add Component ile aynı nesneye birden fazla davranış ekle. Her örneğin etkinlik durumu, ayarları ve nesne, animasyon, ses referansları bağımsız olsun. İlk iki hazır component Button ve SpineController olsun. Button tıklama olayı göndersin, SpineController seçilen animasyonu bir kez oynatıp önceki döngüye dönsün.
+- **v0.7.1 · Script Editor.** Assets’te JavaScript dosyası oluştur, çift tıklamayla alt panelde aç. Hataları dosya, satır ve nesne adıyla göster. Örnek davranışların kaynaklarını incele, kopyala ve düzenle. Aynı script’i farklı nesnelere farklı ayarlarla bağla.
+- **v0.7.2 · Prefab.** Hierarchy’den bir nesneyi Assets’e sürükleyerek alt nesneleri, component’leri ve kaynak referanslarıyla şablon oluştur. Sahneye bırakılan her örneğe yeni kimlikler ver ve iç referansları o örneğe bağla. Dış sahne referanslarını Inspector’dan ata. Şablon değişiklikleri yalnızca örnekte değiştirilmemiş alanlara yansısın. Özel değerleri Revert ile geri al.
+
+Tek seferlik Timeline önizlemesi ve elle sarma script çalıştırmaz. Sürekli oynatma (Run) sırasında Timeline pozu hesaplandıktan sonra component değişiklikleri uygulanır. Pause durumu korur. Stop veya sahne geçişi dinleyicileri, sesleri ve geçici değişiklikleri temizler.
+
+Kabul testi için iki düğmeye aynı script’i bağla. Birini jump, diğerini shoot olarak ayarla. ZIP’i yeniden aç, Run’da ikisini de dene. Stop sonrasında başlangıç pozu ve Inspector değerleri korunmalı. Örnekler başlangıç projesindeki sahnelerde bulunmalı.
+
+### v0.8 · Motion Path Editor
 
 - Move klibine isteğe bağlı bir hareket yolu bağla.
 - Starfield projesindeki Path Studio’dan Freehand, Bézier, Arc, Swirl, Reverse, başlangıç oku ve bitiş işaretini taşı. Eğri tutamaçları tuval dışına uzanabilsin.
