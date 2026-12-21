@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { pathEases, type Motion } from "@orbit/core";
+  import { saveBlob } from "../../services/project/files";
+  import { pathData, pathEases, type Motion } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const m = $derived(editor.obj!.motion!);
@@ -8,6 +9,27 @@
   }
   const fields = ["start", "duration", "repeat", "offset"] as const;
   const flags = ["closed", "yoyo", "orient"] as const;
+  function download(animation: boolean) {
+    const item = editor.obj!;
+    const { points, closed, orient, start, ...timing } = m;
+    const data = {
+      version: 1,
+      path: pathData(m),
+      ...(animation
+        ? {
+            type: "motionPath",
+            target: item.id,
+            ...timing,
+            delay: start,
+            autoRotate: orient,
+          }
+        : {}),
+    };
+    saveBlob(
+      item.name + (animation ? ".animation.json" : ".path.json"),
+      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+    );
+  }
 </script>
 
 <div class="pathPanel">
@@ -53,6 +75,12 @@
         onchange={(e) => change({ [flag]: e.currentTarget.checked })}
       />{flag === "orient" ? "Auto rotate" : flag}
     </label>{/each}
+  <button disabled={m.points.length < 2} onclick={() => download(false)}>
+    Export path
+  </button>
+  <button disabled={m.points.length < 2} onclick={() => download(true)}>
+    Export animation
+  </button>
 </div>
 
 <style>

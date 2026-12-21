@@ -92,8 +92,7 @@
       fill="none"
     />
     {#each motion.points as p, i}
-      {#each ["incoming", "outgoing"] as h}
-        {@const control = h === "incoming" ? p.incoming : p.outgoing}
+      {#each Object.entries( { incoming: p.incoming, outgoing: p.outgoing } ) as [h, control]}
         {#if control}
           <line
             x1={p.x}

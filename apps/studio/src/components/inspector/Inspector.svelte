@@ -82,6 +82,26 @@
         {#if editor.obj.motion}<Accordion title="Motion Path">
             <PathProperties />
           </Accordion>{/if}
+        {#if editor.s.items.some((n) => n.motion && n.id !== editor.obj?.id)}
+          <select
+            aria-label="Copy motion path"
+            value=""
+            onchange={(e) => {
+              const motion = editor.s.items.find(
+                (n) => n.id === e.currentTarget.value,
+              )?.motion;
+              if (motion) editor.edit({ motion: structuredClone(motion) });
+              e.currentTarget.value = "";
+            }}
+          >
+            <option value="">Copy motion path from…</option>
+            {#each editor.s.items as n}{#if n.motion && n.id !== editor.obj.id}<option
+                  value={n.id}
+                >
+                  {n.name}
+                </option>{/if}{/each}
+          </select>
+        {/if}
         <Accordion title="Transform"><TransformProperties /></Accordion>
         <Accordion title="Appearance"><AppearanceProperties /></Accordion>
         <Accordion title="Components"><ComponentList /></Accordion>
