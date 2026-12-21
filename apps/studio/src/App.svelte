@@ -54,7 +54,7 @@
   import { clipLength } from "@orbit/core";
 
   import SoundClipModal from "./SoundClipModal.svelte";
-  import Waveform from "./Waveform.svelte";
+  import { Waveform } from "@orbit/editor-ui";
   import {
     Volume2,
     VolumeX,
@@ -67,7 +67,7 @@
   import { folderPicker } from "./services/project/folder";
   import AnimationPanel from "./AnimationPanel.svelte";
   import { playback, duration, type Playback } from "@orbit/core";
-  import Modal from "./Modal.svelte";
+  import { Modal } from "@orbit/editor-ui";
   import { modes, playbackMode } from "@orbit/core";
   import { createEditor } from "$editor/EditorContext.svelte";
   const editor = createEditor();

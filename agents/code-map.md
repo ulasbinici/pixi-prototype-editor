@@ -17,8 +17,8 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 | Pixi and resources | `services/renderer/EditorRenderer.ts` | Rendering, hit testing and bounds |
 | Session services | `services/createServices.ts`, `services/assets/AssetStore.ts`, `services/project/ProjectIO.ts` | Pixi lifecycle, asset registration, project import and download adapters |
 | Local folders | `services/project/folder.ts` | Browser directory handles, folder reads and writes |
-| Sound | `SoundFields.svelte`, `SoundClipModal.svelte`, `Waveform.svelte` | Inspector controls, clip editing dialog and waveform visualization |
-| Shared presentation | `Modal.svelte`, `style.css` | Dialog shell and global styling. Check global selectors when changing markup |
+| Sound | `SoundFields.svelte`, `SoundClipModal.svelte`, `Waveform` from `@orbit/editor-ui` | Inspector controls, clip editing dialog and waveform visualization |
+| Shared presentation | `Modal` from [editor-ui](../packages/editor-ui/src/index.ts), `style.css` | Dialog shell and global styling. Check global selectors when changing markup |
 | Script authoring | `ScriptPanel.svelte`, `scripts/ide.ts`, `scripts/types.worker.js` | Source editor, Monaco integration and TypeScript worker |
 | Script contracts | `scripts/model.ts`, `scripts/orbit.d.ts` | Field metadata, source template and author-facing API declarations |
 | Script playback | `scripts/play.ts`, `scripts/sandbox.ts`, `scripts/runner.js` | Preparation, execution bridge and worker-side behavior |
