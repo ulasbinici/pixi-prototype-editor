@@ -1,3 +1,4 @@
+import { validateMotion } from "../animation/path";
 import { validConfig } from "../components/config";
 import { channels, type Scene } from "./model";
 import { tree } from "./graph";
@@ -37,6 +38,7 @@ export function check(s: Scene) {
       linked.add(key);
     }
   for (const item of s.items) {
+    if (item.motion !== undefined) validateMotion(item.motion);
     if (item.components === undefined) continue;
     if (
       !Array.isArray(item.components) ||

@@ -66,3 +66,7 @@ Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` a
 - **An edit disappears after reload.** Compare the draft passed to `commitScene` with `serializeScene`, `buildProjectFiles` and `readProjectFiles`. Check the Studio folder adapter if only directory saves fail.
 - **Preview differs from the standalone player.** Compare Studio's `services/renderer/EditorRenderer.ts` with Runtime's `player/player.ts` using the same scene and timestamp. Inspect shared timing before adding a renderer-specific fix.
 - **An example needs changes.** Start at the [Space example manifest](../example-projects/space-example/demo.project.orbit). Follow its relative references. Keep examples independent of Studio imports.
+
+## Motion paths
+
+Core owns relative knots, timing and SVG conversion in `packages/core/src/animation/path.ts`. Coordinates are offsets from the animated position in parent space.
