@@ -34,7 +34,10 @@
         if (handle) delete points[index][handle];
         else if (index) points.splice(index, 1);
         editor.edit({
-          motion: points.length > 1 ? { ...motion, points } : undefined,
+          motion:
+            points.length > 1
+              ? { ...motion, preset: undefined, points }
+              : undefined,
         });
         return;
       }
@@ -63,13 +66,21 @@
               };
           }
         } else return;
-        editor.edit({ motion: { ...motion, points } }, obj.id, first);
+        editor.edit(
+          { motion: { ...motion, preset: undefined, points } },
+          obj.id,
+          first,
+        );
         first = false;
       };
       return;
     }
     editor.edit({
-      motion: { ...motion, points: [...motion.points, position(e)] },
+      motion: {
+        ...motion,
+        preset: undefined,
+        points: [...motion.points, position(e)],
+      },
     });
   }
 </script>

@@ -78,3 +78,5 @@ Runtime `animation/path.ts` samples GSAP paths for the player and Studio. Inspec
 ## Asset ownership
 
 Core builds the scene manifest in `assets/manifest.ts`. Runtime `assets/AssetManager.ts` owns texture, rig, audio and font lifetimes. Studio `services/assets/AssetStore.ts` adds local import and thumbnail data. `components/assets/AssetManifest.svelte` lists aliases, paths and dependencies. Keep resource IDs stable when editing aliases and retain assets referenced by undo and redo snapshots.
+
+Path presets live in Studio `tools/PathPresets.ts`. `PathToolbar.svelte` chooses a shape and `PathShape.svelte` updates its parameters. Keep the generated knots authoritative for playback. Manual edits discard the optional preset metadata.

@@ -8,6 +8,7 @@ export const pathEases = [
   "power2.out",
 ] as const;
 export type Motion = {
+  preset?: { name: string; params: Record<string, number> };
   points: Knot[];
   closed: boolean;
   duration: number;
@@ -34,6 +35,13 @@ export function newMotion(): Motion {
 export function validateMotion(m: Motion) {
   const valid = (p: Point) => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   if (
+    (m.preset !== undefined &&
+      (!m.preset ||
+        typeof m.preset.name !== "string" ||
+        !m.preset.params ||
+        typeof m.preset.params !== "object" ||
+        Array.isArray(m.preset.params) ||
+        !Object.values(m.preset.params).every(Number.isFinite))) ||
     !Array.isArray(m.points) ||
     !m.points.length ||
     m.points.length > 4096 ||

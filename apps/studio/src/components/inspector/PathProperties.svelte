@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PathShape from "./PathShape.svelte";
   import { saveBlob } from "../../services/project/files";
   import { pathData, pathEases, type Motion } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
@@ -11,7 +12,7 @@
   const flags = ["closed", "yoyo", "orient"] as const;
   function download(animation: boolean) {
     const item = editor.obj!;
-    const { points, closed, orient, start, ...timing } = m;
+    const { points, closed, preset, orient, start, ...timing } = m;
     const data = {
       version: 1,
       path: pathData(m),
@@ -32,6 +33,7 @@
   }
 </script>
 
+<PathShape />
 <div class="pathPanel">
   <button
     onclick={() => {

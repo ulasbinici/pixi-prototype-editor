@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PathToolbar from "./PathToolbar.svelte";
   import PathOverlay from "./PathOverlay.svelte";
   import ScriptEditor from "$components/scripts/ScriptEditor.svelte";
   import ViewportToolbar from "$components/viewport/ViewportToolbar.svelte";
@@ -54,6 +55,8 @@
           Drop images or Spine files here
         </div>{/if}
     </div>
+    {#if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathToolbar
+      />{/if}
     {#if editor.tool === "draw"}<div class="notice">
         {editor.shape} · Drag to draw · Esc to cancel
       </div>{:else if editor.tool === "path" && !editor.preview}<div

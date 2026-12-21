@@ -7,3 +7,7 @@ Select Scout and click Edit path. Drag a knot, Shift-drag to create paired handl
 Export path saves a relative SVG path string in JSON. Export animation adds the target ID, duration and delay in seconds, ease, repeat, yoyo, autoRotate and offset in degrees. Apply offsets in parent space. Use a wrapper container at the starting position when playing the SVG path directly on a child at (0,0). Copy motion path creates an independent copy.
 
 Artwork reused from Component Lab and Space Example.
+
+## Shape tools
+
+In Draw motion path mode, choose Arc, Swirl, Zigzag, Wave, Spiral or Sweep. This replaces the current geometry and keeps the timing. Adjust the sliders or enter values under Motion Path in the Inspector. Undo restores the previous geometry. Done keeps the preset editable. Pen converts it to independent points.

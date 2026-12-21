@@ -59,6 +59,25 @@ test("draw and export motion paths", async ({ page }) => {
     expect(data.path).toContain(" C");
     if (kind === "animation") expect(data.duration).toBe(4);
   }
+  await page.getByTitle("Draw motion path").click();
+  const tools = page.getByRole("toolbar", { name: "Path tools" });
+  const selectShape = (name) =>
+    tools.getByRole("button", { name, exact: true }).click();
+  for (const name of ["Arc", "Swirl", "Wave", "Spiral", "Sweep", "Zigzag"]) {
+    await selectShape(name);
+    await expect(page.locator(".shape .heading")).toContainText(name);
+  }
+  const peaks = page.getByLabel("Peaks", { exact: true });
+  await peaks.fill("5");
+  await peaks.press("Tab");
+  const knots = overlay.locator("circle[data-index]:not([data-handle])");
+  await expect(knots).toHaveCount(11);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(knots).toHaveCount(7);
+  await selectShape("Pen");
+  await expect(knots).toHaveCount(7);
+  await expect(peaks).toHaveCount(0);
+  await selectShape("Done");
   await page.getByRole("button", { name: "Timeline", exact: true }).click();
   await expect(page.locator(".lane .fxBlock").first()).toContainText(
     "sine.inOut",
