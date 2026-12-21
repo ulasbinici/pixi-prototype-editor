@@ -1,6 +1,14 @@
 import type { Scene } from "./model";
 import { check, resolveSheets } from "./scene";
 export type Files = Record<string, Uint8Array>;
+const orbitManifest = /^[\w.-]+\.project\.orbit$/i;
+const orbitScene = /^scenes\/[\w.-]+\.scene\.orbit$/i;
+export function manifestName(names: Iterable<string>) {
+  const found = Array.from(names).filter((name) => orbitManifest.test(name));
+  if (found.length > 1)
+    throw Error("Choose a folder containing only one .project.orbit file");
+  return found[0] ?? "project.json";
+}
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 const encode = (data: string) => encoder.encode(data);
@@ -13,9 +21,11 @@ export function validateProjectPaths(paths: string[]) {
   for (const path of paths) {
     if (
       typeof path !== "string" ||
-      !/^(?:project\.json|scripts\/[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)?[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
-        path,
-      )
+      (!orbitManifest.test(path) &&
+        !orbitScene.test(path) &&
+        !/^(?:project\.json|scripts\/[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)?[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
+          path,
+        ))
     )
       throw Error("Unsupported project path: " + path);
     if (seen.has(path.toLowerCase()))
@@ -27,14 +37,22 @@ export function validateProjectPaths(paths: string[]) {
 export async function loadFolderFiles(
   read: (path: string) => Promise<Uint8Array>,
   extra: string[] = [],
+  name = "project.json",
 ) {
-  const manifest = await read("project.json");
-  const { files } = JSON.parse(decode(manifest));
-  if (!Array.isArray(files) || !files.includes("scene.json"))
-    throw Error("Open a project folder containing project.json and scene.json");
+  if (name !== "project.json" && !orbitManifest.test(name))
+    throw Error("Invalid project file");
+  const manifest = await read(name);
+  const data = JSON.parse(decode(manifest));
+  const { files } = data;
+  const { sceneFiles } = parseProjectManifest(data);
+  if (
+    !Array.isArray(files) ||
+    !(sceneFiles ?? ["scene.json"]).every((path) => files.includes(path))
+  )
+    throw Error("Project manifest is missing scene files");
   const paths = [...files, ...extra.filter((p) => !files.includes(p))];
-  validateProjectPaths(["project.json", ...paths]);
-  const snapshot: Files = { "project.json": manifest };
+  validateProjectPaths([name, ...paths]);
+  const snapshot: Files = { [name]: manifest };
   const bytes = await Promise.all(paths.map(read));
   paths.forEach((path, i) => (snapshot[path] = bytes[i]));
   return snapshot;
@@ -61,27 +79,42 @@ export function buildProjectFiles(
   scenes: Scene[],
   active: number,
   scripts: Record<string, string>,
-  folder = false,
+  folder: boolean | { name: string; paths: string[] } = false,
 ) {
   if (!Number.isInteger(active) || !scenes[active])
     throw Error("Invalid active scene");
   const root = folder ? 0 : active;
-  const files = encodeScene(scenes[root]);
+  const named = typeof folder === "object" ? folder : undefined;
+  const files: Files = named ? {} : encodeScene(scenes[root]);
   for (const [name, code] of Object.entries(scripts))
     files["scripts/" + name] = encode(code);
   scenes.forEach((doc, index) => {
-    if (index === root) return;
-    for (const [path, bytes] of Object.entries(encodeScene(doc)))
-      files[`scenes/${index}/${path}`] = bytes;
+    if (!named && index === root) return;
+    for (const [path, bytes] of Object.entries(encodeScene(doc))) {
+      const target = named
+        ? path === "scene.json"
+          ? named.paths[index]
+          : path
+        : `scenes/${index}/${path}`;
+      const existing = files[target];
+      if (
+        existing &&
+        (existing.length !== bytes.length ||
+          !existing.every((byte, i) => bytes[i] === byte))
+      )
+        throw Error("Conflicting project files: " + target);
+      files[target] = bytes;
+    }
   });
   if (folder || scenes.length > 1)
-    files["project.json"] = encode(
+    files[named?.name ?? "project.json"] = encode(
       JSON.stringify(
         {
           version: 1,
           active,
           count: scenes.length,
           root,
+          scenes: named?.paths,
           files: Object.keys(files),
         },
         null,
@@ -111,7 +144,17 @@ export function parseProjectManifest(data: unknown) {
     active >= count
   )
     throw Error("Invalid project manifest");
-  return { version, active, count, root };
+  const sceneFiles = (data as { scenes?: string[] }).scenes;
+  if (sceneFiles !== undefined) {
+    if (
+      !Array.isArray(sceneFiles) ||
+      sceneFiles.length !== count ||
+      sceneFiles.some((p) => typeof p !== "string" || !orbitScene.test(p))
+    )
+      throw Error("Invalid scene paths");
+    validateProjectPaths(sceneFiles);
+  }
+  return { version, active, count, root, sceneFiles };
 }
 function sceneDirectory(index: number, root: number) {
   return index === root ? "" : `scenes/${index}/`;
@@ -123,17 +166,18 @@ export async function readProjectFiles(
   files: Files,
   hydrate?: (scene: Scene, read: (path: string) => Uint8Array) => Promise<void>,
 ) {
-  const { active, count, root } = parseProjectManifest(
-    files["project.json"]
-      ? JSON.parse(decode(files["project.json"]))
+  const name = manifestName(Object.keys(files));
+  const { active, count, root, sceneFiles } = parseProjectManifest(
+    files[name]
+      ? JSON.parse(decode(files[name]))
       : { version: 1, active: 0, count: 1 },
   );
   if (count > Object.keys(files).length) throw Error("Missing scene files");
   const scenes: Scene[] = [];
   for (let i = 0; i < count; i++) {
-    const prefix = sceneDirectory(i, root);
+    const prefix = sceneFiles ? "" : sceneDirectory(i, root);
     const read = (path: string) => files[prefix + path];
-    const doc = await readSceneData(read);
+    const doc = await readSceneData(read, sceneFiles?.[i]);
     await hydrate?.(doc, read);
     check(doc);
     scenes.push(doc);
@@ -143,10 +187,13 @@ export async function readProjectFiles(
     if (/^scripts\/[A-Za-z_]\w*\.ts$/.test(path))
       scripts[path.slice(8)] = decode(bytes);
   }
-  return { scenes, active, scripts };
+  return { scenes, active, scripts, sceneFiles };
 }
-async function readSceneData(read: (path: string) => Uint8Array) {
-  const s: Scene = JSON.parse(decode(read("scene.json")));
+async function readSceneData(
+  read: (path: string) => Uint8Array,
+  path = "scene.json",
+) {
+  const s: Scene = JSON.parse(decode(read(path)));
   await resolveSheets(s, async (path) => {
     if (!read(path)) throw Error("Missing " + path);
     return decode(read(path));

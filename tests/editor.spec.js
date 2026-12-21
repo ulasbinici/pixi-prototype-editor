@@ -5,6 +5,54 @@ import { build } from "vite";
 test.use({
   launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
 });
+async function openExample(page) {
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/space-example");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
+  await expect(page.getByLabel("Active scene").locator("option")).toHaveCount(
+    3,
+  );
+}
+
+test("Studio starts with a blank project and never fetches example resources", async ({
+  page,
+}) => {
+  const urls = [];
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    urls.push(path);
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.getByTitle("New scene")).toBeEnabled();
+  await expect(page.getByLabel("Active scene").locator("option")).toHaveCount(
+    1,
+  );
+  await expect(page.getByLabel("Active scene")).toContainText("Untitled");
+  await expect(page.locator(".row, .assetBadge")).toHaveCount(0);
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await expect(page.locator(".library button.active")).toHaveCount(0);
+  const saved = page.waitForEvent("download");
+  await page.getByTitle("Save project ZIP").click();
+  const data = unzipSync(await readFile(await (await saved).path()));
+  expect(Object.keys(data)).toEqual(["scene.json"]);
+  expect(JSON.parse(strFromU8(data["scene.json"]))).toMatchObject({
+    assets: [],
+    items: [],
+    clips: [],
+  });
+  expect(
+    urls.filter((p) =>
+      /example|fonts\/|\.(orbit|png|fnt|skel|wav|ts)$/.test(p),
+    ),
+  ).toEqual([]);
+});
 test("TypeScript playground bindings, click, compile and stop", async ({
   page,
 }) => {
@@ -20,6 +68,7 @@ test("TypeScript playground bindings, click, compile and stop", async ({
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await page.getByLabel("Active scene").selectOption("2");
   await page.getByRole("button", { name: "Scripts", exact: true }).click();
   await expect(page.locator(".console")).toContainText("No errors", {
@@ -31,6 +80,7 @@ test("TypeScript playground bindings, click, compile and stop", async ({
     page.locator(".componentBox").getByLabel("animation"),
   ).toHaveValue("shoot");
   await page.getByTitle("Play continuously / Pause").click();
+  await page.getByRole("dialog").getByText("Trust and run").click();
   await expect(page.locator(".console")).toContainText(
     "Run · Spine Boy Playground",
   );
@@ -100,6 +150,7 @@ test("project folder round trip, external edits and example directory", async ({
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   const picker = page.getByLabel("Active scene");
   await picker.selectOption("2");
   const menu = page.locator(".fileMenu summary");
@@ -114,7 +165,7 @@ test("project folder round trip, external edits and example directory", async ({
         const root = await window.showDirectoryPicker();
         return JSON.parse(
           await (
-            await (await root.getFileHandle("project.json")).getFile()
+            await (await root.getFileHandle("main.project.orbit")).getFile()
           ).text(),
         ).active;
       }),
@@ -142,12 +193,13 @@ test("project folder round trip, external edits and example directory", async ({
   );
   await page
     .locator("input[webkitdirectory]")
-    .setInputFiles("public/examples/SpinePlayground");
+    .setInputFiles("example-projects/space-example");
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Open project" })
     .click();
-  await expect(picker.locator("option")).toHaveCount(1);
+  await expect(picker.locator("option")).toHaveCount(3);
+  await picker.selectOption("2");
   await expect(picker).toContainText("Spine Boy Playground");
   await expect(page.locator(".componentBox")).toHaveCount(2);
 });
@@ -161,6 +213,7 @@ test("edit, preview, export and reopen", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   await page.screenshot({ path: "test-results/editor.png" });
   const scaleX = page.locator(".extraTransform input").first();
@@ -388,6 +441,7 @@ test("hierarchy, tools and render layers survive project reload", async ({
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   const row = (name) => page.locator(".row .name").filter({ hasText: name });
   await row("Moon").click({ modifiers: ["Shift"] });
   await page.keyboard.press("Control+g");
@@ -510,6 +564,7 @@ test("pack, browse, drag, replace and reload atlas frames", async ({
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   const moon = page.getByTitle("Drag onto scene · Moon.png");
   await moon.click();
@@ -645,6 +700,7 @@ test("ungroup confirms deletion of container tracks only and undoes in one step"
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   await page.keyboard.press("Control+g");
   await page.getByText("Timeline", { exact: true }).click();
@@ -688,6 +744,7 @@ test("draw and animate vector shapes", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   const save = async () => {
     const pending = page.waitForEvent("download");
@@ -739,6 +796,7 @@ test("edit Pixi text on stage and reload", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   const save = async () => {
     const pending = page.waitForEvent("download");
@@ -784,6 +842,7 @@ test("Paint Slot bitmap text and portable BMFont pair", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   const save = async () => {
     const pending = page.waitForEvent("download");
@@ -842,6 +901,7 @@ test("font library icons, glyph drag and export", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   const save = async () => {
     const pending = page.waitForEvent("download");
@@ -901,6 +961,7 @@ test("animated sprites, custom clips and frame keys", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   const save = async () => {
     const pending = page.waitForEvent("download");
@@ -1000,6 +1061,7 @@ test("scrub the sample warp sequence in both directions", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   await page.locator(".row .name").filter({ hasText: "Warp Gate" }).click();
   await page.getByText("Timeline", { exact: true }).click();
@@ -1089,6 +1151,7 @@ test("play once or keep only looping animations running", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   await page.locator(".row .name").filter({ hasText: "Warp Gate" }).click();
   await page.getByText("Timeline", { exact: true }).click();
@@ -1143,6 +1206,7 @@ test("Spine import, animation keys and portable projects", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   const save = async () => {
     const pending = page.waitForEvent("download");
@@ -1305,6 +1369,32 @@ test("Spine import, animation keys and portable projects", async ({ page }) => {
   ]);
   expect(errors).toEqual([]);
 });
+test("standalone player reads named scenes and shared resources from an Orbit folder", async ({
+  page,
+}) => {
+  const root = "example-projects/space-example/";
+  const name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const path of JSON.parse(data[name].toString()).files)
+    data[path] = await readFile(root + path);
+  const entry = await openRuntime(page, data);
+  const result = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const names = [];
+    for (const index of [undefined, 1, 2]) {
+      const view = await loadProjectScene("demo.project.orbit", index);
+      view.seek(1);
+      names.push(view.scene.name);
+      view.destroy();
+    }
+    return names;
+  }, entry.fileName);
+  expect(result).toEqual([
+    "Lunar Drift",
+    "Spine Boy Walk",
+    "Spine Boy Playground",
+  ]);
+});
 async function openRuntime(page, data) {
   // Run the exported scene in an empty document with only the runtime bundle.
   const result = await build({
@@ -1351,10 +1441,12 @@ test("drag a Spine Boy end key and auto-key the midpoint", async ({ page }) => {
     });
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
 
   await page.getByLabel("Active scene").selectOption("1");
   await expect(page.getByLabel("Spine animation")).toHaveValue("walk");
+  await page.getByText("Timeline", { exact: true }).click();
   const at = async (t) => {
     const input = page.getByLabel("Playhead seconds");
     await input.fill(String(t));
@@ -1433,6 +1525,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
     };
   });
   await page.goto("http://localhost/");
+  await openExample(page);
   await expect(page.locator(".bounds")).toBeVisible();
   const save = async () => {
     const pending = page.waitForEvent("download");
@@ -1459,8 +1552,8 @@ test("sound clips use the right sprite, stop and survive reload", async ({
     .locator("input[type=file]")
     .last()
     .setInputFiles([
-      "public/examples/SpinePlayground/audio/orbit.wav",
-      "public/examples/SpinePlayground/audio/orbit.json",
+      "example-projects/space-example/audio/orbit.wav",
+      "example-projects/space-example/audio/orbit.json",
     ]);
   await expect(page.locator(".soundRegion")).toHaveCount(4);
   await page.getByText("‹ All assets").click();
@@ -1528,7 +1621,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page
     .locator("input[type=file]")
     .last()
-    .setInputFiles("public/examples/SpinePlayground/audio/orbit.wav");
+    .setInputFiles("example-projects/space-example/audio/orbit.wav");
   await page.getByText("Save clip").click();
   await expect(page.locator(".audioBlock")).toHaveCount(2);
   await page.getByTitle("Mute clip", { exact: true }).last().click();
@@ -1569,7 +1662,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await clock.fill("1.25");
   await clock.press("Tab");
   const audioFile = await readFile(
-    "public/examples/SpinePlayground/audio/orbit.wav",
+    "example-projects/space-example/audio/orbit.wav",
   );
   await page
     .locator("input[type=file]")
@@ -1612,7 +1705,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page
     .locator("input[type=file]")
     .last()
-    .setInputFiles("public/examples/SpinePlayground/audio/orbit.wav");
+    .setInputFiles("example-projects/space-example/audio/orbit.wav");
   await page.getByText("Cancel", { exact: true }).click();
   const single = page.getByTitle("Drag sound orbit.wav");
   for (let i = 0; i < 5; i++) await single.dragTo(page.locator(".viewport"));

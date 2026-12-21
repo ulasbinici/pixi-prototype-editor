@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "name": "Lunar Drift",
+  "width": 1280,
+  "height": 720,
+  "background": "#10132f",
+  "assets": [
+    {
+      "id": "243edf45-ba98-4762-ae69-7526eb5308c8",
+      "name": "Nebula.png",
+      "path": "assets/nebula.png"
+    },
+    {
+      "id": "869f1bab-4ccf-4b1a-b7b4-f5b5e6e56044",
+      "name": "Horizon.png",
+      "path": "assets/horizon.png"
+    },
+    {
+      "id": "d630927f-2371-40a6-b8ad-7f3233676363",
+      "name": "Saturn.png",
+      "path": "assets/saturn.png"
+    },
+    {
+      "id": "f4251b17-fc98-4881-ac97-4c752471e738",
+      "name": "Moon.png",
+      "path": "assets/moon.png"
+    },
+    {
+      "id": "c487e80d-02a0-484e-807a-af90ff1ba5c3",
+      "name": "Rocket.png",
+      "path": "assets/rocket.png"
+    },
+    {
+      "id": "space-kit",
+      "name": "Space Kit",
+      "path": "assets/space-kit.json"
+    },
+    {
+      "id": "orbit-fx",
+      "name": "Orbit FX",
+      "path": "assets/orbit-fx.json"
+    }
+  ],
+  "items": [
+    {
+      "id": "2c4cde4a-1ccc-4326-adc4-8470140733fa",
+      "asset": "243edf45-ba98-4762-ae69-7526eb5308c8",
+      "name": "Nebula",
+      "x": 640,
+      "y": 360,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": true
+    },
+    {
+      "id": "d8fec8ec-10cc-4aba-851f-a72c3def1850",
+      "asset": "869f1bab-4ccf-4b1a-b7b4-f5b5e6e56044",
+      "name": "Horizon",
+      "x": 165,
+      "y": 712,
+      "scale": 1.48,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "74b6e2bc-2d5e-4aea-b2a7-57e5824a633b",
+      "asset": "d630927f-2371-40a6-b8ad-7f3233676363",
+      "name": "Saturn",
+      "x": 949,
+      "y": 280,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "f20afec6-1978-4623-940f-f43a6db5e5a7",
+      "asset": "orbit-fx",
+      "name": "Warp Gate",
+      "x": 710,
+      "y": 163,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "Coin_01.png",
+      "playback": {
+        "name": "Coin",
+        "fps": 12,
+        "speed": 1,
+        "start": 0,
+        "loop": true,
+        "autoPlay": true,
+        "pingPong": false,
+        "reverse": false,
+        "initial": 0,
+        "cues": [
+          {
+            "time": 1,
+            "name": "Sparkle",
+            "speed": 2
+          },
+          {
+            "time": 1.5,
+            "name": "Portal",
+            "speed": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "88befd2b-d03b-4ecb-b60c-18bd0c08b225",
+      "asset": "f4251b17-fc98-4881-ac97-4c752471e738",
+      "name": "Moon",
+      "x": 1080,
+      "y": 612,
+      "scale": 0.26,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "5bef48d5-e43c-451d-8306-535ce9d88e00",
+      "asset": "c487e80d-02a0-484e-807a-af90ff1ba5c3",
+      "name": "Rocket",
+      "x": 477,
+      "y": 318,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false
+    }
+  ],
+  "clips": [
+    {
+      "id": "4e1bfeef-9cea-4789-8ec1-4818a7bf657d",
+      "target": "5bef48d5-e43c-451d-8306-535ce9d88e00",
+      "field": "x",
+      "to": 830,
+      "start": 0,
+      "duration": 2,
+      "ease": "power2.inOut"
+    },
+    {
+      "id": "e78b40ca-d919-4f93-828e-74160c4081ef",
+      "target": "5bef48d5-e43c-451d-8306-535ce9d88e00",
+      "field": "y",
+      "to": 155,
+      "start": 0,
+      "duration": 2,
+      "ease": "sine.inOut"
+    }
+  ],
+  "fonts": [
+    {
+      "id": "paint-slot-display",
+      "name": "Paint Slot Display",
+      "path": "fonts/paint-slot-display.fnt",
+      "page": "fonts/paint-slot-display.png"
+    },
+    {
+      "id": "paint-slot-compact",
+      "name": "Paint Slot Compact",
+      "path": "fonts/paint-slot-compact.fnt",
+      "page": "fonts/paint-slot-compact.png"
+    }
+  ]
+}

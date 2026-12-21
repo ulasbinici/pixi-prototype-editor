@@ -59,7 +59,7 @@ import { unzipSync, zipSync, strToU8 } from "fflate";
 
 import { readRig, rigNode, type Resource } from "@orbit/runtime";
 import { playback, type Asset } from "@orbit/core";
-import { sprite } from "./demo";
+import { sprite } from "@orbit/core";
 const rigs = new Map<string, Resource>();
 const rigFiles = new Map<string, Record<string, Uint8Array>>();
 export function rigItem(a: Asset, x: number, y: number) {
@@ -376,7 +376,7 @@ export function projectFiles(
   scenes: Scene[],
   active: number,
   scripts: Record<string, string>,
-  folder = false,
+  folder: boolean | { name: string; paths: string[] } = false,
 ) {
   return buildProjectFiles(
     (s) => sceneFiles(s, true),

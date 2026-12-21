@@ -4,3 +4,4 @@ export * from "./scene";
 export * from "./timing";
 export * from "./playback";
 export * from "./project";
+export * from "./factory";

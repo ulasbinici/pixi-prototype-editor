@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "name": "Spine Boy Walk",
+  "width": 1280,
+  "height": 720,
+  "background": "#10132f",
+  "assets": [
+    {
+      "id": "boy",
+      "name": "spineboy-pro",
+      "path": "spine/boy/spineboy-pro.skel",
+      "spine": {
+        "atlas": "spine/boy/spineboy-pro.atlas",
+        "clips": {
+          "aim": 0,
+          "death": 4.933333396911621,
+          "hoverboard": 1,
+          "idle": 1.6666667461395264,
+          "idle-turn": 0.2666666805744171,
+          "jump": 1.3333333730697632,
+          "portal": 3.1666667461395264,
+          "run": 0.6666666865348816,
+          "run-to-idle": 0.2666666805744171,
+          "shoot": 0.6333333849906921,
+          "walk": 1
+        },
+        "skins": [
+          "default"
+        ],
+        "x": -159.22426937379223,
+        "y": -646.6257206072357,
+        "width": 453.21664013235636,
+        "height": 654.7978318908758
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "a0770a3e-3062-4e78-a215-452d4d2171e3",
+      "asset": "boy",
+      "name": "spineboy-pro",
+      "x": 200,
+      "y": 360,
+      "scale": 0.5803317932539035,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "playback": {
+        "name": "walk",
+        "fps": 12,
+        "speed": 1,
+        "start": 0,
+        "loop": true,
+        "autoPlay": true,
+        "pingPong": false,
+        "reverse": false,
+        "initial": 0,
+        "cues": [],
+        "skin": "default",
+        "mix": 0.15,
+        "track": 0
+      }
+    }
+  ],
+  "clips": [
+    {
+      "id": "ed9f3409-3c05-4678-81f2-da05c07d45cb",
+      "target": "a0770a3e-3062-4e78-a215-452d4d2171e3",
+      "field": "x",
+      "start": 0,
+      "duration": 3,
+      "to": 1080,
+      "ease": "none"
+    }
+  ]
+}

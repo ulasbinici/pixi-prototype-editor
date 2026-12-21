@@ -59,7 +59,7 @@
     ZoomOut,
     RotateCcw,
   } from "lucide-svelte";
-  import { blank, demo, sprite, uid } from "./demo";
+  import { blank, sprite, uid, manifestName } from "@orbit/core";
   import {
     matrix,
     world,
@@ -294,7 +294,7 @@
   import { prepare, runScripts } from "./scripts/play";
   import { FileCode2 } from "lucide-svelte";
   let sources = $state.raw<Sources>({});
-  let scriptFile = $state("Button.ts");
+  let scriptFile = $state("");
   let schemas = $state.raw<Record<string, FieldSpec[]>>({});
   let logs = $state.raw<string[]>([]);
   let trusted = true;
@@ -424,7 +424,7 @@
     if (e instanceof DOMException && e.name === "AbortError") return;
     if (e instanceof DOMException && e.name === "NotFoundError")
       notify(
-        "Project file missing. Choose the folder containing project.json.",
+        "Project file missing. Choose the folder containing a .project.orbit file or project.json.",
       );
     else error(e);
   }
@@ -454,7 +454,10 @@
       logs = [];
       trusted = false;
       folder = next;
-      activate(loaded.scenes.map(workspace), loaded.active);
+      activate(
+        loaded.scenes.map((doc, i) => workspace(doc, loaded.sceneFiles?.[i])),
+        loaded.active,
+      );
       message = "";
     } catch (err) {
       folderError(err);
@@ -497,6 +500,7 @@
           Array.from(paths.keys()).filter((k) =>
             /^scripts\/[A-Za-z_]\w*\.ts$/.test(k),
           ),
+          manifestName(paths.keys()),
         );
         return readProjectFiles(data);
       },
@@ -511,11 +515,16 @@
         asNew || !folder
           ? { handle: await folderPicker({ mode: "readwrite" }), snapshot: {} }
           : folder;
+      const name = Object.keys(dest.snapshot).length
+        ? manifestName(Object.keys(dest.snapshot))
+        : "main.project.orbit";
       const files = projectFiles(
         workspaces.map((w) => w.doc),
         activeScene,
         sources,
-        true,
+        name === "project.json"
+          ? true
+          : { name, paths: workspaces.map((w) => w.path) },
       );
       const written = await writeFolder(dest, files);
       folder = dest;
@@ -550,30 +559,10 @@
     clipId = "";
     stop();
   }
-  function walkScene(asset: Scene["assets"][number]) {
-    const actor = rigItem(asset, 200, 360);
-    actor.scale = 380 / asset.spine!.height;
-    actor.playback.name = "walk";
-    actor.playback.loop = true;
-    const doc = blank();
-    doc.name = "Spine Boy Walk";
-    doc.assets.push(asset);
-    doc.items.push(actor);
-    doc.clips.push({
-      id: uid(),
-      target: actor.id,
-      field: "x",
-      start: 0,
-      duration: 3,
-      to: 1080,
-      ease: "none",
-    });
-    check(doc);
-    return doc;
-  }
-  function workspace(doc: Scene) {
+  function workspace(doc: Scene, path?: string) {
     return {
       doc,
+      path: path ?? "scenes/" + uid() + ".scene.orbit",
       past: [] as Scene[],
       future: [] as Scene[],
       length: 3,
@@ -587,7 +576,7 @@
   const workspaces = $derived(
     slots.map((slot, i) =>
       i === activeScene
-        ? { doc: s, past, future, length, tab, selected }
+        ? { doc: s, path: slot.path, past, future, length, tab, selected }
         : slot,
     ),
   );
@@ -680,33 +669,9 @@
         antialias: true,
       });
       host.append(app.canvas);
-      const data = demo();
-      for (const [id, src] of data.images) await register(id, src);
-      data.s.fonts = await paintFonts();
-      const initial = [workspace(data.s)];
-      let warning = "";
-      try {
-        const data = await loadFolderFiles(async (path) => {
-          const response = await fetch(
-            import.meta.env.BASE_URL + "examples/SpinePlayground/" + path,
-            { cache: "no-cache" },
-          );
-          if (!response.ok) throw Error("Missing " + path);
-          return new Uint8Array(await response.arrayBuffer());
-        });
-        const starter = await readProjectFiles(data);
-        sources = starter.scripts;
-        scriptFile = Object.keys(sources)[0] ?? "";
-        const actor = starter.scenes[0].assets.find((a) => a.spine);
-        if (actor)
-          initial.push({ ...workspace(walkScene(actor)), tab: "Timeline" });
-        initial.push(...starter.scenes.map(workspace));
-      } catch (e) {
-        warning = String(e);
-      }
-      activate(initial, 0);
+      activate([workspace(blank())], 0);
       ready = true;
-      message = warning;
+      message = "";
       loop(performance.now());
     }
     init().catch((e) => (message = "Renderer: " + String(e)));
@@ -1554,7 +1519,7 @@
     select(i.id);
     setTool("v");
   }
-  let fontBusy = $state(false);
+
   async function addBitmap(
     assets: FontAsset[],
     x = s.width / 2,
@@ -1582,41 +1547,14 @@
     select(i.id);
     setTool("v");
   }
-  async function paintFonts() {
-    const assets: FontAsset[] = [];
-    for (const style of ["Display", "Compact"]) {
-      const id = "paint-slot-" + style.toLowerCase();
-      const font = {
-        id,
-        name: "Paint Slot " + style,
-        path: "fonts/" + id + ".fnt",
-        page: "fonts/" + id + ".png",
-      };
-      if (!s.fonts?.some((n) => n.id === id)) {
-        const bytes = async (path: string) => {
-          const response = await fetch(import.meta.env.BASE_URL + path);
-          if (!response.ok) throw Error("Missing " + path);
-          return new Uint8Array(await response.arrayBuffer());
-        };
-        await registerFont(
-          font,
-          await bytes(font.path),
-          await bytes(font.page),
-        );
-      }
-      assets.push(font);
-    }
-    return assets;
-  }
-  async function paintSlot() {
-    fontBusy = true;
-    try {
+  function addBitmapText() {
+    const font = s.fonts?.find((f) => f.page);
+    if (font) {
       browseSheet("");
-      await addBitmap(await paintFonts());
-    } catch (e) {
-      error(e);
-    } finally {
-      fontBusy = false;
+      void addBitmap([font]);
+    } else {
+      notify("Select a bitmap font (.fnt) and its PNG page together");
+      files.click();
     }
   }
   function startWriting(e: MouseEvent) {
@@ -2537,7 +2475,7 @@
           </button>{/each}
       </div>{/if}
     <button title="Add text" onclick={() => addText()}><Type /></button>
-    <button title="Add bitmap text" disabled={fontBusy} onclick={paintSlot}>
+    <button title="Add bitmap text" onclick={addBitmapText}>
       <LetterText />
     </button>
     <button title="New container" onclick={() => createGroup(true)}>
@@ -4077,7 +4015,7 @@
                     </strong>{/if}
                 </div>
                 {@render badge("font")}<span>
-                  {font.name.replace(/^Paint Slot /, "")}
+                  {font.name}
                 </span>
               </button>
             {/each}

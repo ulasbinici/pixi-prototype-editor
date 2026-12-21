@@ -322,12 +322,12 @@ export function player(
     },
   };
 }
-export async function loadScene(url: string) {
+export async function loadScene(url: string, assetBase?: string) {
   const response = await fetch(url);
   if (!response.ok) throw Error("Cannot load scene");
   const scene: Scene = await response.json();
   await resolveSheets(scene, async (path) => {
-    const res = await fetch(new URL(path, response.url));
+    const res = await fetch(new URL(path, assetBase ?? response.url));
     if (!res.ok) throw Error("Missing " + path);
     return res.text();
   });
@@ -338,9 +338,11 @@ export async function loadScene(url: string) {
         (f.page && !/^fonts\/(?:[\w-]+\/)?[\w-]+\.png$/i.test(f.page))
       )
         throw Error("Invalid font path");
-      const res = await fetch(new URL(f.path, response.url));
+      const res = await fetch(new URL(f.path, assetBase ?? response.url));
       if (!res.ok) throw Error("Missing " + f.path);
-      const page = f.page ? await fetch(new URL(f.page, response.url)) : null;
+      const page = f.page
+        ? await fetch(new URL(f.page, assetBase ?? response.url))
+        : null;
       if (page && !page.ok) throw Error("Missing " + f.page);
       return installFont(
         f,
@@ -355,7 +357,7 @@ export async function loadScene(url: string) {
     scene.assets.map(async (a) => {
       if (a.spine) {
         const res = await readRig(a.path, a.spine.atlas, async (path) => {
-          const r = await fetch(new URL(path, response.url));
+          const r = await fetch(new URL(path, assetBase ?? response.url));
           if (!r.ok) throw Error("Missing " + path);
           return new Uint8Array(await r.arrayBuffer());
         });
@@ -364,14 +366,14 @@ export async function loadScene(url: string) {
         return;
       }
       const image = new Image();
-      image.src = new URL(a.path, response.url).href;
+      image.src = new URL(a.path, assetBase ?? response.url).href;
       await image.decode();
       textures.set(a.id, Texture.from(image));
     }),
   );
   const bank = new Map<string, AudioData>();
   for (const asset of scene.sounds ?? []) {
-    const res = await fetch(new URL(asset.path, response.url));
+    const res = await fetch(new URL(asset.path, assetBase ?? response.url));
     if (!res.ok) throw Error("Missing " + asset.path);
     bank.set(
       asset.id,

@@ -1,41 +1,7 @@
 import { playback } from "@orbit/core";
 import { effects } from "./effects";
-import type { Scene, Item } from "@orbit/core";
+import { blank,sprite,uid } from "@orbit/core";
 import { spaceKit } from "./space-kit";
-export const uid = () => crypto.randomUUID();
-export const blank = (): Scene => ({
-  version: 1,
-  name: "Untitled",
-  width: 1280,
-  height: 720,
-  background: "#10132f",
-  assets: [],
-  items: [],
-  clips: [],
-});
-export function sprite(
-  asset: string,
-  name: string,
-  x: number,
-  y: number,
-): Item {
-  return {
-    id: uid(),
-    asset,
-    name,
-    x,
-    y,
-    scale: 1,
-    rotation: 0,
-    alpha: 1,
-    anchorX: 0.5,
-    anchorY: 0.5,
-    tint: "#ffffff",
-    blend: "normal",
-    visible: true,
-    locked: false,
-  };
-}
 export function demo() {
   const s = blank();
   s.name = "Lunar Drift";

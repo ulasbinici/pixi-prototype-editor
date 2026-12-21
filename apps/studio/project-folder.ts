@@ -1,4 +1,9 @@
-import { validateProjectPaths, loadFolderFiles, type Files } from "@orbit/core";
+import {
+  manifestName,
+  validateProjectPaths,
+  loadFolderFiles,
+  type Files,
+} from "@orbit/core";
 
 type Directory = FileSystemDirectoryHandle & {
   values(): AsyncIterable<FileSystemHandle>;
@@ -27,6 +32,9 @@ async function bytes(file: FileSystemFileHandle) {
   return new Uint8Array(await (await file.getFile()).arrayBuffer());
 }
 export async function openFolder(handle: Directory): Promise<Folder> {
+  const names: string[] = [];
+  for await (const f of handle.values())
+    if (f.kind === "file") names.push(f.name);
   const scripts: string[] = [];
   try {
     const dir = (await handle.getDirectoryHandle("scripts")) as Directory;
@@ -39,6 +47,7 @@ export async function openFolder(handle: Directory): Promise<Folder> {
   const snapshot = await loadFolderFiles(
     async (path) => bytes(await fileAt(handle, path)),
     scripts,
+    manifestName(names),
   );
   return { handle, snapshot };
 }
@@ -48,8 +57,9 @@ function same(a: Uint8Array, b?: Uint8Array) {
 
 export async function writeFolder(folder: Folder, files: Files) {
   const { handle, snapshot } = folder;
-  const paths = Object.keys(files).filter((path) => path !== "project.json");
-  paths.push("project.json");
+  const name = manifestName(Object.keys(files));
+  const paths = Object.keys(files).filter((path) => path !== name);
+  paths.push(name);
   validateProjectPaths(paths);
   if (!Object.keys(snapshot).length) {
     for await (const _ of handle.values())

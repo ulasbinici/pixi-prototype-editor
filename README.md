@@ -4,7 +4,11 @@ Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda a
 
 Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.
 
-## v0.7.2 · Çalışma alanları
+## v0.7.3 · Boş başlangıç ve proje klasörleri
+
+Studio tek bir boş **Untitled** sahnesi ile açılır. Editör kaynakları `apps/studio`, ortak paketler `packages`, örnek projeler `example-projects` altındadır. Örnekler web derlemesine dahil edilmez.
+
+## Çalışma alanları
 
 Depo kökünde `npm ci` ile yerel paketleri bağla. `npm run dev` Studio’yu açar. `npm run build` tip denetimini çalıştırır ve web uygulamasını `dist/` dizinine derler. `npm test` Node ve Chrome testlerini çalıştırır.
 
@@ -16,27 +20,22 @@ Depo kökünde `npm ci` ile yerel paketleri bağla. `npm run dev` Studio’yu a�
 
 ## Yerel proje klasörü
 
-**File → Open Project Folder…** veya **Ctrl+O** ile [SpinePlayground](public/examples/SpinePlayground) klasörünü seç. Bu klasör tek başına açılabilen bir projedir. Başlangıç projesi de aynı sahne dosyasını ve aynı TypeScript kaynaklarını kullanır.
+**File → Open Project Folder…** veya **Ctrl+O** ile proje klasörünü seç. Studio klasörün kökündeki `*.project.orbit` dosyasını bulur. Yeni proje klasörlerinde bu dosyanın adı `main.project.orbit` olur. Eski `project.json` dosyaları ve ZIP projeleri de açılır.
 
-- [project.json](public/examples/SpinePlayground/project.json) sahne sırasını, aktif sahneyi ve dosya yollarını tutar.
-- [scene.json](public/examples/SpinePlayground/scene.json) nesneleri, component ayarlarını ve asset bağlantılarını içerir.
-- [scripts](public/examples/SpinePlayground/scripts) altındaki .ts dosyaları Monaco’da açılır. Spine kaynakları [spine/boy](public/examples/SpinePlayground/spine/boy), sesler [audio](public/examples/SpinePlayground/audio) içindedir.
+- [Space Example](example-projects/space-example/README.md) için `example-projects/space-example/` klasörünü seç. [demo.project.orbit](example-projects/space-example/demo.project.orbit) dosyası sahne sırasını, aktif sahneyi ve kaynak yollarını tutar.
+- Sahne dosyaları `scenes/*.scene.orbit` altında okunabilir JSON olarak tutulur. Birden fazla sahne aynı görselleri, fontları, sesleri ve script’leri kullanabilir.
 - Yeni kopya için **File → Save Project to Folder…** ile boş klasör seç. Klasöre yazma destekleniyorsa Ctrl+S bağlı klasöre kaydeder. Harici bir editörde dosyaları değiştirdiğinde projeyi yeniden aç. Otomatik yenileme yoktur. Kayıt öncesi çakışma bulunursa farklı klasöre kaydedebilirsin.
-- Klasör yazma desteği olmayan tarayıcılarda klasör içe aktarılır ve Ctrl+S ZIP indirir. Klasöre bağlanmadan açılan başlangıç projesinde ve ZIP projelerinde de Ctrl+S ZIP indirir. **File → Download ZIP** her zaman taşınabilir kopya oluşturur.
+- Klasör yazma desteği olmayan tarayıcılarda klasör içe aktarılır ve Ctrl+S ZIP indirir. Klasöre bağlanmadan açılan projelerde ve ZIP projelerinde de Ctrl+S ZIP indirir. **File → Download ZIP** her zaman taşınabilir kopya oluşturur.
 
 ## v0.7.1 · TypeScript ve component’ler
 
-1. Sahne listesinden **Spine Boy Playground** seç. Alt panelde **Scripts** sekmesini aç.
-2. Üstteki **▶ ∞** düğmesiyle Run moduna geç. RUN, JUMP ve SHOOT’a tıkla veya R, Space, S tuşlarına bas. Sol ve sağ oklarla karakteri hareket ettir. Console’da düğme olaylarını görebilirsin.
-3. Stop’a bas. Hierarchy’de JUMP’ı seç. Inspector’da Components bölümünde Button.ts altındaki speed değerini değiştir. Target alanına Hierarchy’den bir Spine nesnesi, sound alanına Assets’ten bir ses bölümü sürükleyebilir veya listelerden seçebilirsin.
-4. Scripts içinde yeni dosya adını yazıp **+** düğmesine bas. Örnek döndürme kodu oluşturulur. Nesneyi seçip **Add Component** listesinden dosyayı bağla. Bir nesneye birden çok script eklenebilir. Düzenlemeleri denemek için yeniden Run’a bas.
-5. Ctrl+S projeyi kaydeder. Kaynaklar `scripts/*.ts` içinde, nesneye özel değerler her sahnenin JSON dosyasında saklanır. Yalnızca güvendiğin projelerde script çalıştır. Dışarıdan açılan projeler ilk Run öncesinde onay ister.
+Scripts sekmesinde dosya adını yaz ve **+** düğmesine bas. Nesneyi seçip **Add Component** listesinden dosyayı bağla. Düzenlemeleri denemek için **▶ ∞** ile Run moduna geç. Dışarıdan açılan projeler ilk Run öncesinde onay ister. Yalnızca güvendiğin projelerde script çalıştır.
 
 Tek seferlik Play ve Timeline üzerinde gezinme script çalıştırmaz. Run sırasında x, y ve rotation Timeline pozuna eklenir, alpha ile saydamlık çarpılır. Stop çalışma durumunu sıfırlar. API tanımları [orbit.d.ts](apps/studio/scripts/orbit.d.ts) dosyasındadır. Şimdilik yalnızca `orbit` modülü içe aktarılabilir. Bağımsız JSON oynatıcısı script çalıştırmaz.
 
 ## v0.6.6 · Bir projede birden fazla sahne
 
-Sahne görünümünün üstündeki listeden **Lunar Drift** veya **Spine Boy Walk** seç. **New scene** aynı projeye boş bir sahne ekler. **Scene** düğmesiyle sahne ayarlarını açıp adını değiştirebilir veya birden fazla sahne varsa aktif sahneyi silebilirsin. Silme işlemi geri alınamaz.
+Sahne görünümünün üstündeki listeden aktif sahneyi seç. **New scene** aynı projeye boş bir sahne ekler. **Scene** düğmesiyle sahne ayarlarını açıp adını değiştirebilir veya birden fazla sahne varsa aktif sahneyi silebilirsin. Silme işlemi geri alınamaz.
 
 Her sahnenin kendi Assets kütüphanesi, Timeline’ı ve oturum içi Undo/Redo geçmişi vardır. Sahne değiştirirken oynatma durur. Ctrl+S tüm sahneleri birlikte kaydeder. Proje yeniden açıldığında kaydedilen aktif sahne gösterilir. **Export JSON** yalnızca aktif sahneyi dışa aktarır.
 
@@ -67,11 +66,11 @@ Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları k
 { "spritemap": { "Coin": { "start": 0.5, "end": 1 }, "Portal": { "start": 1.5, "end": 2, "loop": true } } }
 ```
 
-[Yol haritasında](features.md) v0.7.3 için proje biçimi, v0.7.5 için prefab desteği, v0.8 için Motion Path Editor planlanıyor.
+[Yol haritasında](features.md) v0.7.4 için component kayıt sistemi, v0.7.5 için prefab desteği, v0.8 için Motion Path Editor planlanıyor.
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 
-Başlangıç projesinde **Spine Boy Walk** sahnesini seç. [Örnek dosyaları](public/examples/SpinePlayground/spine/boy) Spine 4.2 formatındadır. Karakter walk animasyonunu tekrarlarken 3 saniyede soldan sağa ilerler.
+Bir nesnenin Timeline’da iki Position X anahtarı olduğunda şu düzenlemeleri deneyebilirsin.
 
 1. Timeline’da **Position X** satırının son elmasını seç. Karakteri sahnede sürükle. İmleç aynı zamanda kalır, başlangıç pozu ve easing korunur.
 2. **Auto Key** kapalıyken bitiş zamanında yalnızca X key’i varsa dikey sürükleme Y’yi değiştirmez. İki eksende hareket için aynı zamana Y key’i de ekle.
@@ -105,7 +104,7 @@ Sonraki Animation anahtarı kendi zamanında başlar. ▶ ∞ ile döngüleri sa
 
 ## v0.4.1 · AnimatedSprite anahtarları
 
-Warp Gate’i seç, Timeline’da zamanı ayarla ve Inspector’daki **+ Animation**, **+ Frame** veya **+ Speed** düğmesine bas. Timeline’da ilgili satırın boş bir yerine çift tıklayarak veya sağ tıklayarak da aynı pencereyi açabilirsin.
+Bir AnimatedSprite seç, Timeline’da zamanı ayarla ve Inspector’daki **+ Animation**, **+ Frame** veya **+ Speed** düğmesine bas. Timeline’da ilgili satırın boş bir yerine çift tıklayarak veya sağ tıklayarak da aynı pencereyi açabilirsin.
 
 - **Animation** seçilen sekansı başlatır. Renkli bloklar sekansın ne zaman değiştiğini gösterir.
 - **Frame** satırında küçük resimlerden birini seçip **Save key** ile sabitle. İleri bir zamana **Play sequence** ekleyerek o kareden devam et. Yeni animasyon başlayınca sabitleme sona erer.
@@ -115,8 +114,7 @@ Elması sürükleyerek zamanı değiştir. Elmasa tıklayarak düzenle, **Duplic
 
 ## v0.4 · AnimatedSprite
 
-- Lunar Drift sahnesinde Play’e bas. Roket yaklaşırken Warp Gate üzerindeki Coin, 1. saniyede Sparkle’a ve 1,5. saniyede Portal’a geçer. Warp Gate’i seçip Timeline üzerinde geçişleri incele.
-- Assets → Orbit FX üzerinden hazır bir animasyon ekle veya Ctrl ve Shift ile kareleri seçip sağ tıkla ve Create AnimatedSprite komutunu kullan.
+- Assets içindeki bir atlas üzerinden hazır bir animasyon ekle veya Ctrl ve Shift ile kareleri seçip sağ tıkla ve Create AnimatedSprite komutunu kullan.
 - Inspector’da klibi tek başına önizle. FPS, hız, başlangıç, yön ve döngüyü ayarla. Kareleri sürükleyerek sıraladığında aynı atlas animasyonunu kullanan tüm nesneler güncellenir.
 - Timeline’da animasyon değişimi, hız veya sabit kare için anahtar ekle. Oynatma ayarları sahnede, adlandırılmış kare dizileri atlas JSON’unda saklanır. Tüm dosyaları taşımak için Save project ZIP kullan.
 
@@ -124,7 +122,7 @@ Elması sürükleyerek zamanı değiştir. Elmasa tıklayarak düzenle, **Duplic
 
 - Graphics menüsünden şekil seçip sahnede sürükle. Inspector üzerinden ölçüleri, dolguyu, konturu ve köşe yarıçapını düzenle. Uygun sayısal alanlara ◆ ile anahtar kare ekle.
 - Add text ile metin ekle. Sahnede çift tıkla, Enter ile kaydet, Shift+Enter ile alt satıra geç. Font alanındaki + ile TTF, OTF veya WOFF/WOFF2 dosyası açarak yeni bir metin oluştur.
-- Add bitmap text ile Paint Slot Display ve Compact yüklenir. Font menüsünden değiştir. Başka bir font için metin biçimindeki tek sayfalı BMFont .fnt dosyasını ve yanında belirtilen PNG’yi birlikte içe aktar. Sayfa adında harf, rakam, tire ve alt çizgi desteklenir. Font boyutu ve harf aralığı Timeline ile değiştirilebilir.
+- Add bitmap text projedeki ilk bitmap fontunu kullanır. Font yoksa metin biçimindeki tek sayfalı BMFont .fnt dosyasını ve yanında belirtilen PNG’yi birlikte içe aktar. Sayfa adında harf, rakam, tire ve alt çizgi desteklenir. Font boyutu ve harf aralığı Timeline ile değiştirilebilir.
 - İlk dışa aktarımda proje ZIP’ini kullan. Yüklenen fontlar fonts/ dizinine dahil edilir. Yeni font eklediğinde hedef projeye bu dizini de kopyala.
 
 ## v0.2 · Sahne düzenleme
@@ -158,7 +156,7 @@ Tek Sprite veya Container seçip V veya R ile kenar ortasından tek eksende, kö
 
 Node.js 24 ile test edildi. Proje klasöründe `npm ci` ve ardından `npm run dev` çalıştır. Terminaldeki yerel adresi aç. Üretim derlemesi için `npm run build`, ardından Chrome kurulu bir makinede tarayıcı testi için `npm test` çalıştır.
 
-1. Örnek sahnede Space ile oynat veya duraklat. Stop ile başlangıca dön.
+1. Bir sahneye nesne ve animasyon ekledikten sonra Space ile oynat veya duraklat. Stop ile başlangıca dön.
 2. PNG veya WebP görselini sahneye bırak. Yalnızca kütüphaneye eklemek için Assets paneline bırak. Hierarchy üzerinden çizim sırasını, Inspector üzerinden dönüşümleri ayarla.
 3. Timeline cetvelinde bir zaman seç. Inspector veya Timeline satırındaki ◆ ile anahtar kare ekle. Kareyi sürükleyerek zamanını, Value alanından değerini değiştir. Ease in, önceki kareden seçili kareye geçişi belirler.
 4. File → Download ZIP ile görselleri ve scene.json dosyasını içeren ZIP indir. File → Open Project ZIP ile yeniden aç. Otomatik kayıt yok.

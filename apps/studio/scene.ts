@@ -1,5 +1,5 @@
 import { tree, type Scene, type Item } from "@orbit/core";
-import { sprite, uid } from "./demo";
+import { sprite, uid } from "@orbit/core";
 import { readTrack, writeTrack, sample } from "./keyframes";
 
 import { Matrix } from "pixi.js";

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "active": 0,
+  "count": 3,
+  "root": 0,
+  "scenes": [
+    "scenes/lunar-drift.scene.orbit",
+    "scenes/spine-boy-walk.scene.orbit",
+    "scenes/spine-boy-playground.scene.orbit"
+  ],
+  "files": [
+    "scenes/lunar-drift.scene.orbit",
+    "scenes/spine-boy-walk.scene.orbit",
+    "scenes/spine-boy-playground.scene.orbit",
+    "assets/nebula.png",
+    "assets/horizon.png",
+    "assets/saturn.png",
+    "assets/moon.png",
+    "assets/rocket.png",
+    "assets/space-kit.json",
+    "assets/space-kit.png",
+    "assets/orbit-fx.json",
+    "assets/orbit-fx.png",
+    "fonts/paint-slot-display.fnt",
+    "fonts/paint-slot-display.png",
+    "fonts/paint-slot-compact.fnt",
+    "fonts/paint-slot-compact.png",
+    "scripts/Button.ts",
+    "scripts/Hover.ts",
+    "scripts/SpineController.ts",
+    "spine/boy/spineboy-pro.skel",
+    "spine/boy/spineboy-pro.atlas",
+    "spine/boy/spineboy-pro.png",
+    "audio/orbit.wav",
+    "audio/orbit.json"
+  ]
+}

@@ -10,14 +10,19 @@ import {
 } from "@orbit/core";
 
 test("read the project in Node without a renderer or DOM", async () => {
-  const files = await loadFolderFiles((path) =>
-    readFile("public/examples/SpinePlayground/" + path),
+  const files = await loadFolderFiles(
+    (path) => readFile("example-projects/space-example/" + path),
+    [],
+    "demo.project.orbit",
   );
   const { scenes, active, scripts } = await readProjectFiles(files);
-  expect(scenes[active].name).toBe("Spine Boy Playground");
+  expect(scenes[active].name).toBe("Lunar Drift");
+  expect(scenes[2].name).toBe("Spine Boy Playground");
   expect(scripts["Button.ts"]).toContain("extends Component");
   const { json } = serializeScene(scenes[active]);
-  expect(JSON.parse(json)).toEqual(JSON.parse(files["scene.json"].toString()));
+  expect(JSON.parse(json)).toEqual(
+    JSON.parse(files["scenes/lunar-drift.scene.orbit"].toString()),
+  );
   const invalid = structuredClone(scenes[active]);
   invalid.items[0].parent = invalid.items[0].id;
   expect(() => check(invalid)).toThrow("Invalid hierarchy");
