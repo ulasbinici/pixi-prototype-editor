@@ -4,6 +4,10 @@ Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda a
 
 Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.
 
+## v0.8.10 · Mesh Rope
+
+[Particle Tail](example-projects/particle-tail/README.md) klasörünü açıp iki saniyeye ilerle. Flight nesnesinin yolunu değiştirerek iki şeridi birlikte yönlendirebilirsin. Add Mesh Rope ile sıfırdan şerit oluştur, çizim araçlarından birini seç ve Inspector’da Texture, Path source ve Mode alanlarını düzenle. Trail modu aynı container içindeki hareket yolunu takip eder. Konum geçmişi gerektirmediği için timeline üzerinde geriye sarabilirsin.
+
 ## Asset manifest ve özel fontlar
 
 Assets → Manifest görünümünde aktif sahnenin dosyalarını, alias değerlerini ve kullanım yerlerini inceleyebilirsin. Filtreye isim, tür veya dosya yolu yaz. Alias değişiklikleri sahneyle kaydedilir. Runtime’da `view.getAsset("rocket")` ile kaynağa erişebilirsin. Otomatik alias isimden türetilir. Sabit bir bağlantı için kendi alias değerini kaydet.

@@ -95,7 +95,7 @@
           >
             <PathProperties />
           </Accordion>{/if}
-        {#if editor.s.items.some((n) => n.motion && n.id !== editor.obj?.id)}
+        {#if !editor.obj.rope?.source && editor.s.items.some((n) => n.motion && n.id !== editor.obj?.id)}
           <select
             aria-label="Copy motion path"
             value=""

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "count": 1,
+  "active": 0,
+  "root": 0,
+  "scenes": [
+    "scenes/shooting-star.scene.orbit"
+  ],
+  "files": [
+    "scenes/shooting-star.scene.orbit",
+    "assets/nebula.png",
+    "assets/star.png",
+    "assets/spark.png",
+    "assets/halo.png",
+    "assets/vignette.png",
+    "assets/glow.png",
+    "assets/ribbon.png",
+    "scripts/Twinkle.ts"
+  ]
+}

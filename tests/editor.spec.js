@@ -1754,3 +1754,37 @@ test("standalone motion lab seeks forward and backward without drift", async ({
   }, entry.fileName);
   expect(positions).toEqual([135, 1055, 135, 1055]);
 });
+
+test("standalone ropes track the same path on backward and forward seeks", async ({
+  page,
+}) => {
+  const root = "example-projects/particle-tail/";
+  const name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const path of JSON.parse(data[name].toString()).files)
+    data[path] = await readFile(root + path);
+  const entry = await openRuntime(page, data);
+  const result = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const view = await loadProjectScene("demo.project.orbit");
+    const mesh = view.nodes.get("Rainbow Rope"),
+      head = view.nodes.get("Flight");
+    const samples = [0, 2, 4, 2].map((t) => {
+      view.seek(t);
+      const last = mesh.geometry.points.at(-1);
+      return [
+        mesh.visible,
+        Math.round(last.x + mesh.x - head.x),
+        Math.round(last.y + mesh.y - head.y),
+        Math.round(last.x),
+      ];
+    });
+    view.destroy();
+    return samples;
+  }, entry.fileName);
+  expect(result[0][0]).toBe(false);
+  for (const row of result.slice(1))
+    expect(row.slice(0, 3)).toEqual([true, 0, 0]);
+  expect(result[1]).toEqual(result[3]);
+  expect(result[1][3]).toBeGreaterThan(500);
+});

@@ -25,12 +25,15 @@
   }
   function link(id: string) {
     const source = editor.s.items.find((n) => n.id === id);
+    const previous = editor.s.items.find((n) => n.id === rope.source);
     editor.setTool("v");
     editor.edit({
       rope: { ...rope, source: source?.id },
       ...(source
         ? { x: source.x, y: source.y, motion: structuredClone(source.motion) }
-        : {}),
+        : previous?.motion
+          ? { motion: structuredClone(previous.motion) }
+          : {}),
     });
   }
 </script>
@@ -54,6 +57,11 @@
     onchange={(e) => link(e.currentTarget.value)}
   >
     <option value="">Own path</option>
+    {#if rope.source && !editor.s.items.some((n) => n.id === rope.source && n.motion && n.parent === item.parent)}<option
+        value={rope.source}
+      >
+        Missing source
+      </option>{/if}
     {#each editor.s.items.filter((n) => n.motion && !n.rope && n.parent === item.parent) as n}<option
         value={n.id}
       >

@@ -1,0 +1,694 @@
+{
+  "version": 1,
+  "name": "Particle Tail",
+  "width": 1280,
+  "height": 720,
+  "background": "#10132f",
+  "assets": [
+    {
+      "id": "nebula",
+      "name": "nebula.png",
+      "path": "assets/nebula.png"
+    },
+    {
+      "id": "star",
+      "name": "star.png",
+      "path": "assets/star.png"
+    },
+    {
+      "id": "spark",
+      "name": "spark.png",
+      "path": "assets/spark.png"
+    },
+    {
+      "id": "halo",
+      "name": "halo.png",
+      "path": "assets/halo.png"
+    },
+    {
+      "id": "vignette",
+      "name": "vignette.png",
+      "path": "assets/vignette.png"
+    },
+    {
+      "id": "glow",
+      "name": "glow.png",
+      "path": "assets/glow.png"
+    },
+    {
+      "id": "ribbon",
+      "name": "ribbon.png",
+      "path": "assets/ribbon.png"
+    }
+  ],
+  "items": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "asset": "nebula",
+      "x": 640,
+      "y": 360,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 0.82,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": true
+    },
+    {
+      "id": "Vignette",
+      "name": "Vignette",
+      "asset": "vignette",
+      "x": 640,
+      "y": 360,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": true
+    },
+    {
+      "id": "Shooting Star",
+      "name": "Shooting Star",
+      "asset": "",
+      "x": 0,
+      "y": 0,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "group": true
+    },
+    {
+      "id": "Glow Rope",
+      "name": "Glow Rope",
+      "asset": "glow",
+      "x": 120,
+      "y": 460,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 0.8,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Shooting Star",
+      "rope": {
+        "source": "Flight",
+        "mode": "Trail",
+        "segments": 120,
+        "width": 218,
+        "length": 600,
+        "taper": 0.74,
+        "textureScale": 0
+      },
+      "ropeStart": 0,
+      "ropeEnd": 1,
+      "ropeProgress": 0
+    },
+    {
+      "id": "Rainbow Rope",
+      "name": "Rainbow Rope",
+      "asset": "ribbon",
+      "x": 120,
+      "y": 460,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "parent": "Shooting Star",
+      "rope": {
+        "source": "Flight",
+        "mode": "Trail",
+        "segments": 120,
+        "width": 112,
+        "length": 565,
+        "taper": 0.74,
+        "textureScale": 0
+      },
+      "ropeStart": 0,
+      "ropeEnd": 1,
+      "ropeProgress": 0
+    },
+    {
+      "id": "Flight",
+      "name": "Flight",
+      "asset": "",
+      "x": 120,
+      "y": 460,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "parent": "Shooting Star",
+      "group": true,
+      "motion": {
+        "points": [
+          {
+            "x": 0,
+            "y": 0,
+            "outgoing": {
+              "x": 340,
+              "y": -680
+            }
+          },
+          {
+            "x": 1030,
+            "y": -220,
+            "incoming": {
+              "x": 670,
+              "y": 330
+            }
+          }
+        ],
+        "ease": "none",
+        "duration": 3,
+        "start": 0,
+        "repeat": 1,
+        "yoyo": true,
+        "orient": false,
+        "offset": 0,
+        "closed": false
+      }
+    },
+    {
+      "id": "Sparkles",
+      "name": "Sparkles",
+      "asset": "",
+      "x": 0,
+      "y": 0,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "parent": "Flight",
+      "group": true
+    },
+    {
+      "id": "Spark 1",
+      "name": "Spark 1",
+      "asset": "halo",
+      "x": 54,
+      "y": 0,
+      "scale": 0.06,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 2",
+      "name": "Spark 2",
+      "asset": "spark",
+      "x": -50,
+      "y": 46,
+      "scale": 0.08499999999999999,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 0.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 3",
+      "name": "Spark 3",
+      "asset": "spark",
+      "x": 7,
+      "y": -82,
+      "scale": 0.11,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 1.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 4",
+      "name": "Spark 4",
+      "asset": "halo",
+      "x": 58,
+      "y": 76,
+      "scale": 0.135,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 2.7
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 5",
+      "name": "Spark 5",
+      "asset": "spark",
+      "x": -108,
+      "y": -19,
+      "scale": 0.16,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 3.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 6",
+      "name": "Spark 6",
+      "asset": "spark",
+      "x": 105,
+      "y": -67,
+      "scale": 0.06,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 4.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 7",
+      "name": "Spark 7",
+      "asset": "halo",
+      "x": -14,
+      "y": 52,
+      "scale": 0.08499999999999999,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 5.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 8",
+      "name": "Spark 8",
+      "asset": "spark",
+      "x": -31,
+      "y": -60,
+      "scale": 0.11,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 6.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 9",
+      "name": "Spark 9",
+      "asset": "spark",
+      "x": 77,
+      "y": 28,
+      "scale": 0.135,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 7.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 10",
+      "name": "Spark 10",
+      "asset": "halo",
+      "x": -89,
+      "y": 37,
+      "scale": 0.16,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 8.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 11",
+      "name": "Spark 11",
+      "asset": "spark",
+      "x": 47,
+      "y": -100,
+      "scale": 0.06,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 9
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 12",
+      "name": "Spark 12",
+      "asset": "spark",
+      "x": 37,
+      "y": 118,
+      "scale": 0.08499999999999999,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 9.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 13",
+      "name": "Spark 13",
+      "asset": "halo",
+      "x": -47,
+      "y": -27,
+      "scale": 0.11,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 10.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 14",
+      "name": "Spark 14",
+      "asset": "spark",
+      "x": 66,
+      "y": -15,
+      "scale": 0.135,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 11.700000000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 15",
+      "name": "Spark 15",
+      "asset": "spark",
+      "x": -47,
+      "y": 67,
+      "scale": 0.16,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 12.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "Spark 16",
+      "name": "Spark 16",
+      "asset": "halo",
+      "x": -12,
+      "y": -95,
+      "scale": 0.06,
+      "rotation": 0,
+      "alpha": 0.84,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Sparkles",
+      "components": [
+        {
+          "component": "Twinkle",
+          "script": "Twinkle.ts",
+          "enabled": true,
+          "values": {
+            "phase": 13.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "Aura",
+      "name": "Aura",
+      "asset": "halo",
+      "x": 0,
+      "y": 0,
+      "scale": 1.12,
+      "rotation": 0,
+      "alpha": 0.75,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffb34f",
+      "blend": "add",
+      "visible": true,
+      "locked": false,
+      "parent": "Flight"
+    },
+    {
+      "id": "Star",
+      "name": "Star",
+      "asset": "star",
+      "x": 0,
+      "y": 0,
+      "scale": 0.56,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "parent": "Flight"
+    }
+  ],
+  "clips": [
+    {
+      "id": "spin",
+      "target": "Star",
+      "field": "rotation",
+      "start": 0,
+      "duration": 6,
+      "to": 360,
+      "ease": "none"
+    }
+  ]
+}

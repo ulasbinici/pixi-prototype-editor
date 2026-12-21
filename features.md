@@ -88,6 +88,10 @@ Sonraki geliştirmeler
 - Starfield projesindeki Path Studio’dan Freehand, Bézier, Arc, Swirl, Reverse, başlangıç oku ve bitiş işaretini taşı. Eğri tutamaçları tuval dışına uzanabilsin.
 - Sabit hız, easing ve yola göre yönelme seçenekleri sun. Yolun şeklini değiştirmek animasyon süresini değiştirmesin.
 
+### v0.8.6–10 · Mesh Rope
+
+- Ortak yol örnekleme, Static, Follow Path, Trail ve Reveal modları, Progress ve offset keyframe alanları, Particle Tail örnek projesi.
+
 ### Başka bir PixiJS projesinde oynatma
 
 - Önce tek sahneyi JSON ve kullandığı görsellerle dışa aktar. Görseller değişmediyse yalnızca JSON indirme seçeneği sun.
