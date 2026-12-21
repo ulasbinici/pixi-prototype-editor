@@ -1,4 +1,4 @@
-import type { Mode } from "./playback";
+import type { Mode } from "../animation/playback";
 export type Binding = {
   script: string;
   enabled: boolean;

@@ -26,10 +26,10 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 
 | Owner | Files under its src directory | Responsibility |
 | --- | --- | --- |
-| [Core](../packages/core/src/index.ts) | `model.ts`, `factory.ts` | Shared types, animation channels, identifiers and initial data |
-| Core | `scene.ts`, `audio.ts` | Scene checks, geometry, tree, sheet parsing, audio regions and clip validation |
-| Core | `timing.ts`, `playback.ts` | Pose sampling, Spine time, sequence frames, duration and playback modes |
-| Core | `project.ts` | Manifest, path validation, serialization, project file assembly and reading |
+| [Core](../packages/core/src/index.ts) | `scene/model.ts`, `scene/factory.ts`, `utils/index.ts` | Shared types, animation channels, identifiers and initial data |
+| Core | `scene/validate.ts`, `scene/graph.ts`, `assets/atlas.ts`, `assets/audio.ts` | Scene checks, geometry, tree, sheet parsing, audio regions and clip validation |
+| Core | `animation/timing.ts`, `animation/playback.ts` | Pose sampling, Spine time, sequence frames, duration and playback modes |
+| Core | `project/project.ts`, `project/resources.ts` | Manifest, path validation, serialization, project file assembly and reading |
 | [Runtime](../packages/runtime/src/index.ts) | `project.ts`, `runtime.ts` | `loadProjectScene` selects a project scene. `loadScene` builds the Pixi player and drives playback |
 | Runtime | `spine.ts`, `audio.ts` | Rig loading and display, audio decoding and playback |
 

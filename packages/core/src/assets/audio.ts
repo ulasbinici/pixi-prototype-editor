@@ -1,4 +1,4 @@
-import type { Scene, SoundRegion, SoundClip } from "./model";
+import type { Scene, SoundRegion, SoundClip } from "../scene/model";
 export const audioFormat = /\.(mp3|wav|ogg|m4a|aac|webm|flac)$/i;
 export function parseRegions(
   json: Uint8Array | undefined,

@@ -1,5 +1,6 @@
-import type { Scene } from "./model";
-import { check, resolveSheets } from "./scene";
+import type { Scene } from "../scene/model";
+import { check } from "../scene/validate";
+import { resolveSheets } from "./resources";
 export type Files = Record<string, Uint8Array>;
 const orbitManifest = /^[\w.-]+\.project\.orbit$/i;
 const orbitScene = /^scenes\/[\w.-]+\.scene\.orbit$/i;

@@ -1,5 +1,5 @@
 import type { Scene, Item } from "./model";
-export const uid = () => crypto.randomUUID();
+import { uid } from "../utils";
 export const blank = (): Scene => ({
   version: 1,
   name: "Untitled",

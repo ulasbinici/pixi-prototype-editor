@@ -28,7 +28,8 @@ export const eases = [
   "elastic.out",
   "bounce.out",
 ];
-export const round = (n: number) => Math.round(n * 1e6) / 1e6;
+import { round } from "@orbit/core/utils";
+export { round };
 
 // Keep v1 clips as the playback format. A delayed tween has a flat segment before its start.
 export function readTrack(s: Scene, item: Item, field: Field): Frame[] {

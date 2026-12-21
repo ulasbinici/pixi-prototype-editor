@@ -1,6 +1,6 @@
-import type { Asset, Playback, Rig, Scene } from "./model";
+import type { Asset, Playback, Rig, Scene } from "../scene/model";
 import { playbackMode } from "./playback";
-import { clipLength } from "./audio";
+import { clipLength } from "../assets/audio";
 export function samplePose(
   duration: number,
   elapsed: number,
