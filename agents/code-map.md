@@ -11,8 +11,8 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 | Shell and session | `App.svelte`, `editor/EditorContext.svelte.ts`, `editor/EditorSession.svelte.ts`, `editor/History.ts` | File actions, scene switching, selection, keyboard shortcuts, playback, undo and redo |
 | Hierarchy and viewport | `components/hierarchy/Hierarchy.svelte`, `components/viewport/Viewport.svelte`, `tools/TransformTools.ts`, `scene.ts` | Tree and layer UI, pointer gestures and gizmos. HierarchyItem renders a row and RenderLayers owns layer assignment. Scene functions handle local/world transforms, reparenting, grouping, paste and draw order |
 | Inspector | `components/inspector/Inspector.svelte` and sibling property panels | Scene fields, type-specific object fields, transform controls and script bindings |
-| Timeline | `App.svelte`, `keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
-| Animated sprite inspector | `AnimationPanel.svelte` | Sequence selection, frame ordering, preview and key callbacks. The main timeline lives in App |
+| Timeline | `components/timeline/Timeline.svelte`, `editor/TimelineState.ts`, `keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
+| Animated sprite inspector | `AnimationPanel.svelte` | Sequence selection, frame ordering, preview and key callbacks. The main timeline lives in components/timeline |
 | Asset browser | `components/assets/AssetBrowser.svelte`, `AssetToolbar.svelte` and sibling cards, `services/assets/atlas.ts` | Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
 | Pixi and resources | `services/renderer/EditorRenderer.ts` | Rendering, hit testing and bounds |
 | Session services | `services/createServices.ts`, `services/assets/AssetStore.ts`, `services/project/ProjectIO.ts` | Pixi lifecycle, asset registration, project import and download adapters |
