@@ -789,6 +789,7 @@
     });
   }
   const selectedAsset = $derived(obj?.asset);
+  import { modes, playbackMode } from "./playback";
   const cueLabels = {
     name: "Animation",
     frame: "Frame",
@@ -823,6 +824,8 @@
     draftCue = {
       time: t,
       name: state.name,
+      mode: cue?.mode,
+      clipSpeed: cue?.clipSpeed,
       speed: state.speed,
       skin: state.skin,
       frame: frame ?? (cue ? cue.frame : state.frame),
@@ -834,7 +837,13 @@
     const list = obj.playback.cues
       .map((c) => {
         const copy = { ...c };
-        if (c === old) delete copy[k];
+        if (c === old) {
+          delete copy[k];
+          if (k === "name") {
+            delete copy.mode;
+            delete copy.clipSpeed;
+          }
+        }
         return copy;
       })
       .filter((c) => channelsFX.some((key) => c[key] !== undefined));
@@ -845,7 +854,11 @@
         notify("This key already exists");
         return;
       }
-      const patch = { time: t, [k]: next[k] };
+      const patch = {
+        time: t,
+        [k]: next[k],
+        ...(k === "name" ? { mode: next.mode, clipSpeed: next.clipSpeed } : {}),
+      };
       if (target) Object.assign(target, patch);
       else list.push(patch);
     }
@@ -919,7 +932,13 @@
     const p = obj?.playback;
     if (!p) return [];
     const starts = [
-      { time: 0, name: p.name },
+      {
+        time: 0,
+        name: p.name,
+        mode: undefined,
+        clipSpeed: undefined,
+        speed: undefined,
+      },
       ...p.cues.filter((c) => c.name !== undefined),
     ];
     return starts
@@ -3030,6 +3049,13 @@
                           style:width={(100 * block.width) / span + "%"}
                         >
                           {block.name}
+                          <small>
+                            · {modes[
+                              playbackMode(obj.playback, block.mode).value
+                            ]}{(block.speed ?? block.clipSpeed)
+                              ? " · " + (block.speed ?? block.clipSpeed) + "×"
+                              : ""}
+                          </small>
                         </span>
                       {/each}
                     {/if}
@@ -3352,6 +3378,9 @@
     disabled={!!conflict ||
       !Number.isFinite(draftCue.time) ||
       draftCue.time < 0 ||
+      (channel === "name" &&
+        draftCue.clipSpeed !== undefined &&
+        !(draftCue.clipSpeed > 0)) ||
       (channel === "speed" && !(draftCue.speed! > 0)) ||
       (channel === "frame" &&
         draftCue.frame != null &&
@@ -3368,6 +3397,33 @@
             </option>{/each}
         </select>
       </label>
+      <label>
+        Playback<select aria-label="Clip playback" bind:value={draftCue.mode}>
+          <option value={undefined}>
+            Use Inspector ({modes[playbackMode(obj!.playback!).value]})
+          </option>
+          {#each Object.entries(modes) as [value, label]}<option {value}>
+              {label}
+            </option>{/each}
+        </select>
+      </label>
+      <label>
+        Clip speed (×)<input
+          type="number"
+          min=".01"
+          step=".05"
+          placeholder="Use Speed track"
+          aria-label="Clip speed"
+          bind:value={draftCue.clipSpeed}
+        />
+      </label>
+      {#if obj?.playback?.cues.some((c) => c.time === round(draftCue.time) && c.speed !== undefined)}
+        <small>
+          A Speed key at this time takes priority. Edit it on the Speed row.
+        </small>
+      {:else}<small>
+          Clip speed applies until the next Speed or Animation key.
+        </small>{/if}
     {:else if channel === "skin"}
       <label>
         Skin<select aria-label="Key skin" bind:value={draftCue.skin}>

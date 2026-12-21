@@ -1,3 +1,4 @@
+import { playbackMode } from "./playback";
 import {
   Spine,
   SpineDebugRenderer,
@@ -100,6 +101,20 @@ export async function readRig(
   }
 }
 
+function samplePose(
+  duration: number,
+  elapsed: number,
+  mode: ReturnType<typeof playbackMode>,
+) {
+  if (!mode.pingPong || !duration)
+    return {
+      loop: mode.loop,
+      seconds: mode.loop ? elapsed : Math.min(duration, elapsed),
+    };
+  const cycle = 2 * duration;
+  const phase = mode.loop ? elapsed % cycle : Math.min(elapsed, cycle);
+  return { loop: false, seconds: Math.min(phase, cycle - phase) };
+}
 export function rigTime(rig: Rig, p: Playback, time: number) {
   let name = p.name,
     skin = p.skin,
@@ -107,27 +122,38 @@ export function rigTime(rig: Rig, p: Playback, time: number) {
     cursor = p.start,
     seconds = 0,
     active = p.autoPlay;
-  let previous: { name: string; seconds: number } | undefined,
+  let mode = playbackMode(p),
+    trackSpeed = p.speed;
+  let previous:
+      | {
+          name: string;
+          seconds: number;
+          speed: number;
+          mode: ReturnType<typeof playbackMode>;
+        }
+      | undefined,
     transition = 0;
   for (const c of p.cues) {
     if (c.time > time) break;
     if (active) seconds += Math.max(0, c.time - cursor) * speed;
     cursor = Math.max(c.time, cursor);
     if (c.name !== undefined) {
-      previous = { name, seconds };
+      previous = { name, seconds, speed: active ? speed : 0, mode };
+      mode = playbackMode(p, c.mode);
+      speed = c.clipSpeed ?? trackSpeed;
       name = c.name;
       seconds = 0;
       cursor = transition = c.time;
       active = true;
     }
     if (c.skin !== undefined) skin = c.skin;
-    if (c.speed !== undefined) speed = c.speed;
+    if (c.speed !== undefined) speed = trackSpeed = c.speed;
   }
-  const duration = rig.clips[name];
+  const duration = rig.clips[name] * (mode.pingPong ? 2 : 1);
   const end =
     cursor +
     (active
-      ? (p.loop && duration
+      ? (mode.loop && duration
           ? duration - (seconds % duration)
           : Math.max(0, duration - seconds)) / speed
       : 0);
@@ -137,7 +163,7 @@ export function rigTime(rig: Rig, p: Playback, time: number) {
     name,
     skin,
     speed,
-    seconds,
+    ...samplePose(rig.clips[name], seconds, mode),
     previous,
     mixTime: time - transition,
     end,
@@ -179,11 +205,16 @@ export function rigNode(data: SkeletonData, i: Item, a: Asset, debug = false) {
     node.skeleton.setToSetupPose();
     const blend = s.previous && s.mixTime < (p.mix ?? 0);
     if (blend && s.previous) {
-      const prev = node.state.setAnimation(track, s.previous.name, p.loop);
-      prev.trackTime = s.previous.seconds + s.mixTime * s.speed;
+      const pose = samplePose(
+        rig.clips[s.previous.name],
+        s.previous.seconds + s.mixTime * s.previous.speed,
+        s.previous.mode,
+      );
+      const prev = node.state.setAnimation(track, s.previous.name, pose.loop);
+      prev.trackTime = pose.seconds;
       node.update(0);
     }
-    const current = node.state.setAnimation(track, s.name, p.loop);
+    const current = node.state.setAnimation(track, s.name, s.loop);
     current.trackTime = s.seconds;
     if (blend) current.mixTime = s.mixTime;
     node.update(0);

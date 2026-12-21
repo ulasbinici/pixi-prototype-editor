@@ -34,6 +34,8 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 ## 3 · GSAP animasyon paneli ve Motion Path
 
+- Spine ve AnimatedSprite için Animation anahtarı başına oynatma modu ve hız seç. Tek sefer, döngü, tek gidiş dönüş veya tekrarlanan gidiş dönüş kullan.
+
 - Timeline seçili nesnenin Position X, Position Y, Scale, Rotation ve Alpha özelliklerini ayrı satırlarda gösterir. Cetvelden zamanı seç, ◆ ile anahtar kare ekle veya satıra çift tıkla. İlk değer 0. saniyede tutulur.
 - Anahtar kareyi sürükleyerek veya Time alanından zamanını değiştir. Value hedef değeri, Ease in önceki kareden geçişi belirler. Komşu kareler arasındaki zaman farkı GSAP süresini verir.
 - İlk deneme için yıldızı 0–0,8 saniyede sağa taşı ve 0,5–0,8 arasında soldur. İmleci 0,6 saniyeye getirince iki değişim birlikte görünmeli. Stop başlangıç konumunu ve alpha değerini geri getirmeli.

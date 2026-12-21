@@ -722,7 +722,21 @@ test("animated sprites, custom clips and frame keys", async ({ page }) => {
   await page.getByLabel("Playhead seconds").press("Tab");
   await page.getByTitle("Add animation key").click();
   await page.getByLabel("Key animation").selectOption("Flame");
+  await page.getByLabel("Clip playback").selectOption("once");
+  await page.getByLabel("Clip speed").fill("2");
   await page.getByText("Save key").click();
+  await page.getByLabel("Playhead seconds").fill("1.25");
+  await page.getByLabel("Playhead seconds").press("Tab");
+  await expect(page.getByText("Flame · Flame_12.png")).toBeVisible();
+  await page.getByTitle("Edit animation key 0.5").click();
+  await expect(page.getByLabel("Clip speed")).toHaveValue("2");
+  await page.getByLabel("Clip playback").selectOption("pingPong");
+  await page.getByText("Save key").click();
+  await page.getByLabel("Playhead seconds").fill("1.25");
+  await page.getByLabel("Playhead seconds").press("Tab");
+  await expect(page.getByText("Flame · Flame_05.png")).toBeVisible();
+  await page.getByLabel("Playhead seconds").fill("0.5");
+  await page.getByLabel("Playhead seconds").press("Tab");
   await page.getByTitle("Add frame key").click();
   await page
     .getByLabel("Key frame", { exact: true })
@@ -1000,10 +1014,14 @@ test("Spine import, animation keys and portable projects", async ({ page }) => {
   await page.getByLabel("Playhead seconds").press("Tab");
   await page.getByTitle("Add animation key").click();
   await page.getByLabel("Key animation").selectOption("match");
+  await page.getByLabel("Clip playback").selectOption("yoyo");
+  await page.getByLabel("Clip speed").fill("2");
   await page.getByText("Save key").click();
   await page.getByTitle("Add skin key").click();
   if (!folder) await page.getByLabel("Key skin").selectOption("blue");
   await page.getByText("Save key").click();
+  await page.getByLabel("Playhead seconds").fill("0.6");
+  await page.getByLabel("Playhead seconds").press("Tab");
   await page.getByTitle("Add speed key").click();
   await page.getByLabel("Key speed").fill("1.5");
   await page.getByText("Save key").click();
@@ -1035,7 +1053,7 @@ test("Spine import, animation keys and portable projects", async ({ page }) => {
     const { loadScene } = await import("./" + file);
     const view = await loadScene("scene.json");
     const actor = view.nodes.get(view.scene.items.at(-1).id).children[0];
-    const result = [0, 0.6, 0.2].map((t) => {
+    const result = [0, 0.6, 0.2, 2.5].map((t) => {
       view.seek(t);
       const track = actor.state.getCurrent(0);
       return [
@@ -1049,8 +1067,9 @@ test("Spine import, animation keys and portable projects", async ({ page }) => {
   }, entry.fileName);
   expect(samples).toEqual([
     ["idle", 0, "default"],
-    ["match", 0.15, folder ? "default" : "blue"],
+    ["match", 0.2, folder ? "default" : "blue"],
     ["idle", 0.2, "default"],
+    ["match", 0, folder ? "default" : "blue"],
   ]);
   expect(errors).toEqual([]);
 });

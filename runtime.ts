@@ -1,3 +1,4 @@
+import { modes, playbackMode, type Mode } from "./playback";
 import {
   readRig,
   rigTime,
@@ -101,6 +102,8 @@ export type FontAsset = {
   path: string;
 };
 export type Cue = {
+  mode?: Mode;
+  clipSpeed?: number;
   skin?: string;
   time: number;
   name?: string;
@@ -161,6 +164,8 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
     speed = p.speed,
     cursor = p.start,
     elapsed = 0;
+  let mode = playbackMode(p),
+    trackSpeed = p.speed;
   let hold: number | undefined = p.autoPlay ? undefined : p.initial;
   // Integrate elapsed frames between keys. Speed alone never resets the phase.
   for (const c of p.cues) {
@@ -170,11 +175,13 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
     cursor = Math.max(cursor, c.time);
     if (c.name !== undefined) {
       name = c.name;
+      mode = playbackMode(p, c.mode);
+      speed = c.clipSpeed ?? trackSpeed;
       elapsed = 0;
       hold = undefined;
       cursor = c.time;
     }
-    if (c.speed !== undefined) speed = c.speed;
+    if (c.speed !== undefined) speed = trackSpeed = c.speed;
     if (c.frame !== undefined) {
       hold = c.frame ?? undefined;
       if (hold !== undefined) {
@@ -186,15 +193,15 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
   }
   const frames = a.animations![name],
     n = frames.length,
-    period = p.pingPong && n > 1 ? 2 * n - 2 : n;
+    period = mode.pingPong && n > 1 ? 2 * n - 2 : n;
   const step = Math.floor(
     elapsed +
       (Number.isFinite(t) ? Math.max(0, t - cursor) * p.fps * speed : 0) +
       1e-7,
   );
-  const phase = p.loop
+  const phase = mode.loop
     ? step % period
-    : Math.min(step, p.pingPong ? period : n - 1);
+    : Math.min(step, mode.pingPong ? period : n - 1);
   const index = phase < n ? phase : period - phase;
   const frame =
     hold === undefined
@@ -213,7 +220,7 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
     end:
       cursor +
       (hold === undefined
-        ? (p.loop
+        ? (mode.loop
             ? period - (elapsed % period)
             : Math.max(0, period - elapsed)) /
           (speed * p.fps)
@@ -530,6 +537,10 @@ export function check(s: Scene) {
             (c.skin !== undefined && !rig?.skins.includes(c.skin)) ||
             (rig && c.frame !== undefined) ||
             (c.name !== undefined && !valid(c.name)) ||
+            (c.mode !== undefined &&
+              (!c.name || !Object.hasOwn(modes, c.mode))) ||
+            (c.clipSpeed !== undefined &&
+              (!c.name || !Number.isFinite(c.clipSpeed) || c.clipSpeed <= 0)) ||
             (c.speed !== undefined &&
               (!Number.isFinite(c.speed) || c.speed <= 0)) ||
             !Number.isFinite(c.time) ||

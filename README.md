@@ -6,6 +6,17 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.5.2 · Klip başına oynatma ayarları
+
+Spine veya AnimatedSprite üzerinde Timeline → Animation satırındaki elmasa tıkla. Yeni bir klip eklemek için satırın boş bir yerine çift tıkla.
+
+- **Use Inspector** nesnenin oynatma ayarlarını kullanır. Önceki projelerdeki anahtarlar bu ayarla açılır.
+- **Play once** son pozda durur. **Loop** klibi tekrarlar.
+- **Yoyo once** ileri ve geri oynar, ilk pozda durur. **Yoyo loop** ileri ve geri hareketi tekrarlar.
+- **Clip speed** alanını boş bırakırsan Speed satırındaki hız geçerlidir. Bir hız yazarsan bir sonraki Animation veya Speed anahtarına kadar uygulanır. Aynı zamana eklenmiş Speed anahtarı önceliklidir.
+
+Sonraki Animation anahtarı kendi zamanında başlar. ▶ ∞ ile döngüleri sahne süresinden sonra da izleyebilirsin.
+
 ## v0.5 · Spine 4.2
 
 1. Sol araç çubuğundaki kemik simgesine tıkla. Aynı seçimde bir Spine 4.2 JSON veya SKEL dosyası, .atlas ve atlasın tüm PNG veya WebP sayfalarını aç. Dosyaları birlikte sahneye de bırakabilirsin. Dosya adlarında harf (A–Z), rakam, boşluk, nokta, tire veya alt çizgi kullan. Atlasın sayfaları aynı klasörde olmalı.
@@ -84,7 +95,7 @@ Node.js 24 ile test edildi. Proje klasöründe `npm ci` ve ardından `npm run de
 
 İlk aktarımda ZIP içeriğini hedef projenin statik dosya dizininde bir klasöre çıkar. Atlas dosyaları, görseller ve yolları değişmediği sürece sonraki düzenlemelerde Export JSON ile sadece scene.json dosyasını güncelle.
 
-PixiJS 8 ve GSAP 3 kullanan TypeScript projesine [runtime.ts](runtime.ts) ve [spine.ts](spine.ts) dosyalarını birlikte kopyala. `@esotericsoftware/spine-pixi-v8@4.2.121` paketini kur. Runtime modülünü PixiJS uygulamasını başlatmadan önce içe aktar. Aşağıdaki örnekte app, başlatılmış PixiJS uygulamasıdır.
+PixiJS 8 ve GSAP 3 kullanan TypeScript projesine [runtime.ts](runtime.ts), [playback.ts](playback.ts) ve [spine.ts](spine.ts) dosyalarını birlikte kopyala. `@esotericsoftware/spine-pixi-v8@4.2.121` paketini kur. Runtime modülünü PixiJS uygulamasını başlatmadan önce içe aktar. Aşağıdaki örnekte app, başlatılmış PixiJS uygulamasıdır.
 
 ```ts
 import { loadScene } from "./runtime";
