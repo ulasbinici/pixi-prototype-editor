@@ -386,27 +386,46 @@ function sceneFiles(s: Scene, zip: boolean) {
     }
   return files;
 }
+export function projectFiles(
+  scenes: Scene[],
+  active: number,
+  scripts: Record<string, string>,
+  folder = false,
+) {
+  const root = folder ? 0 : active;
+  const files = sceneFiles(scenes[root], true);
+  for (const [name, code] of Object.entries(scripts))
+    files["scripts/" + name] = strToU8(code);
+  scenes.forEach((doc, index) => {
+    if (index === root) return;
+    for (const [path, bytes] of Object.entries(sceneFiles(doc, true)))
+      files[`scenes/${index}/${path}`] = bytes;
+  });
+  if (folder || scenes.length > 1)
+    files["project.json"] = strToU8(
+      JSON.stringify(
+        {
+          version: 1,
+          active,
+          count: scenes.length,
+          root,
+          files: Object.keys(files),
+        },
+        null,
+        2,
+      ),
+    );
+  return files;
+}
 export function download(
   s: Scene,
   zip: boolean,
   scenes: Scene[] = [s],
   scripts: Record<string, string> = {},
 ) {
-  const files = sceneFiles(s, zip);
-  if (zip)
-    for (const [name, code] of Object.entries(scripts))
-      files["scripts/" + name] = strToU8(code);
-  if (zip && scenes.length > 1) {
-    const active = scenes.indexOf(s);
-    files["project.json"] = strToU8(
-      JSON.stringify({ version: 1, active, count: scenes.length }),
-    );
-    scenes.forEach((doc, index) => {
-      if (index === active) return;
-      for (const [path, bytes] of Object.entries(sceneFiles(doc, true)))
-        files[`scenes/${index}/${path}`] = bytes;
-    });
-  }
+  const files = zip
+    ? projectFiles(scenes, scenes.indexOf(s), scripts)
+    : sceneFiles(s, false);
   saveBlob(
     zip ? s.name + ".zip" : "scene.json",
     zip
@@ -433,7 +452,15 @@ export function readFile(file: Blob): Promise<string> {
 }
 export async function openProject(file: File) {
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
-  const { version, active, count } = files["project.json"]
+  return readProjectFiles(files);
+}
+export async function readProjectFiles(files: Record<string, Uint8Array>) {
+  const {
+    version,
+    active,
+    count,
+    root = active,
+  } = files["project.json"]
     ? JSON.parse(strFromU8(files["project.json"]))
     : { version: 1, active: 0, count: 1 };
   if (
@@ -442,13 +469,16 @@ export async function openProject(file: File) {
     count < 1 ||
     count > Object.keys(files).length ||
     !Number.isSafeInteger(active) ||
+    !Number.isSafeInteger(root) ||
+    root < 0 ||
+    root >= count ||
     active < 0 ||
     active >= count
   )
     throw Error("Invalid project manifest");
   const scenes: Scene[] = [];
   for (let i = 0; i < count; i++) {
-    const prefix = i === active ? "" : `scenes/${i}/`;
+    const prefix = i === root ? "" : `scenes/${i}/`;
     const doc = await readScene((path) => files[prefix + path]);
     check(doc);
     scenes.push(doc);

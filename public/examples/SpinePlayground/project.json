@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "active": 0,
+  "count": 1,
+  "root": 0,
+  "files": [
+    "scene.json",
+    "scripts/Button.ts",
+    "scripts/Hover.ts",
+    "scripts/SpineController.ts",
+    "audio/orbit.wav",
+    "audio/orbit.json",
+    "spine/boy/spineboy-pro.skel",
+    "spine/boy/spineboy-pro.atlas",
+    "spine/boy/spineboy-pro.png"
+  ]
+}

@@ -6,13 +6,23 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## Yerel proje klasörü
+
+**File → Open Project Folder…** veya **Ctrl+O** ile [SpinePlayground](public/examples/SpinePlayground) klasörünü seç. Bu klasör tek başına açılabilen bir projedir. Başlangıç projesi de aynı sahne dosyasını ve aynı TypeScript kaynaklarını kullanır.
+
+- [project.json](public/examples/SpinePlayground/project.json) sahne sırasını, aktif sahneyi ve dosya yollarını tutar.
+- [scene.json](public/examples/SpinePlayground/scene.json) nesneleri, component ayarlarını ve asset bağlantılarını içerir.
+- [scripts](public/examples/SpinePlayground/scripts) altındaki .ts dosyaları Monaco’da açılır. Spine kaynakları [spine/boy](public/examples/SpinePlayground/spine/boy), sesler [audio](public/examples/SpinePlayground/audio) içindedir.
+- Yeni kopya için **File → Save Project to Folder…** ile boş klasör seç. Klasöre yazma destekleniyorsa Ctrl+S bağlı klasöre kaydeder. Harici bir editörde dosyaları değiştirdiğinde projeyi yeniden aç. Otomatik yenileme yoktur. Kayıt öncesi çakışma bulunursa farklı klasöre kaydedebilirsin.
+- Klasör yazma desteği olmayan tarayıcılarda klasör içe aktarılır ve Ctrl+S ZIP indirir. Klasöre bağlanmadan açılan başlangıç projesinde ve ZIP projelerinde de Ctrl+S ZIP indirir. **File → Download ZIP** her zaman taşınabilir kopya oluşturur.
+
 ## v0.7.1 · TypeScript ve component’ler
 
 1. Sahne listesinden **Spine Boy Playground** seç. Alt panelde **Scripts** sekmesini aç.
 2. Üstteki **▶ ∞** düğmesiyle Run moduna geç. RUN, JUMP ve SHOOT’a tıkla veya R, Space, S tuşlarına bas. Sol ve sağ oklarla karakteri hareket ettir. Console’da düğme olaylarını görebilirsin.
 3. Stop’a bas. Hierarchy’de JUMP’ı seç. Inspector’da Components bölümünde Button.ts altındaki speed değerini değiştir. Target alanına Hierarchy’den bir Spine nesnesi, sound alanına Assets’ten bir ses bölümü sürükleyebilir veya listelerden seçebilirsin.
 4. Scripts içinde yeni dosya adını yazıp **+** düğmesine bas. Örnek döndürme kodu oluşturulur. Nesneyi seçip **Add Component** listesinden dosyayı bağla. Bir nesneye birden çok script eklenebilir. Düzenlemeleri denemek için yeniden Run’a bas.
-5. Ctrl+S tüm projenin ZIP’ini indirir. Kaynaklar `scripts/*.ts` içinde, nesneye özel değerler her sahnenin JSON dosyasında saklanır. Yalnızca güvendiğin projelerde script çalıştır. Dışarıdan açılan projeler ilk Run öncesinde onay ister.
+5. Ctrl+S projeyi kaydeder. Kaynaklar `scripts/*.ts` içinde, nesneye özel değerler her sahnenin JSON dosyasında saklanır. Yalnızca güvendiğin projelerde script çalıştır. Dışarıdan açılan projeler ilk Run öncesinde onay ister.
 
 Tek seferlik Play ve Timeline üzerinde gezinme script çalıştırmaz. Run sırasında x, y ve rotation Timeline pozuna eklenir, alpha ile saydamlık çarpılır. Stop çalışma durumunu sıfırlar. API tanımları [orbit.d.ts](scripts/orbit.d.ts) dosyasındadır. Şimdilik yalnızca `orbit` modülü içe aktarılabilir. Bağımsız JSON oynatıcısı script çalıştırmaz.
 
@@ -20,7 +30,7 @@ Tek seferlik Play ve Timeline üzerinde gezinme script çalıştırmaz. Run sır
 
 Sahne görünümünün üstündeki listeden **Lunar Drift** veya **Spine Boy Walk** seç. **New scene** aynı projeye boş bir sahne ekler. **Scene** düğmesiyle sahne ayarlarını açıp adını değiştirebilir veya birden fazla sahne varsa aktif sahneyi silebilirsin. Silme işlemi geri alınamaz.
 
-Her sahnenin kendi Assets kütüphanesi, Timeline’ı ve oturum içi Undo/Redo geçmişi vardır. Sahne değiştirirken oynatma durur. Ctrl+S tüm sahneleri ZIP’e kaydeder. Proje yeniden açıldığında kaydedilen aktif sahne gösterilir. **Export JSON** yalnızca aktif sahneyi dışa aktarır.
+Her sahnenin kendi Assets kütüphanesi, Timeline’ı ve oturum içi Undo/Redo geçmişi vardır. Sahne değiştirirken oynatma durur. Ctrl+S tüm sahneleri birlikte kaydeder. Proje yeniden açıldığında kaydedilen aktif sahne gösterilir. **Export JSON** yalnızca aktif sahneyi dışa aktarır.
 
 Çok sahneli ZIP’te `project.json` sahne sayısını ve aktif sahne indeksini tutar. Aktif sahnenin `scene.json` dosyası ve kaynakları ZIP kökündedir. Diğer sahneler kendi kaynaklarıyla birlikte `scenes/<indeks>/` altındadır. Eski tek sahneli ZIP’ler de açılabilir.
 
@@ -41,7 +51,7 @@ Hoparlör yalnızca editörde görünür. Sahne oynatılırken gizlenir ve PixiJ
 1. **Assets → Import** ile ses dosyasını ve varsa JSON’unu birlikte aç. Audio sprite içe aktarıldığında her ses ayrı bir kartta görünür. **Filter sounds** ile isme göre filtrele. Kartı sahneye sürükleyerek ses ekle. **‹ All assets** ile kütüphaneye dön. Audio sprite kartına çift tıklayarak içeriğini tekrar açabilirsin.
 2. Start, Speed, Volume, Loop ve Mute ayarlarını yapıp **Save clip** ile kaydet. Timeline’daki mavi bloğu sürükleyerek zamanı değiştir veya tıklayıp düzenle. **+ Sound** ile yeni klip ekle. Her klip kendi satırındadır ve aynı anda çalabilir.
 3. Düzenlerken ve zaman imlecini sürüklerken ses çalmaz. Play, imlecin bulunduğu noktadan devam eder. Loop açık kliplerin bloğu bir çevrimi gösterir. Normal Play sahnenin sonunda, sürekli Play ise Stop veya Pause ile susar.
-4. Ctrl+S ile ses ve varsa kaynak JSON’u ZIP içindeki audio/ klasörüne kaydet. Export JSON yalnızca sahneyi ve dosya referanslarını verir.
+4. Ses ve varsa kaynak JSON’u audio/ klasöründe saklanır. Export JSON yalnızca sahneyi ve dosya referanslarını verir.
 
 Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları kullanılabilir. Birden çok ses ve JSON seçerken dosya adlarını uzantı dışında aynı tut. Örneğin orbit.wav ve orbit.json. `spritemap` nesnesi saniye cinsinden başlangıç ve bitiş alır. Howler `sprite` dizileri milisaniye cinsinden başlangıç ve süre alır.
 
@@ -53,7 +63,7 @@ Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları k
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 
-Başlangıç projesinde **Spine Boy Walk** sahnesini seç. [Örnek dosyaları](public/examples/spine-boy) Spine 4.2 formatındadır. Karakter walk animasyonunu tekrarlarken 3 saniyede soldan sağa ilerler.
+Başlangıç projesinde **Spine Boy Walk** sahnesini seç. [Örnek dosyaları](public/examples/SpinePlayground/spine/boy) Spine 4.2 formatındadır. Karakter walk animasyonunu tekrarlarken 3 saniyede soldan sağa ilerler.
 
 1. Timeline’da **Position X** satırının son elmasını seç. Karakteri sahnede sürükle. İmleç aynı zamanda kalır, başlangıç pozu ve easing korunur.
 2. **Auto Key** kapalıyken bitiş zamanında yalnızca X key’i varsa dikey sürükleme Y’yi değiştirmez. İki eksende hareket için aynı zamana Y key’i de ekle.
@@ -77,7 +87,7 @@ Sonraki Animation anahtarı kendi zamanında başlar. ▶ ∞ ile döngüleri sa
 2. Assets’teki kemik rozetli küçük resmi sahneye sürükleyerek yeni bir örnek oluştur. Inspector’da başlangıç animasyonunu ve skin’i seç. Loop, Auto Play, Speed, Mix (s) ve Track ayarlarını düzenle. Her nesnede tek etkin track var.
 3. Preview time ile başlangıç klibini tek başına incele. Debug bones & bounds iskeletin kemiklerini ve tanımlı bounding box attachment’larını gösterir. Seçim çerçevesi ilk pozdan hesaplanır.
 4. Timeline’da Animation, Skin ve Speed satırlarından anahtar ekle. Örneğin idle ile başla, 0,5. saniyede match’e geç ve Speed’i 1,5 yap. Mix süresi iki klip arasındaki geçişe uygulanır.
-5. Ctrl+S ile projeyi taşı. ZIP içinde iskelet, atlas ve sayfalar spine/ altında ayrı dosyalar olarak saklanır.
+5. File → Download ZIP ile projeyi taşı. ZIP içinde iskelet, atlas ve sayfalar spine/ altında ayrı dosyalar olarak saklanır.
 
 ## v0.4.2 · Sahne oynatma
 
@@ -143,7 +153,7 @@ Node.js 24 ile test edildi. Proje klasöründe `npm ci` ve ardından `npm run de
 1. Örnek sahnede Space ile oynat veya duraklat. Stop ile başlangıca dön.
 2. PNG veya WebP görselini sahneye bırak. Yalnızca kütüphaneye eklemek için Assets paneline bırak. Hierarchy üzerinden çizim sırasını, Inspector üzerinden dönüşümleri ayarla.
 3. Timeline cetvelinde bir zaman seç. Inspector veya Timeline satırındaki ◆ ile anahtar kare ekle. Kareyi sürükleyerek zamanını, Value alanından değerini değiştir. Ease in, önceki kareden seçili kareye geçişi belirler.
-4. Ctrl+S ile görselleri ve scene.json dosyasını içeren ZIP indir. Klasör simgesiyle bu ZIP dosyasını yeniden aç. Otomatik kayıt yok.
+4. File → Download ZIP ile görselleri ve scene.json dosyasını içeren ZIP indir. File → Open Project ZIP ile yeniden aç. Otomatik kayıt yok.
 
 ## Başka bir PixiJS projesinde kullanma
 

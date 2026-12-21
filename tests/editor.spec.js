@@ -65,14 +65,11 @@ test("TypeScript playground bindings, click, compile and stop", async ({
   await page.getByTitle("Save project ZIP").click();
   const zip = await readFile(await (await saved).path());
   expect(strFromU8(unzipSync(zip)["scripts/Spin.ts"])).toContain("roundtrip");
-  await page
-    .locator("input[type=file]")
-    .first()
-    .setInputFiles({
-      name: "scripts.zip",
-      mimeType: "application/zip",
-      buffer: zip,
-    });
+  await page.locator("input[type=file]").first().setInputFiles({
+    name: "scripts.zip",
+    mimeType: "application/zip",
+    buffer: zip,
+  });
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Open project" })
@@ -86,6 +83,73 @@ test("TypeScript playground bindings, click, compile and stop", async ({
   await page.keyboard.press("s");
   await expect(page.locator(".console")).toContainText("SHOOT shoot");
   expect(errors).toEqual([]);
+});
+test("project folder round trip, external edits and example directory", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle("OrbitTest", {
+        create: true,
+      });
+  });
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  const picker = page.getByLabel("Active scene");
+  await picker.selectOption("2");
+  const menu = page.locator(".fileMenu summary");
+  await menu.click();
+  await page.getByText("Save Project to Folder…", { exact: true }).click();
+  await expect(page.locator(".notice")).toHaveText("Saved to OrbitTest");
+  await picker.selectOption("1");
+  await page.keyboard.press("Control+s");
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const root = await window.showDirectoryPicker();
+        return JSON.parse(
+          await (
+            await (await root.getFileHandle("project.json")).getFile()
+          ).text(),
+        ).active;
+      }),
+    )
+    .toBe(1);
+  await picker.selectOption("0");
+  await menu.click();
+  await page.getByText("Open Project Folder…", { exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
+  await expect(picker).toHaveValue("1");
+  await page.evaluate(async () => {
+    const dir = await (
+      await window.showDirectoryPicker()
+    ).getDirectoryHandle("scripts");
+    const out = await (await dir.getFileHandle("Button.ts")).createWritable();
+    await out.write("// external edit");
+    await out.close();
+  });
+  await page.getByTitle("Save project folder").click();
+  await expect(page.locator(".notice")).toContainText(
+    "Changed outside Orbit: scripts/Button.ts",
+  );
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("public/examples/SpinePlayground");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
+  await expect(picker.locator("option")).toHaveCount(1);
+  await expect(picker).toContainText("Spine Boy Playground");
+  await expect(page.locator(".componentBox")).toHaveCount(2);
 });
 test("edit, preview, export and reopen", async ({ page }) => {
   const errors = [];
@@ -1368,8 +1432,8 @@ test("sound clips use the right sprite, stop and survive reload", async ({
     .locator("input[type=file]")
     .last()
     .setInputFiles([
-      "public/examples/orbit-sfx/orbit.wav",
-      "public/examples/orbit-sfx/orbit.json",
+      "public/examples/SpinePlayground/audio/orbit.wav",
+      "public/examples/SpinePlayground/audio/orbit.json",
     ]);
   await expect(page.locator(".soundRegion")).toHaveCount(4);
   await page.getByText("‹ All assets").click();
@@ -1437,7 +1501,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page
     .locator("input[type=file]")
     .last()
-    .setInputFiles("public/examples/orbit-sfx/orbit.wav");
+    .setInputFiles("public/examples/SpinePlayground/audio/orbit.wav");
   await page.getByText("Save clip").click();
   await expect(page.locator(".audioBlock")).toHaveCount(2);
   await page.getByTitle("Mute clip", { exact: true }).last().click();
@@ -1477,7 +1541,9 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page.getByText("Timeline", { exact: true }).click();
   await clock.fill("1.25");
   await clock.press("Tab");
-  const audioFile = await readFile("public/examples/orbit-sfx/orbit.wav");
+  const audioFile = await readFile(
+    "public/examples/SpinePlayground/audio/orbit.wav",
+  );
   await page
     .locator("input[type=file]")
     .last()
@@ -1519,7 +1585,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page
     .locator("input[type=file]")
     .last()
-    .setInputFiles("public/examples/orbit-sfx/orbit.wav");
+    .setInputFiles("public/examples/SpinePlayground/audio/orbit.wav");
   await page.getByText("Cancel", { exact: true }).click();
   const single = page.getByTitle("Drag sound orbit.wav");
   for (let i = 0; i < 5; i++) await single.dragTo(page.locator(".viewport"));

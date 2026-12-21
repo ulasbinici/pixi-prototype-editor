@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "name": "Spine Boy Playground",
+  "width": 1280,
+  "height": 720,
+  "background": "#10132f",
+  "assets": [
+    {
+      "id": "boy",
+      "name": "spineboy-pro",
+      "path": "spine/boy/spineboy-pro.skel",
+      "spine": {
+        "atlas": "spine/boy/spineboy-pro.atlas",
+        "clips": {
+          "aim": 0,
+          "death": 4.933333396911621,
+          "hoverboard": 1,
+          "idle": 1.6666667461395264,
+          "idle-turn": 0.2666666805744171,
+          "jump": 1.3333333730697632,
+          "portal": 3.1666667461395264,
+          "run": 0.6666666865348816,
+          "run-to-idle": 0.2666666805744171,
+          "shoot": 0.6333333849906921,
+          "walk": 1
+        },
+        "skins": [
+          "default"
+        ],
+        "x": -159.22426937379223,
+        "y": -646.6257206072357,
+        "width": 453.21664013235636,
+        "height": 654.7978318908758
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "spineboy-pro",
+      "asset": "boy",
+      "name": "spineboy-pro",
+      "x": 640,
+      "y": 300,
+      "scale": 0.5803317932539035,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "playback": {
+        "name": "idle",
+        "fps": 12,
+        "speed": 1,
+        "start": 0,
+        "loop": true,
+        "autoPlay": true,
+        "pingPong": false,
+        "reverse": false,
+        "initial": 0,
+        "cues": [],
+        "skin": "default",
+        "mix": 0.15,
+        "track": 0
+      },
+      "components": [
+        {
+          "script": "SpineController.ts",
+          "enabled": true,
+          "values": {
+            "target": "spineboy-pro"
+          }
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "asset": "",
+      "name": "RUN",
+      "x": 360,
+      "y": 598,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "[ RUN ]",
+      "font": "Arial",
+      "fontSize": 42,
+      "fill": "#d6deff",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#191438",
+      "strokeWidth": 0,
+      "components": [
+        {
+          "script": "Button.ts",
+          "enabled": true,
+          "values": {
+            "animation": "run",
+            "target": "spineboy-pro",
+            "key": "r",
+            "sound": "orbit/Coin"
+          }
+        },
+        {
+          "script": "Hover.ts",
+          "enabled": true,
+          "values": {}
+        }
+      ]
+    },
+    {
+      "id": "jump",
+      "asset": "",
+      "name": "JUMP",
+      "x": 640,
+      "y": 598,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "[ JUMP ]",
+      "font": "Arial",
+      "fontSize": 42,
+      "fill": "#54f7ce",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#191438",
+      "strokeWidth": 0,
+      "components": [
+        {
+          "script": "Button.ts",
+          "enabled": true,
+          "values": {
+            "animation": "jump",
+            "target": "spineboy-pro",
+            "key": " ",
+            "sound": "orbit/Launch"
+          }
+        },
+        {
+          "script": "Hover.ts",
+          "enabled": true,
+          "values": {}
+        }
+      ]
+    },
+    {
+      "id": "shoot",
+      "asset": "",
+      "name": "SHOOT",
+      "x": 920,
+      "y": 598,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "[ SHOOT ]",
+      "font": "Arial",
+      "fontSize": 42,
+      "fill": "#d6deff",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#191438",
+      "strokeWidth": 0,
+      "components": [
+        {
+          "script": "Button.ts",
+          "enabled": true,
+          "values": {
+            "animation": "shoot",
+            "target": "spineboy-pro",
+            "key": "s",
+            "sound": "orbit/Laser"
+          }
+        },
+        {
+          "script": "Hover.ts",
+          "enabled": true,
+          "values": {}
+        }
+      ]
+    }
+  ],
+  "clips": [],
+  "sounds": [
+    {
+      "id": "orbit",
+      "name": "orbit.wav",
+      "path": "audio/orbit.wav",
+      "map": "audio/orbit.json",
+      "duration": 2
+    }
+  ]
+}

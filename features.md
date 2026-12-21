@@ -67,6 +67,12 @@ Tek seferlik Timeline önizlemesi ve elle sarma script çalıştırmaz. Sürekli
 
 Kabul testi için iki düğmeye aynı script’i bağla. Birini jump, diğerini shoot olarak ayarla. ZIP’i yeniden aç, Run’da ikisini de dene. Stop sonrasında başlangıç pozu ve Inspector değerleri korunmalı. Örnekler başlangıç projesindeki sahnelerde bulunmalı.
 
+### Yerel projeler ve platform oyunu denemesi
+
+- File menüsünden proje klasörü aç veya boş bir klasöre kaydet. ZIP ve klasör aynı sahne ve TypeScript biçimlerini kullanır. Başlangıç projesindeki Playground, repodaki örnek proje klasöründen yüklenir.
+- Sıradaki oyun denemesinde editörden açılabilen özgün bir bölüm tasarla. İlk oynanabilir bölümde tuşlarla hareket, zıplama, zemin ve platform çarpışması, kamera takibi, farklı hızlarda kayan arka plan katmanları ve tek düşman olsun.
+- Önce tile verisini ve çarpışma katmanını sahnede sakla. Script API’sine nesne oluşturma, kaldırma ve çarpışma olayı ekleyerek mermi, isabet ve düşman yenilgisini bağla. Bölüm verilerini editör kodundan ayrı tut.
+
 ### v0.8 · Motion Path Editor
 
 - Move klibine isteğe bağlı bir hareket yolu bağla.

@@ -290,15 +290,10 @@
     playing = !playing;
   }
   import ScriptPanel from "./ScriptPanel.svelte";
-  import {
-    examples,
-    type Sources,
-    type FieldSpec,
-    type Binding,
-  } from "./scripts/model";
+  import { type Sources, type FieldSpec, type Binding } from "./scripts/model";
   import { prepare, runScripts } from "./scripts/play";
   import { FileCode2 } from "lucide-svelte";
-  let sources = $state.raw<Sources>({ ...examples });
+  let sources = $state.raw<Sources>({});
   let scriptFile = $state("Button.ts");
   let schemas = $state.raw<Record<string, FieldSpec[]>>({});
   let logs = $state.raw<string[]>([]);
@@ -413,63 +408,127 @@
     if (scriptHit(e) === pressed) run.event("onClick", pressed);
     pressed = "";
   }
-  async function playground(walk: Scene) {
-    const doc = structuredClone(walk);
-    doc.name = "Spine Boy Playground";
-    doc.clips = [];
-    const actor = doc.items[0];
-    actor.x = 640;
-    actor.y = 300;
-    actor.playback!.name = "idle";
-    actor.components = [
-      {
-        script: "SpineController.ts",
-        enabled: true,
-        values: { target: actor.id },
-      },
-    ];
-    const files = await Promise.all(
-      ["orbit.wav", "orbit.json"].map(async (name) => {
-        const res = await fetch(
-          import.meta.env.BASE_URL + "examples/orbit-sfx/" + name,
-        );
-        if (!res.ok) throw Error("Missing " + name);
-        return new File([await res.blob()], name);
-      }),
-    );
-    doc.sounds = await importAudio(files);
-    for (const [index, animation] of ["run", "jump", "shoot"].entries()) {
-      const name = animation.toUpperCase();
-      const button: Item = {
-        ...sprite("", name, 360 + index * 280, 598),
-        text: "[ " + name + " ]",
-        font: "Arial",
-        fontSize: 42,
-        fill: index === 1 ? "#54f7ce" : "#d6deff",
-        bold: true,
-        letterSpacing: 1,
-        align: "center",
-        stroke: "#191438",
-        strokeWidth: 0,
-        components: [
-          {
-            script: "Button.ts",
-            enabled: true,
-            values: {
-              animation,
-              target: actor.id,
-              key: ["r", " ", "s"][index],
-              sound:
-                doc.sounds[0].id + "/" + ["Coin", "Launch", "Laser"][index],
-            },
-          },
-          { script: "Hover.ts", enabled: true, values: {} },
-        ],
-      };
-      doc.items.push(button);
+  import { projectFiles, readProjectFiles } from "./editor";
+  import {
+    folderPicker,
+    loadFolderFiles,
+    openFolder,
+    writeFolder,
+    type Folder as ProjectFolder,
+  } from "./project-folder";
+  let folder = $state.raw<ProjectFolder>();
+  let saving = $state(false);
+  let folderInput: HTMLInputElement;
+  let fileMenu: HTMLDetailsElement;
+  function folderError(e: unknown) {
+    if (e instanceof DOMException && e.name === "AbortError") return;
+    if (e instanceof DOMException && e.name === "NotFoundError")
+      notify(
+        "Project file missing. Choose the folder containing project.json.",
+      );
+    else error(e);
+  }
+  async function replaceProject(
+    name: string,
+    load: () => ReturnType<typeof openProject>,
+    next?: ProjectFolder,
+  ) {
+    if (
+      !(await ask({
+        title: "Open project",
+        message: `Replace the current project with “${name}”?`,
+        detail: "Unsaved changes to all scenes will be lost.",
+        action: "Open project",
+      }))
+    )
+      return;
+    try {
+      opening = true;
+      stop();
+      const loaded = await load();
+      if (tab === "Scripts") tab = "Assets";
+      if (self.MonacoEnvironment) (await import("./scripts/ide")).resetModels();
+      sources = loaded.scripts;
+      scriptFile = Object.keys(sources)[0] ?? "";
+      schemas = {};
+      logs = [];
+      trusted = false;
+      folder = next;
+      activate(loaded.scenes.map(workspace), loaded.active);
+      message = "";
+    } catch (err) {
+      folderError(err);
+    } finally {
+      opening = false;
     }
-    check(doc);
-    return doc;
+  }
+  async function chooseFolder() {
+    fileMenu.open = false;
+    if (!folderPicker) {
+      folderInput.click();
+      return;
+    }
+    try {
+      const handle = await folderPicker({ mode: "readwrite" });
+      const next = await openFolder(handle);
+      await replaceProject(
+        handle.name,
+        () => readProjectFiles(next.snapshot),
+        next,
+      );
+    } catch (e) {
+      folderError(e);
+    }
+  }
+  async function importDirectory(files: File[]) {
+    if (!files.length) return;
+    const paths = new Map(
+      files.map((f) => [f.webkitRelativePath.split("/").slice(1).join("/"), f]),
+    );
+    await replaceProject(
+      files[0].webkitRelativePath.split("/")[0],
+      async () => {
+        const data = await loadFolderFiles(
+          async (path) => {
+            const file = paths.get(path);
+            if (!file) throw Error("Missing " + path);
+            return new Uint8Array(await file.arrayBuffer());
+          },
+          Array.from(paths.keys()).filter((k) =>
+            /^scripts\/[A-Za-z_]\w*\.ts$/.test(k),
+          ),
+        );
+        return readProjectFiles(data);
+      },
+    );
+  }
+  async function saveFolder(asNew = false) {
+    fileMenu.open = false;
+    if (!folderPicker || saving) return;
+    saving = true;
+    try {
+      const dest =
+        asNew || !folder
+          ? { handle: await folderPicker({ mode: "readwrite" }), snapshot: {} }
+          : folder;
+      const files = projectFiles(
+        workspaces.map((w) => w.doc),
+        activeScene,
+        sources,
+        true,
+      );
+      const written = await writeFolder(dest, files);
+      folder = dest;
+      notify(written ? "Saved to " + dest.handle.name : "Already saved");
+    } catch (e) {
+      folderError(e);
+    } finally {
+      saving = false;
+    }
+  }
+  function saveCurrent() {
+    if (folder) void saveFolder();
+    else saveProject();
   }
   function stop() {
     teardown();
@@ -491,18 +550,7 @@
     clipId = "";
     stop();
   }
-  async function walkScene() {
-    const files = await Promise.all(
-      ["skel", "atlas", "png"].map(async (ext) => {
-        const name = "spineboy-pro." + ext;
-        const response = await fetch(
-          import.meta.env.BASE_URL + "examples/spine-boy/" + name,
-        );
-        if (!response.ok) throw Error("Missing " + name);
-        return new File([await response.blob()], name);
-      }),
-    );
-    const [asset] = await importRigs(files);
+  function walkScene(asset: Scene["assets"][number]) {
     const actor = rigItem(asset, 200, 360);
     actor.scale = 380 / asset.spine!.height;
     actor.playback.name = "walk";
@@ -638,9 +686,21 @@
       const initial = [workspace(data.s)];
       let warning = "";
       try {
-        const walk = await walkScene();
-        initial.push({ ...workspace(walk), tab: "Timeline" });
-        initial.push(workspace(await playground(walk)));
+        const data = await loadFolderFiles(async (path) => {
+          const response = await fetch(
+            import.meta.env.BASE_URL + "examples/SpinePlayground/" + path,
+            { cache: "no-cache" },
+          );
+          if (!response.ok) throw Error("Missing " + path);
+          return new Uint8Array(await response.arrayBuffer());
+        });
+        const starter = await readProjectFiles(data);
+        sources = starter.scripts;
+        scriptFile = Object.keys(sources)[0] ?? "";
+        const actor = starter.scenes[0].assets.find((a) => a.spine);
+        if (actor)
+          initial.push({ ...workspace(walkScene(actor)), tab: "Timeline" });
+        initial.push(...starter.scenes.map(workspace));
       } catch (e) {
         warning = String(e);
       }
@@ -2116,14 +2176,28 @@
     playing = true;
   }
   function key(e: KeyboardEvent) {
+    if (e.key === "Escape" && fileMenu.open) {
+      fileMenu.open = false;
+      return;
+    }
     if (e.target instanceof Element && e.target.closest(".monaco-editor")) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        saveProject();
+        saveCurrent();
       }
       return;
     }
     if (opening || !ready) return;
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      e.key.toLowerCase() === "o" &&
+      !question &&
+      !saving
+    ) {
+      e.preventDefault();
+      void chooseFolder();
+      return;
+    }
     if (
       audioDraft ||
       creating ||
@@ -2152,7 +2226,7 @@
       else if (k === "z") undo(e.shiftKey);
       else if (k === "y") undo(true);
       else if (k === "d") duplicate();
-      else if (k === "s") saveProject();
+      else if (k === "s") saveCurrent();
       else return;
       e.preventDefault();
     } else if (["v", "w", "e", "r", "p"].includes(e.key.toLowerCase()))
@@ -2205,6 +2279,10 @@
   onkeyup={(e) => {
     if (playing) run?.event("onKeyUp", "", e.key);
   }}
+  onpointerdown={(e) => {
+    if (fileMenu.open && !fileMenu.contains(e.target as Node))
+      fileMenu.open = false;
+  }}
   onkeydown={key}
   onpointermove={(e) => drag?.(e)}
   onpointerup={(e) => {
@@ -2221,6 +2299,39 @@
 />
 <header inert={opening || !ready}>
   <strong><Orbit size={23} /> Orbit</strong>
+  <details class="fileMenu" bind:this={fileMenu}>
+    <summary>File ▾</summary>
+    <div>
+      <button disabled={saving} onclick={chooseFolder}>
+        Open Project Folder…
+      </button>
+      <button
+        disabled={saving}
+        onclick={() => {
+          fileMenu.open = false;
+          project.click();
+        }}
+      >
+        Open Project ZIP…
+      </button>
+      {#if folderPicker}
+        <button disabled={saving} onclick={() => saveFolder(true)}>
+          Save Project to Folder…
+        </button>
+        {#if folder}<button disabled={saving} onclick={() => saveFolder()}>
+            Save · {folder.handle.name}
+          </button>{/if}
+      {/if}
+      <button
+        onclick={() => {
+          fileMenu.open = false;
+          saveProject();
+        }}
+      >
+        Download ZIP
+      </button>
+    </div>
+  </details>
   <button
     title="New scene"
     disabled={!ready}
@@ -2238,10 +2349,18 @@
   >
     <FilePlus2 />
   </button>
-  <button title="Open project ZIP" onclick={() => project.click()}>
+  <button
+    title="Open project folder (Ctrl+O)"
+    disabled={saving}
+    onclick={chooseFolder}
+  >
     <FolderOpen />
   </button>
-  <button title="Save project ZIP" disabled={!ready} onclick={saveProject}>
+  <button
+    title={folder ? "Save project folder" : "Save project ZIP"}
+    disabled={!ready || saving}
+    onclick={saveCurrent}
+  >
     <Save />
   </button>
   <i></i>
@@ -2287,33 +2406,17 @@
   onchange={async (e) => {
     const f = e.currentTarget.files?.[0];
     project.value = "";
-    if (
-      f &&
-      (await ask({
-        title: "Open project",
-        message: `Replace the current project with “${f.name}”?`,
-        detail: "Unsaved changes to all scenes will be lost.",
-        action: "Open project",
-      }))
-    )
-      try {
-        opening = true;
-        stop();
-        const loaded = await openProject(f);
-        if (tab === "Scripts") tab = "Assets";
-        if (self.MonacoEnvironment)
-          (await import("./scripts/ide")).resetModels();
-        sources = loaded.scripts;
-        scriptFile = Object.keys(sources)[0] ?? "";
-        schemas = {};
-        logs = [];
-        trusted = false;
-        activate(loaded.scenes.map(workspace), loaded.active);
-      } catch (err) {
-        error(err);
-      } finally {
-        opening = false;
-      }
+    if (f) await replaceProject(f.name, () => openProject(f));
+  }}
+/>
+<input
+  type="file"
+  hidden
+  webkitdirectory
+  bind:this={folderInput}
+  onchange={(e) => {
+    void importDirectory(Array.from(e.currentTarget.files ?? []));
+    folderInput.value = "";
   }}
 />
 <input
@@ -4350,6 +4453,9 @@
 </main>
 <footer>
   <span>●</span>
+  {#if saving}Saving… ·
+  {:else if folder}{folder.handle.name} ·
+  {/if}
   {opening
     ? "Opening project…"
     : compiling

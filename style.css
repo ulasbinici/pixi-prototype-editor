@@ -107,6 +107,45 @@ strong svg {
   height: 26px;
   color: var(--mint);
 }
+.fileMenu {
+  position: relative;
+  z-index: 20;
+}
+.fileMenu summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 7px 9px;
+  border-radius: 4px;
+}
+.fileMenu[open] summary,
+.fileMenu summary:hover {
+  background: #323846;
+}
+.fileMenu div {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 215px;
+  padding: 5px;
+  background: #20232c;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 10px 24px #0007;
+}
+.fileMenu button {
+  width: 100%;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  header strong {
+    margin-right: 0;
+  }
+  header {
+    padding: 0 5px;
+    gap: 1px;
+  }
+}
 .transport {
   position: absolute;
   left: 50%;

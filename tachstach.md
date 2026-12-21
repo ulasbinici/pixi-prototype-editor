@@ -41,6 +41,10 @@ GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin k
 - ZIP açılırken kullanıcı kodu çalıştırılmaz. İlk Run kullanıcı onayı ister. Kod ayrı kökenli sandbox iframe içindeki Worker’da çalışır. CSP ağ bağlantılarını sınırlar. Yanıt süresi aşılırsa çalışma durdurulur. Bu ortam bellek kotası sağlamaz. Yalnızca güvenilir script’ler kullanılmalıdır.
 - Script ve prefab tanımlarını proje düzeyinde, örnek ayarlarını sahnede tut. JSON dışa aktarımında bağımlılıkları kimlikle belirt. Eksik script ve kaynakları görünür kıl. Mevcut tek sahne yükleyicisinin bu davranışları çalıştırması için ayrıca runtime desteği gerekir.
 
+## Yerel proje klasörleri
+
+File System Access API desteklendiğinde klasör tanıtıcısı yalnızca açık oturumda tutulur. Klasör ve ZIP aynı sahne serileştirme kodunu kullanır. Klasörde ilk sahne kökte kalır, aktif sahne project.json içinde ayrıca kaydedilir. Değişmeyen dosyalar yeniden yazılmaz. Tarayıcı klasöre yazamıyorsa webkitdirectory ile dosyaları içe aktarır ve ZIP olarak kaydeder.
+
 ## Particle kaynak incelemesi
 
 İncelenen klasör bağımsız bir package.json içermiyor. Kaynaklar pixi.js ve @esotericsoftware/spine-pixi-v8 kullanıyor. Projeye eklemeden önce bağımlılık sürümlerini ve paketleme yöntemini netleştirelim.
