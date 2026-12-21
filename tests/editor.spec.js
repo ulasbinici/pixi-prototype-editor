@@ -299,6 +299,30 @@ test("edit, preview, export and reopen", async ({ page }) => {
   await picker.selectOption("0");
   await expect(page.locator(".row")).toHaveCount(6);
   const entry = await openRuntime(page, data);
+  const requests = [];
+  page.on("request", (request) =>
+    requests.push(new URL(request.url()).pathname),
+  );
+  const walk = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const view = await loadProjectScene("project.json", 1);
+    const actor = view.nodes.get(view.scene.items[0].id);
+    const start = actor.x;
+    view.seek(1.5);
+    const result = [view.scene.name, start, actor.x];
+    view.destroy();
+    return result;
+  }, entry.fileName);
+  expect(walk).toEqual(["Spine Boy Walk", 200, 640]);
+  expect(requests).toContain("/player/scenes/1/scene.json");
+  expect(
+    requests.some(
+      (path) =>
+        path.includes("/scripts/") ||
+        path.includes("/scenes/2/") ||
+        path === "/player/scene.json",
+    ),
+  ).toBe(false);
   kit.animations = {
     cycle: Object.keys(kit.frames).slice(0, 4),
     alternate: Object.keys(kit.frames).slice(4),
@@ -321,8 +345,8 @@ test("edit, preview, export and reopen", async ({ page }) => {
   };
   data["scene.json"] = strToU8(JSON.stringify(doc));
   const positions = await page.evaluate(async (file) => {
-    const { loadScene } = await import("./" + file);
-    const view = await loadScene("scene.json");
+    const { loadProjectScene } = await import("./" + file);
+    const view = await loadProjectScene("project.json");
     const rocket = view.sprites.get(view.scene.clips[0].target);
     if (view.container.children.at(-2) !== rocket)
       throw Error("Wrong Pixi child order");
@@ -1286,7 +1310,10 @@ async function openRuntime(page, data) {
   const result = await build({
     configFile: false,
     logLevel: "error",
-    build: { write: false, lib: { entry: "runtime.ts", formats: ["es"] } },
+    build: {
+      write: false,
+      lib: { entry: "tests/runtime-entry.ts", formats: ["es"] },
+    },
   });
   const chunks = (Array.isArray(result) ? result[0] : result).output;
   const entry = chunks.find((c) => c.isEntry);

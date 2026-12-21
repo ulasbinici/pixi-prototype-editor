@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { sequenceAt, type Playback, type Asset } from "./runtime";
+  import { sequenceAt, type Playback, type Asset } from "@orbit/core";
   import { thumbnail } from "./atlas";
   import {
     Play,

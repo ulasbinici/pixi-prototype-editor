@@ -1,5 +1,5 @@
-import type { Scene } from "../runtime";
-import { AudioPlayer } from "../audio";
+import type { Scene } from "@orbit/core";
+import { AudioPlayer } from "@orbit/runtime";
 import { audioBank, type ScriptPose, type ScriptAnimation } from "../editor";
 import { sandbox } from "./sandbox";
 import type { Sources } from "./model";

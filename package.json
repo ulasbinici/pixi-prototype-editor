@@ -5,17 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
-    "test": "playwright test"
-  },
-  "dependencies": {
-    "@esotericsoftware/spine-pixi-v8": "4.2.121",
-    "@pixi/sound": "6.2.0",
-    "fflate": "^0.8.4",
-    "gsap": "^3.15.1",
-    "lucide-svelte": "^1.0.1",
-    "monaco-editor": "^0.52.2",
-    "pixi.js": "^8.24.0",
-    "svelte": "^5.63.0"
+    "test": "playwright test",
+    "build:runtime": "vite build --config packages/runtime/vite.config.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -26,5 +17,9 @@
     "svelte-check": "^4.8.1",
     "typescript": "5.9",
     "vite": "^8.4.5"
-  }
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

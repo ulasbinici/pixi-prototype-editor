@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { SoundAsset, SoundClip } from "./audio";
+  import type { SoundAsset, SoundClip } from "@orbit/core";
   import { audioBank } from "./editor";
   import Waveform from "./Waveform.svelte";
   let {

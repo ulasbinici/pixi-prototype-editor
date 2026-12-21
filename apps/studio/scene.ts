@@ -1,4 +1,4 @@
-import { tree, type Scene, type Item } from "./runtime";
+import { tree, type Scene, type Item } from "@orbit/core";
 import { sprite, uid } from "./demo";
 import { readTrack, writeTrack, sample } from "./keyframes";
 

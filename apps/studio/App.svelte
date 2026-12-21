@@ -73,6 +73,7 @@
     ungroup,
     reparent,
   } from "./scene";
+  import { readBitmap } from "@orbit/runtime";
   import {
     check,
     tree,
@@ -82,9 +83,8 @@
     type Scene,
     type Item,
     type Field,
-    readBitmap,
     type FontAsset,
-  } from "./runtime";
+  } from "@orbit/core";
   import {
     app,
     sources as imagesById,
@@ -103,13 +103,13 @@
     prune,
   } from "./editor";
 
+  import { AudioPlayer } from "@orbit/runtime";
   import {
-    AudioPlayer,
     audioFormat,
     clipLength,
     type SoundClip,
     type SoundAsset,
-  } from "./audio";
+  } from "@orbit/core";
   import { audioBank, importAudio } from "./editor";
   import SoundClipModal from "./SoundClipModal.svelte";
   import Waveform from "./Waveform.svelte";
@@ -408,10 +408,10 @@
     if (scriptHit(e) === pressed) run.event("onClick", pressed);
     pressed = "";
   }
+  import { loadFolderFiles } from "@orbit/core";
   import { projectFiles, readProjectFiles } from "./editor";
   import {
     folderPicker,
-    loadFolderFiles,
     openFolder,
     writeFolder,
     type Folder as ProjectFolder,
@@ -1003,7 +1003,7 @@
     duration,
     type Playback,
     type Cue,
-  } from "./runtime";
+  } from "@orbit/core";
   import Modal from "./Modal.svelte";
   type Question = {
     title: string;
@@ -1303,7 +1303,7 @@
     });
   }
   const selectedAsset = $derived(obj?.asset);
-  import { modes, playbackMode } from "./playback";
+  import { modes, playbackMode } from "@orbit/core";
   const cueLabels = {
     name: "Animation",
     frame: "Frame",

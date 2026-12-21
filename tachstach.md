@@ -2,6 +2,13 @@
 
 İlk web prototipi Svelte 5, TypeScript 5.9, Vite, PixiJS 8, GSAP ve fflate ile çalışıyor. Tarayıcı testleri Playwright ile yapılıyor.
 
+## v0.7.2 · npm workspaces
+
+- `@orbit/core` sahne şeması, dosya yolları, atlas ve ses bölgesi çözümleme, serileştirme ve zaman hesaplarını içerir. Tarayıcı veya PixiJS yüklemeden Node içinde test edilir. İleride VS Code eklentisi aynı doğrulamayı kullanabilir.
+- `@orbit/runtime` core kullanır. PixiJS nesnelerini, Spine kaynaklarını ve sesleri yönetir. `loadProjectScene(url, index?)` sadece seçilen sahnenin kaynaklarını yükler. Script çalıştırma Studio’da kalır.
+- `@orbit/studio` iki paketi kullanır. Dosya seçme ve yazma, ZIP sıkıştırma, editör geçmişi, Inspector ve Monaco burada kalır. Slot framework’ü bu üç paketin bağımlılıklarına eklenmedi.
+- Runtime derlemesi core kodunu içerir. PixiJS, Spine, GSAP ve Pixi Sound hedef uygulamadan gelir. Ortak PixiJS örneği kullanmak için runtime, PixiJS’i peer dependency olarak bildirir.
+
 ## Karar · Animasyon motoru
 
 GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin kimliğini, başlangıç saniyesini, süreyi, ease adını ve hedef değerleri saklar. Oynatıcı sahnenin başlangıç değerlerinden bir gsap.timeline() oluşturur. Klipler timeline.to() ile belirtilen saniyeye yerleştirilir. JSON içinde çalıştırılabilir kod veya GSAP nesnesi tutulmaz.

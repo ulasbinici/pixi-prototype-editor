@@ -61,7 +61,10 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 - **v0.7.0 · Component ve Run.** Inspector’daki Add Component ile aynı nesneye birden fazla davranış ekle. Her örneğin etkinlik durumu, ayarları ve referansları bağımsızdır. Spine Boy Playground içinde Button, Hover ve SpineController örneklerini dene.
 - **v0.7.1 · Script Editor.** Scripts sekmesinde TypeScript dosyası oluştur, örneği kopyala veya düzenle. Derleme hatalarını dosya ve satır bilgisiyle Console’da gör. Aynı script’i farklı nesnelere farklı ayarlarla bağla.
-- **v0.7.2 · Prefab.** Hierarchy’den bir nesneyi Assets’e sürükleyerek alt nesneleri, component’leri ve kaynak referanslarıyla şablon oluştur. Sahneye bırakılan her örneğe yeni kimlikler ver ve iç referansları o örneğe bağla. Dış sahne referanslarını Inspector’dan ata. Şablon değişiklikleri yalnızca örnekte değiştirilmemiş alanlara yansısın. Özel değerleri Revert ile geri al.
+- **v0.7.2 · Paket ayrımı.** Studio, core ve runtime ayrı npm çalışma alanlarıdır. Proje verileri Node’da okunabilir. Oynatıcı proje dosyasından seçilen sahneyi bağımsız yükler.
+- **v0.7.3 · Proje biçimi (plan).** `example-projects/space-example/demo.project.orbit` üzerinden örnek sahneleri aç. Platform projesi için `example-projects/platform-game/` kullan. Eski ZIP ve proje klasörleri okunabilsin.
+- **v0.7.4 · Component Registry ve Plugin SDK (plan).** Özel Inspector alanları, nested config, asset referansları ve test düğmeleri için ortak tanımlar sun. Slot bileşenleri ileride ayrı eklentide kalacak.
+- **v0.7.5 · Prefab (plan).** Hierarchy’den bir nesneyi Assets’e sürükleyerek alt nesneleri, component’leri ve kaynak referanslarıyla şablon oluştur. Sahneye bırakılan her örneğe yeni kimlikler ver ve iç referansları o örneğe bağla. Dış sahne referanslarını Inspector’dan ata. Şablon değişiklikleri yalnızca örnekte değiştirilmemiş alanlara yansısın. Özel değerleri Revert ile geri al.
 
 Tek seferlik Timeline önizlemesi ve elle sarma script çalıştırmaz. Sürekli oynatma (Run) sırasında Timeline pozu hesaplandıktan sonra component değişiklikleri uygulanır. Pause durumu korur. Stop veya sahne geçişi dinleyicileri, sesleri ve geçici değişiklikleri temizler.
 
@@ -70,7 +73,7 @@ Kabul testi için iki düğmeye aynı script’i bağla. Birini jump, diğerini 
 ### Yerel projeler ve platform oyunu denemesi
 
 - File menüsünden proje klasörü aç veya boş bir klasöre kaydet. ZIP ve klasör aynı sahne ve TypeScript biçimlerini kullanır. Başlangıç projesindeki Playground, repodaki örnek proje klasöründen yüklenir.
-- Sıradaki oyun denemesinde editörden açılabilen özgün bir bölüm tasarla. İlk oynanabilir bölümde tuşlarla hareket, zıplama, zemin ve platform çarpışması, kamera takibi, farklı hızlarda kayan arka plan katmanları ve tek düşman olsun.
+- Platform oyunu denemesinde editörden açılabilen özgün bir bölüm tasarla. İlk oynanabilir bölümde tuşlarla hareket, zıplama, zemin ve platform çarpışması, kamera takibi, farklı hızlarda kayan arka plan katmanları ve tek düşman olsun.
 - Önce tile verisini ve çarpışma katmanını sahnede sakla. Script API’sine nesne oluşturma, kaldırma ve çarpışma olayı ekleyerek mermi, isabet ve düşman yenilgisini bağla. Bölüm verilerini editör kodundan ayrı tut.
 
 ### v0.8 · Motion Path Editor

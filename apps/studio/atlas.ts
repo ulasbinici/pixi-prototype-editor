@@ -5,7 +5,7 @@ import {
   type Region,
   validateRegions,
   validateAnimations,
-} from "./runtime";
+} from "@orbit/core";
 import { images, readFile, register, saveBlob, sources } from "./editor";
 import { strToU8, zipSync } from "fflate";
 

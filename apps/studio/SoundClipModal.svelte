@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import Modal from "./Modal.svelte";
-  import { type SoundAsset, type SoundClip } from "./audio";
+  import { type SoundAsset, type SoundClip } from "@orbit/core";
   import SoundFields from "./SoundFields.svelte";
   let {
     assets,

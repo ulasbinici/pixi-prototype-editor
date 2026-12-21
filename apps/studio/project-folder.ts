@@ -1,6 +1,5 @@
-import { strFromU8 } from "fflate";
+import { validateProjectPaths, loadFolderFiles, type Files } from "@orbit/core";
 
-type Files = Record<string, Uint8Array>;
 type Directory = FileSystemDirectoryHandle & {
   values(): AsyncIterable<FileSystemHandle>;
 };
@@ -12,38 +11,6 @@ export const folderPicker = (
     }) => Promise<Directory>;
   }
 ).showDirectoryPicker?.bind(window);
-
-function validate(paths: string[]) {
-  const seen = new Set<string>();
-  for (const path of paths) {
-    if (
-      typeof path !== "string" ||
-      !/^(?:project\.json|scripts\/[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)?[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
-        path,
-      )
-    )
-      throw Error("Unsupported project path: " + path);
-    if (seen.has(path.toLowerCase()))
-      throw Error("Duplicate project path: " + path);
-    seen.add(path.toLowerCase());
-  }
-}
-
-export async function loadFolderFiles(
-  read: (path: string) => Promise<Uint8Array>,
-  extra: string[] = [],
-) {
-  const manifest = await read("project.json");
-  const { files } = JSON.parse(strFromU8(manifest));
-  if (!Array.isArray(files) || !files.includes("scene.json"))
-    throw Error("Open a project folder containing project.json and scene.json");
-  const paths = [...files, ...extra.filter((p) => !files.includes(p))];
-  validate(["project.json", ...paths]);
-  const snapshot: Files = { "project.json": manifest };
-  const bytes = await Promise.all(paths.map(read));
-  paths.forEach((path, i) => (snapshot[path] = bytes[i]));
-  return snapshot;
-}
 
 async function fileAt(
   root: FileSystemDirectoryHandle,
@@ -83,7 +50,7 @@ export async function writeFolder(folder: Folder, files: Files) {
   const { handle, snapshot } = folder;
   const paths = Object.keys(files).filter((path) => path !== "project.json");
   paths.push("project.json");
-  validate(paths);
+  validateProjectPaths(paths);
   if (!Object.keys(snapshot).length) {
     for await (const _ of handle.values())
       throw Error("Save As needs an empty folder. Choose a new folder.");

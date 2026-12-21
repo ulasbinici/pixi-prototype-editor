@@ -2,9 +2,17 @@
 
 Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda aynı sahnede birleştirip PixiJS ile denemek için tasarlanan modüler bir 2D editör.
 
-Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hedefliyoruz. Küçük bir oynatıcı, sahne dosyasını ve ilişkili görselleri yükleyip GSAP animasyonlarını editördeki gibi oynatacak.
+Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.
 
-Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
+## v0.7.2 · Çalışma alanları
+
+Depo kökünde `npm ci` ile yerel paketleri bağla. `npm run dev` Studio’yu açar. `npm run build` tip denetimini çalıştırır ve web uygulamasını `dist/` dizinine derler. `npm test` Node ve Chrome testlerini çalıştırır.
+
+| Çalışma alanı | Sorumluluk |
+| --- | --- |
+| [@orbit/core](packages/core/src/index.ts) | Sahne tipleri, doğrulama, zaman hesapları ve proje biçimi. DOM ve PixiJS gerektirmez. |
+| [@orbit/runtime](packages/runtime/src/index.ts) | PixiJS çizimi, GSAP oynatma, Spine, ses ve font yükleme. |
+| [@orbit/studio](apps/studio/App.svelte) | Svelte arayüzü, sahne düzenleme, yerel dosyalar, Monaco ve script önizlemesi. |
 
 ## Yerel proje klasörü
 
@@ -24,7 +32,7 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 4. Scripts içinde yeni dosya adını yazıp **+** düğmesine bas. Örnek döndürme kodu oluşturulur. Nesneyi seçip **Add Component** listesinden dosyayı bağla. Bir nesneye birden çok script eklenebilir. Düzenlemeleri denemek için yeniden Run’a bas.
 5. Ctrl+S projeyi kaydeder. Kaynaklar `scripts/*.ts` içinde, nesneye özel değerler her sahnenin JSON dosyasında saklanır. Yalnızca güvendiğin projelerde script çalıştır. Dışarıdan açılan projeler ilk Run öncesinde onay ister.
 
-Tek seferlik Play ve Timeline üzerinde gezinme script çalıştırmaz. Run sırasında x, y ve rotation Timeline pozuna eklenir, alpha ile saydamlık çarpılır. Stop çalışma durumunu sıfırlar. API tanımları [orbit.d.ts](scripts/orbit.d.ts) dosyasındadır. Şimdilik yalnızca `orbit` modülü içe aktarılabilir. Bağımsız JSON oynatıcısı script çalıştırmaz.
+Tek seferlik Play ve Timeline üzerinde gezinme script çalıştırmaz. Run sırasında x, y ve rotation Timeline pozuna eklenir, alpha ile saydamlık çarpılır. Stop çalışma durumunu sıfırlar. API tanımları [orbit.d.ts](apps/studio/scripts/orbit.d.ts) dosyasındadır. Şimdilik yalnızca `orbit` modülü içe aktarılabilir. Bağımsız JSON oynatıcısı script çalıştırmaz.
 
 ## v0.6.6 · Bir projede birden fazla sahne
 
@@ -59,7 +67,7 @@ Tarayıcının çözebildiği WAV, MP3, OGG, M4A, AAC, WebM ve FLAC dosyaları k
 { "spritemap": { "Coin": { "start": 0.5, "end": 1 }, "Portal": { "start": 1.5, "end": 2, "loop": true } } }
 ```
 
-[Yol haritasında](features.md) v0.7.2 için prefab desteği, v0.8 için Motion Path Editor planlanıyor.
+[Yol haritasında](features.md) v0.7.3 için proje biçimi, v0.7.5 için prefab desteği, v0.8 için Motion Path Editor planlanıyor.
 
 ## v0.5.3 · Sahne üzerinden key düzenleme
 
@@ -159,12 +167,14 @@ Node.js 24 ile test edildi. Proje klasöründe `npm ci` ve ardından `npm run de
 
 İlk aktarımda ZIP içeriğini hedef projenin statik dosya dizininde bir klasöre çıkar. Atlas dosyaları, görseller ve yolları değişmediği sürece sonraki düzenlemelerde Export JSON ile sadece scene.json dosyasını güncelle.
 
-PixiJS 8 ve GSAP 3 kullanan TypeScript projesine [runtime.ts](runtime.ts), [playback.ts](playback.ts), [audio.ts](audio.ts) ve [spine.ts](spine.ts) dosyalarını birlikte kopyala. `@esotericsoftware/spine-pixi-v8@4.2.121` ve `@pixi/sound@6.2.0` paketlerini kur. Runtime modülünü PixiJS uygulamasını başlatmadan önce içe aktar. Aşağıdaki örnekte app, başlatılmış PixiJS uygulamasıdır.
+Aynı npm çalışma alanında `@orbit/runtime` paketini kullan. Dışarıdaki bir Vite projesi için `npm run build:runtime` ile üretilen `packages/runtime/dist/orbit-runtime.js` dosyasını kaynak dizinine kopyala ve aşağıdaki import yolunu `./orbit-runtime.js` olarak değiştir. PixiJS 8, GSAP 3, `@esotericsoftware/spine-pixi-v8@4.2.121` ve `@pixi/sound@6.2.0` hedef projede kurulu olmalı. Paketler henüz npm’de yayımlanmadı. Örnekte app, başlatılmış bir PixiJS uygulamasıdır.
 
 ```ts
-import { loadScene } from "./runtime";
+import { loadProjectScene, loadScene } from "@orbit/runtime";
 
-const view = await loadScene("/lunar/scene.json");
+// Aktif sahneyi aç. İkinci argüman olarak sıfır tabanlı sahne indeksi de verilebilir.
+const view = await loadProjectScene("/lunar/project.json");
+// Tek sahneli ZIP'te manifest yoksa bunun yerine loadScene("/lunar/scene.json") kullan.
 app.stage.addChild(view.container);
 // Ses için kullanıcı etkileşiminde başlat.
 playButton.onclick = () => view.play();

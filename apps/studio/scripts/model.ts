@@ -3,11 +3,7 @@ export type FieldSpec = {
   kind: string;
   value: string | boolean | number;
 };
-export type Binding = {
-  script: string;
-  enabled: boolean;
-  values: Record<string, string | number | boolean>;
-};
+export type { Binding } from "@orbit/core";
 export type Sources = Record<string, string>;
 export function template(name: string) {
   return `import { Component, property } from "orbit";

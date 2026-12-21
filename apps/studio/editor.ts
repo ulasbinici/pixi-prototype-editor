@@ -1,10 +1,11 @@
 import {
-  decodeAudio,
-  parseRegions,
-  audioFormat,
-  type AudioData,
-  type SoundAsset,
-} from "./audio";
+  serializeScene,
+  buildProjectFiles,
+  readProjectFiles as decodeProject,
+  type Files,
+} from "@orbit/core";
+import { decodeAudio, type AudioData } from "@orbit/runtime";
+import { parseRegions, audioFormat, type SoundAsset } from "@orbit/core";
 export const audioBank = new Map<string, AudioData>();
 export async function importAudio(files: File[]) {
   const audio = files.filter((f) => audioFormat.test(f.name)),
@@ -42,25 +43,22 @@ export async function importAudio(files: File[]) {
   return result;
 }
 import { world, drawOrder, ancestors, subtree, matrix } from "./scene";
-import type { Item } from "./runtime";
+import type { Item } from "@orbit/core";
 import { Application, Texture, Cache, type BitmapFont } from "pixi.js";
+import { makeText, installFont, player } from "@orbit/runtime";
 import {
   atlasJSON,
-  resolveSheets,
-  makeText,
-  installFont,
   type FontAsset,
-  player,
   geometry,
   sequenceAt,
   check,
   validateRegions,
   type Scene,
-} from "./runtime";
-import { unzipSync, zipSync, strToU8, strFromU8 } from "fflate";
+} from "@orbit/core";
+import { unzipSync, zipSync, strToU8 } from "fflate";
 
-import { readRig, rigNode, type Resource } from "./spine";
-import { playback, type Asset } from "./runtime";
+import { readRig, rigNode, type Resource } from "@orbit/runtime";
+import { playback, type Asset } from "@orbit/core";
 import { sprite } from "./demo";
 const rigs = new Map<string, Resource>();
 const rigFiles = new Map<string, Record<string, Uint8Array>>();
@@ -342,19 +340,7 @@ export function exportFont(f: FontAsset) {
   saveBlob(f.name + ".zip", new Blob([new Uint8Array(zip)]));
 }
 function sceneFiles(s: Scene, zip: boolean) {
-  check(s);
-  const assets = s.assets.map(({ frames, animations, ...asset }) =>
-    frames
-      ? { ...asset, path: asset.path.replace(/\.(png|webp)$/i, ".json") }
-      : asset,
-  );
-  if (new Set(assets.map((a) => a.path)).size !== assets.length)
-    throw Error("Duplicate asset path");
-  const json = JSON.stringify(
-    { ...s, assets, sounds: s.sounds?.map(({ regions, ...asset }) => asset) },
-    null,
-    2,
-  );
+  const { json, assets } = serializeScene(s);
   const files: Record<string, Uint8Array> = { "scene.json": strToU8(json) };
   if (zip)
     for (const [index, a] of s.assets.entries()) {
@@ -392,30 +378,13 @@ export function projectFiles(
   scripts: Record<string, string>,
   folder = false,
 ) {
-  const root = folder ? 0 : active;
-  const files = sceneFiles(scenes[root], true);
-  for (const [name, code] of Object.entries(scripts))
-    files["scripts/" + name] = strToU8(code);
-  scenes.forEach((doc, index) => {
-    if (index === root) return;
-    for (const [path, bytes] of Object.entries(sceneFiles(doc, true)))
-      files[`scenes/${index}/${path}`] = bytes;
-  });
-  if (folder || scenes.length > 1)
-    files["project.json"] = strToU8(
-      JSON.stringify(
-        {
-          version: 1,
-          active,
-          count: scenes.length,
-          root,
-          files: Object.keys(files),
-        },
-        null,
-        2,
-      ),
-    );
-  return files;
+  return buildProjectFiles(
+    (s) => sceneFiles(s, true),
+    scenes,
+    active,
+    scripts,
+    folder,
+  );
 }
 export function download(
   s: Scene,
@@ -454,48 +423,10 @@ export async function openProject(file: File) {
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
   return readProjectFiles(files);
 }
-export async function readProjectFiles(files: Record<string, Uint8Array>) {
-  const {
-    version,
-    active,
-    count,
-    root = active,
-  } = files["project.json"]
-    ? JSON.parse(strFromU8(files["project.json"]))
-    : { version: 1, active: 0, count: 1 };
-  if (
-    version !== 1 ||
-    !Number.isSafeInteger(count) ||
-    count < 1 ||
-    count > Object.keys(files).length ||
-    !Number.isSafeInteger(active) ||
-    !Number.isSafeInteger(root) ||
-    root < 0 ||
-    root >= count ||
-    active < 0 ||
-    active >= count
-  )
-    throw Error("Invalid project manifest");
-  const scenes: Scene[] = [];
-  for (let i = 0; i < count; i++) {
-    const prefix = i === root ? "" : `scenes/${i}/`;
-    const doc = await readScene((path) => files[prefix + path]);
-    check(doc);
-    scenes.push(doc);
-  }
-  const scripts: Record<string, string> = {};
-  for (const [path, bytes] of Object.entries(files)) {
-    if (/^scripts\/[A-Za-z_]\w*\.ts$/.test(path))
-      scripts[path.slice(8)] = strFromU8(bytes);
-  }
-  return { scenes, active, scripts };
+export function readProjectFiles(files: Files) {
+  return decodeProject(files, hydrateScene);
 }
-async function readScene(read: (path: string) => Uint8Array) {
-  const s: Scene = JSON.parse(strFromU8(read("scene.json")));
-  await resolveSheets(s, async (path) => {
-    if (!read(path)) throw Error("Missing " + path);
-    return strFromU8(read(path));
-  });
+async function hydrateScene(s: Scene, read: (path: string) => Uint8Array) {
   for (const f of s.fonts ?? [])
     await registerFont(f, read(f.path), f.page ? read(f.page) : undefined);
   for (const a of s.sounds ?? []) {
@@ -546,7 +477,6 @@ async function readScene(read: (path: string) => Uint8Array) {
   }
   for (const i of s.items)
     if (!i.group && i.asset) i.asset = replacements.get(i.asset)!;
-  return s;
 }
 export function prune(keep: Set<string>) {
   for (const id of audioBank.keys()) if (!keep.has(id)) audioBank.delete(id);

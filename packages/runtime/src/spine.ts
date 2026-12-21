@@ -1,4 +1,11 @@
-import { playbackMode } from "./playback";
+import {
+  samplePose,
+  rigTime,
+  safePath,
+  type Rig,
+  type Asset,
+  type Item,
+} from "@orbit/core";
 import {
   Spine,
   SpineDebugRenderer,
@@ -10,20 +17,7 @@ import {
   type SkeletonData,
 } from "@esotericsoftware/spine-pixi-v8";
 import { Container, Texture } from "pixi.js";
-import type { Asset, Item, Playback } from "./runtime";
-
-export type Rig = {
-  atlas: string;
-  clips: Record<string, number>;
-  skins: string[];
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
 export type Resource = { data: SkeletonData; dispose: () => void };
-export const safePath = (path: string) =>
-  /^spine\/[\w-]+\/[\w .-]+\.(json|skel)$/i.test(path);
 export async function readRig(
   path: string,
   atlasFile: string,
@@ -101,78 +95,6 @@ export async function readRig(
   }
 }
 
-function samplePose(
-  duration: number,
-  elapsed: number,
-  mode: ReturnType<typeof playbackMode>,
-) {
-  if (!mode.pingPong || !duration)
-    return {
-      loop: mode.loop,
-      seconds: mode.loop ? elapsed : Math.min(duration, elapsed),
-    };
-  const cycle = 2 * duration;
-  const phase = mode.loop ? elapsed % cycle : Math.min(elapsed, cycle);
-  return { loop: false, seconds: Math.min(phase, cycle - phase) };
-}
-export function rigTime(rig: Rig, p: Playback, time: number) {
-  let name = p.name,
-    skin = p.skin,
-    speed = p.speed,
-    cursor = p.start,
-    seconds = 0,
-    active = p.autoPlay;
-  let mode = playbackMode(p),
-    trackSpeed = p.speed;
-  let previous:
-      | {
-          name: string;
-          seconds: number;
-          speed: number;
-          mode: ReturnType<typeof playbackMode>;
-        }
-      | undefined,
-    transition = 0;
-  for (const c of p.cues) {
-    if (c.time > time) break;
-    if (active) seconds += Math.max(0, c.time - cursor) * speed;
-    cursor = Math.max(c.time, cursor);
-    if (c.name !== undefined) {
-      previous = { name, seconds, speed: active ? speed : 0, mode };
-      mode = playbackMode(p, c.mode);
-      speed = c.clipSpeed ?? trackSpeed;
-      name = c.name;
-      seconds = 0;
-      cursor = transition = c.time;
-      active = true;
-    }
-    if (c.skin !== undefined) skin = c.skin;
-    if (c.speed !== undefined) speed = trackSpeed = c.speed;
-  }
-  const duration = rig.clips[name] * (mode.pingPong ? 2 : 1);
-  const end =
-    cursor +
-    (active
-      ? (mode.loop && duration
-          ? duration - (seconds % duration)
-          : Math.max(0, duration - seconds)) / speed
-      : 0);
-  if (active && Number.isFinite(time))
-    seconds += Math.max(0, time - cursor) * speed;
-  return {
-    name,
-    skin,
-    speed,
-    ...samplePose(rig.clips[name], seconds, mode),
-    previous,
-    mixTime: time - transition,
-    end,
-    held: !active,
-    frame: 0,
-    frames: [] as string[],
-    key: "",
-  };
-}
 export function rigNode(data: SkeletonData, i: Item, a: Asset, debug = false) {
   const p = i.playback!,
     rig = a.spine!,

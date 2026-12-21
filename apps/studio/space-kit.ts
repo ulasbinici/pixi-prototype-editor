@@ -1,4 +1,4 @@
-import type { Asset, Region } from "./runtime";
+import type { Asset, Region } from "@orbit/core";
 
 // Six independently addressable cells on one transparent texture.
 export function spaceKit() {

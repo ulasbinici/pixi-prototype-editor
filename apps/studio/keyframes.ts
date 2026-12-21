@@ -1,5 +1,5 @@
 import { gsap } from "gsap";
-import type { Scene, Item, Field } from "./runtime";
+import type { Scene, Item, Field } from "@orbit/core";
 
 export type Frame = { id: string; time: number; value: number; ease: string };
 export const names = {

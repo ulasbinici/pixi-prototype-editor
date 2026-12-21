@@ -1,4 +1,4 @@
-import type { Asset, Region } from "./runtime";
+import type { Asset, Region } from "@orbit/core";
 
 export function effects() {
   const canvas = document.createElement("canvas");

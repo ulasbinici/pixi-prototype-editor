@@ -7,7 +7,13 @@
     "skipLibCheck": true,
     "allowJs": true,
     "isolatedModules": true,
-    "types": ["vite/client"]
+    "types": [
+      "vite/client"
+    ]
   },
-  "include": ["*.ts", "*.svelte"]
+  "include": [
+    "apps/studio/**/*.ts",
+    "apps/studio/**/*.svelte",
+    "packages/*/src/**/*.ts"
+  ]
 }

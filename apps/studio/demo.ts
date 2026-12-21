@@ -1,6 +1,6 @@
-import { playback } from "./runtime";
+import { playback } from "@orbit/core";
 import { effects } from "./effects";
-import type { Scene, Item } from "./runtime";
+import type { Scene, Item } from "@orbit/core";
 import { spaceKit } from "./space-kit";
 export const uid = () => crypto.randomUUID();
 export const blank = (): Scene => ({
