@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Sources, FieldSpec } from "../../scripting/model";
+  import type { Sources, Plugin } from "../../scripting/model";
   import { template } from "../../scripting/model";
   import { Plus, Copy, FileCode2 } from "lucide-svelte";
   let {
@@ -16,7 +16,7 @@
     change: (name: string, code: string) => void;
     logs: string[];
     clear: () => void;
-    bindFields: (name: string, fields: FieldSpec[]) => void;
+    bindFields: (name: string, plugin: Plugin) => void;
     running: boolean;
   } = $props();
   let host: HTMLDivElement;
@@ -50,7 +50,7 @@
           const version = ++revision;
           const result = await ide.inspect(file, code);
           if (disposed || version !== revision) return;
-          bindFields(file, result.fields);
+          bindFields(file, result.plugin);
           status = result.errors.join("\n") || "TypeScript · No errors";
         }
         release = ide.mount(host, file, sources[file], (code) => {

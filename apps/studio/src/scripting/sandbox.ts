@@ -1,3 +1,4 @@
+import authoring from "@orbit/sdk/authoring?raw";
 import runner from "./runner.js?raw";
 // Only this fixed bridge runs in the opaque frame. Source travels by MessagePort,
 // never through HTML. The worker inherits the frame's restrictive CSP.
@@ -20,6 +21,7 @@ export type EventCall = [string, string?, string?];
 export function sandbox(
   code: Record<string, string>,
   bindings: unknown[],
+  resources: unknown,
   receive: (commands: unknown[][]) => void,
   fail: (reason: string) => void,
 ) {
@@ -27,7 +29,10 @@ export function sandbox(
   frame.hidden = true;
   frame.sandbox.add("allow-scripts");
   const { port1, port2 } = new MessageChannel();
+  // The opaque frame uses a classic worker. Inline the SDK helpers without ESM exports.
   const program =
+    authoring.replace(/^export const authoring\b/m, "const authoring") +
+    "\n" +
     runner +
     "\nconst modules=Object.create(null);\n" +
     Object.entries(code)
@@ -65,7 +70,8 @@ export function sandbox(
     clearTimeout(timeout);
     waiting = false;
     if (stopping) {
-      close();
+      if (data === "disposed") close();
+      else timeout = setTimeout(close, 100);
       return;
     }
     if (
@@ -89,7 +95,7 @@ export function sandbox(
   frame.onload = () => {
     if (closed) return;
     frame.contentWindow!.postMessage(program, "*", [port2]);
-    port1.postMessage({ init: bindings });
+    port1.postMessage({ init: bindings, resources });
   };
   frame.srcdoc = bridge;
   document.body.append(frame);
@@ -104,7 +110,7 @@ export function sandbox(
     dispose() {
       if (closed) return;
       stopping = true;
-      port1.postMessage({ events: [["onDisable"], ["onDestroy"]] });
+      port1.postMessage({ dispose: true });
       clearTimeout(timeout);
       timeout = setTimeout(close, 100);
     },

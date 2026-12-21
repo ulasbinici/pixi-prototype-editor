@@ -1,0 +1,207 @@
+import { runInNewContext } from "node:vm";
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { unzipSync, strFromU8 } from "fflate";
+import { ComponentRegistry, inspectSDK } from "@orbit/sdk";
+import ts from "typescript";
+import { validConfig, remapReferences } from "@orbit/core";
+test.use({
+  launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
+});
+
+test("SDK reads declarative metadata and rejects executable defaults and duplicate definitions", async () => {
+  const source = await readFile(
+    "example-projects/component-lab/scripts/FlightKit.ts",
+    "utf8",
+  );
+  const parse = (code) =>
+    inspectSDK(
+      ts,
+      ts.createSourceFile("FlightKit.ts", code, ts.ScriptTarget.Latest, true),
+    );
+  const plugin = parse(source);
+  expect(plugin.components.map((c) => c.name)).toEqual([
+    "LaunchButton",
+    "Flight",
+  ]);
+  const registry = new ComponentRegistry();
+  registry.register("FlightKit.ts", plugin);
+  expect(
+    registry.resolve({ script: "FlightKit.ts", component: "Flight" }).fields[1]
+      .element.kind,
+  ).toBe("Group");
+  expect(() =>
+    parse(source.replace('string("fly")', "string(getValue())")),
+  ).toThrow(/literal/);
+  expect(() =>
+    parse(source.replace('name: "Flight"', 'name: "LaunchButton"')),
+  ).toThrow(/duplicate/);
+  const config = {
+    rows: [{ target: { $ref: "SceneObject", id: "ship" }, text: "ship" }],
+  };
+  remapReferences(config, "SceneObject", new Map([["ship", "new"]]));
+  expect(config.rows[0]).toEqual({
+    target: { $ref: "SceneObject", id: "new" },
+    text: "ship",
+  });
+  expect(validConfig({ rows: [{ x: Infinity }] })).toBe(false);
+});
+
+test("component lab edits groups, runs trusted actions and restores references from ZIP", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/component-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+  const panel = page.locator(".componentBox").first();
+  const launch = page.getByRole("button", { name: /Test launch/ });
+  await expect(launch).toBeVisible({ timeout: 12000 });
+  await page.screenshot({ path: "test-results/lab.png" });
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await expect(panel.getByLabel("target")).toHaveValue("Scout");
+  await expect(
+    panel.getByLabel("sound").locator("option:checked"),
+  ).toContainText("Launch");
+  await expect(
+    panel.getByLabel("icon").locator("option:checked"),
+  ).toContainText("rocket");
+  await page.getByLabel("Add Component").selectOption("FlightKit.ts#Flight");
+  const flight = page.locator(".componentBox").last();
+  await flight.getByLabel("seconds").fill("11");
+  await flight.getByLabel("seconds").press("Tab");
+  await expect(flight.getByLabel("seconds")).toHaveValue("10");
+  await flight.getByText("+ Add route").click();
+  await flight.getByLabel("dx").fill("42");
+  await flight.getByLabel("dx").press("Tab");
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await launch.click();
+  await page.getByRole("dialog").getByText("Trust and run").click();
+  await expect(page.locator(".console")).toContainText("Flight started 3", {
+    timeout: 10000,
+  });
+  await expect(page.locator(".console")).toContainText(
+    "Beacon received ignition",
+  );
+  await expect(page.locator(".console")).toContainText(
+    "Launch Scout rocket.png",
+  );
+  const stage = await page.locator(".stage").boundingBox();
+  await page.mouse.click(
+    stage.x + (stage.width * 230) / 1280,
+    stage.y + (stage.height * 418) / 720,
+  );
+  await expect(
+    page.locator(".console pre").filter({ hasText: "Flight started 3" }),
+  ).toHaveCount(2);
+  await page.keyboard.press("Space");
+  await expect(
+    page.locator(".console pre").filter({ hasText: "Flight started 3" }),
+  ).toHaveCount(3);
+  await page.getByTitle("Stop", { exact: true }).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await page.getByTitle("Save project ZIP").click();
+  const zip = await readFile(await (await download).path());
+  const scene = JSON.parse(strFromU8(unzipSync(zip)["scene.json"]));
+  expect(scene.items.at(-1).components[1].values.route[0].dx).toBe(42);
+  await page.locator("input[type=file]").first().setInputFiles({
+    name: "lab.zip",
+    mimeType: "application/zip",
+    buffer: zip,
+  });
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+  await expect(launch).toBeVisible();
+  await expect(
+    panel.getByLabel("icon").locator("option:checked"),
+  ).toContainText("rocket");
+  await expect(
+    panel.getByLabel("sound").locator("option:checked"),
+  ).toContainText("Launch");
+  await expect(flight.getByLabel("dx")).toHaveValue("42");
+  expect(errors).toEqual([]);
+});
+
+test("worker lifecycle and actions keep repeated instances independent", async () => {
+  const responses = [],
+    calls = [];
+  const self = { postMessage: (message) => responses.push(message) };
+  const component = {
+    name: "Probe",
+    onAwake(ctx) {
+      calls.push("awake");
+      ctx.state.count = 0;
+    },
+    onEnable() {
+      calls.push("enable");
+    },
+    onStart() {
+      calls.push("start");
+    },
+    actions: {
+      Increment(ctx) {
+        ctx.state.count++;
+      },
+    },
+    onUpdate(ctx) {
+      ctx.x = ctx.state.count;
+    },
+    onDisable() {
+      calls.push("disable");
+    },
+    onDestroy() {
+      calls.push("destroy");
+    },
+  };
+  const runner = await readFile("apps/studio/src/scripting/runner.js", "utf8");
+  runInNewContext(runner, {
+    self,
+    authoring: {},
+    modules: { "Probe.ts": component },
+  });
+  const init = [0, 1].map((index) => ({
+    index,
+    script: "Probe.ts",
+    component: "Probe",
+    id: "shared",
+    name: "Shared",
+    fields: [],
+  }));
+  self.onmessage({ data: { init } });
+  self.onmessage({
+    data: {
+      events: [["action", "shared", JSON.stringify([1, "Increment"])]],
+      dt: 0.1,
+    },
+  });
+  expect(responses[1].map((p) => p[2])).toEqual([0, 1]);
+  self.onmessage({ data: { dispose: true } });
+  expect(calls).toEqual([
+    "awake",
+    "awake",
+    "enable",
+    "enable",
+    "start",
+    "start",
+    "disable",
+    "disable",
+    "destroy",
+    "destroy",
+  ]);
+  expect(responses.at(-1)).toBe("disposed");
+});

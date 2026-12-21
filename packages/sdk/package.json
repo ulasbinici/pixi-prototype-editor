@@ -1,0 +1,14 @@
+{
+  "name": "@orbit/sdk",
+  "version": "0.7.5",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./api": "./src/api.d.ts",
+    "./authoring": "./src/authoring.js"
+  },
+  "dependencies": {
+    "@orbit/core": "0.7.2"
+  }
+}

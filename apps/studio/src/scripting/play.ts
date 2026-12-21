@@ -1,3 +1,4 @@
+import { ComponentRegistry, resolveValue } from "@orbit/sdk";
 import type { Scene } from "@orbit/core";
 import { AudioPlayer } from "@orbit/runtime";
 import type {
@@ -12,6 +13,7 @@ export async function prepare(scene: Scene, sources: Sources) {
   const { inspect } = await import("./ide");
   const code: Sources = {};
   const bindings = [];
+  const registry = new ComponentRegistry();
   const names = new Set(
     scene.items.flatMap(
       (i) => i.components?.filter((b) => b.enabled).map((b) => b.script) ?? [],
@@ -20,27 +22,42 @@ export async function prepare(scene: Scene, sources: Sources) {
   for (const script of names) {
     if (!Object.hasOwn(sources, script))
       throw Error("Missing script: " + script);
-    const { js, errors, fields } = await inspect(script, sources[script]);
+    const { js, errors, plugin } = await inspect(script, sources[script]);
     if (errors.length || !js)
       throw Error(errors.join("\n") || "Empty script: " + script);
+    registry.register(script, plugin);
     code[script] = js;
     for (const item of scene.items)
-      for (const b of item.components ?? []) {
+      for (const [index, b] of (item.components ?? []).entries()) {
         if (!b.enabled || b.script !== script) continue;
+        const schema = registry.resolve(b);
+        if (!schema)
+          throw Error("Missing component: " + script + " / " + b.component);
         bindings.push({
+          component: b.component,
+          index,
           script,
           id: item.id,
           name: item.name,
-          fields: fields.map((f) => ({
+          fields: schema.fields.map((f) => ({
             ...f,
-            value: Object.hasOwn(b.values, f.name)
-              ? b.values[f.name]
-              : undefined,
+            value: b.component
+              ? resolveValue(f, b.values[f.name])
+              : Object.hasOwn(b.values, f.name)
+                ? b.values[f.name]
+                : undefined,
           })),
         });
       }
   }
-  return { code, bindings };
+  return {
+    code,
+    bindings,
+    resources: {
+      items: scene.items.map(({ id, name }) => ({ id, name })),
+      assets: scene.assets.map(({ id, name, path }) => ({ id, name, path })),
+    },
+  };
 }
 export function runScripts(
   audioBank: Map<string, AudioData>,
@@ -56,6 +73,7 @@ export function runScripts(
   const worker = sandbox(
     build.code,
     build.bindings,
+    build.resources,
     (commands) => {
       poses.clear();
       for (const [op, id, ...args] of commands) {

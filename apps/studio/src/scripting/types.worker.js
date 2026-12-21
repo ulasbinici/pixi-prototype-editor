@@ -1,3 +1,4 @@
+import { inspectSDK } from "@orbit/sdk";
 import {
   TypeScriptWorker,
   initialize,
@@ -15,13 +16,21 @@ class OrbitWorker extends TypeScriptWorker {
       ts.ScriptTarget.Latest,
       true,
     );
+    try {
+      const plugin = inspectSDK(ts, source);
+      if (plugin) return plugin;
+    } catch (error) {
+      return { name: "", components: [], error: String(error) };
+    }
     const fields = [];
+    let found = false;
     for (const node of source.statements) {
       if (
         !ts.isClassDeclaration(node) ||
         !node.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)
       )
         continue;
+      found = true;
       for (const member of node.members) {
         if (!ts.isPropertyDeclaration(member) || !ts.isIdentifier(member.name))
           continue;
@@ -52,7 +61,24 @@ class OrbitWorker extends TypeScriptWorker {
         }
       }
     }
-    return fields;
+    if (!found)
+      return {
+        name: "",
+        components: [],
+        error: "Export a component or plugin as default",
+      };
+    return {
+      name: "",
+      components: [
+        {
+          name: file.split("/").pop().replace(/\.ts$/, ""),
+          legacy: true,
+          category: "Scripts",
+          actions: [],
+          fields,
+        },
+      ],
+    };
   }
 }
 self.onmessage = () => initialize((ctx, data) => new OrbitWorker(ctx, data));

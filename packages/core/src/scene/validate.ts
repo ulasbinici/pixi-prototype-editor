@@ -1,3 +1,4 @@
+import { validConfig } from "../components/config";
 import { channels, type Scene } from "./model";
 import { tree } from "./graph";
 import { modes } from "../animation/playback";
@@ -20,12 +21,10 @@ export function check(s: Scene) {
           !b.values ||
           typeof b.values !== "object" ||
           Array.isArray(b.values) ||
-          Object.values(b.values).some(
-            (v) =>
-              typeof v !== "string" &&
-              typeof v !== "boolean" &&
-              !Number.isFinite(v),
-          ),
+          (b.component !== undefined &&
+            (typeof b.component !== "string" ||
+              !/^[A-Za-z_]\w*$/.test(b.component))) ||
+          !validConfig(b.values),
       )
     )
       throw Error("Invalid components on " + item.name);

@@ -1,8 +1,11 @@
 import type { Mode } from "../animation/playback";
+export type ConfigValue =
+  string | number | boolean | ConfigValue[] | { [key: string]: ConfigValue };
 export type Binding = {
+  component?: string;
   script: string;
   enabled: boolean;
-  values: Record<string, string | number | boolean>;
+  values: Record<string, ConfigValue>;
 };
 export type SoundRegion = {
   name: string;

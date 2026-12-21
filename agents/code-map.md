@@ -32,6 +32,13 @@ The session coordinates reactive state and commands. Start with these files unde
 - `History.ts` manages snapshot transitions. `Playback.ts` advances the clock in seconds.
 - `ViewportState.ts` calculates fit and focus. `TimelineState.ts` prepares playback tracks and cue blocks.
 
+### Component SDK
+
+- `components/inspector/ComponentList.svelte` attaches registered definitions and exposes actions. `ComponentField.svelte` recursively renders groups, arrays and references.
+- [SDK](../packages/sdk/src/index.ts) owns registry lookup, authoring helpers and metadata extraction. [API declarations](../packages/sdk/src/api.d.ts) augment the legacy Orbit declarations in Monaco.
+- [Core config](../packages/core/src/components/config.ts) validates saved values and remaps typed references during copy and load.
+- [Component Lab](../example-projects/component-lab/README.md) is the SDK fixture. Keep its scripts and media inside its folder.
+
 ## Packages
 
 | Owner | Files under its src directory | Responsibility |

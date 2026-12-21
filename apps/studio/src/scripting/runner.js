@@ -28,14 +28,55 @@ class AudioClip {
     commands.push(["sound", this.id]);
   }
 }
-const orbit = { Component, Spine, AudioClip, property: () => () => {} };
+const orbit = {
+  ...authoring,
+  Component,
+  Spine,
+  AudioClip,
+  property: () => () => {},
+};
 const require = (name) => {
   if (name === "orbit") return orbit;
   throw Error("Only orbit imports are supported");
 };
+const signals = [];
+function emit(signal, id) {
+  if (signal) signals.push({ signal, id });
+}
+function hydrate(field, value, resources) {
+  const id = value?.id ?? value;
+  switch (field.kind) {
+    case "Group":
+      return Object.fromEntries(
+        field.fields.map((f) => [f.name, hydrate(f, value[f.name], resources)]),
+      );
+    case "Array":
+      return value.map((x) => hydrate(field.element, x, resources));
+    case "Spine":
+      return id ? new Spine(id) : undefined;
+    case "AudioClip":
+      return id ? new AudioClip(id) : undefined;
+    case "Event":
+      return () => emit(value);
+    case "Asset":
+      return resources.assets.find((a) => a.id === id);
+    case "SceneObject": {
+      const item = resources.items.find((i) => i.id === id);
+      return item ? { ...item, emit: (signal) => emit(signal, id) } : undefined;
+    }
+    default:
+      return value;
+  }
+}
 function invoke(instance, event, arg) {
   try {
-    instance.obj[event]?.(arg);
+    if (instance.definition) {
+      const fn =
+        event === "action"
+          ? instance.definition.actions?.[arg]
+          : instance.definition[event];
+      fn?.call(instance.definition, instance.obj, arg);
+    } else instance.obj[event]?.(arg);
   } catch (e) {
     throw Error(
       instance.script + " · " + instance.obj.name + " · " + event + ": " + e,
@@ -44,9 +85,37 @@ function invoke(instance, event, arg) {
 }
 self.onmessage = ({ data }) => {
   try {
+    if (data.dispose) {
+      for (const event of ["onDisable", "onDestroy"])
+        for (const i of instances) invoke(i, event);
+      send("disposed");
+      return;
+    }
     if (data.init) {
       for (const binding of data.init) {
-        const obj = new modules[binding.script]();
+        const mod = modules[binding.script];
+        if (binding.component) {
+          const definition = (mod.components ?? [mod]).find(
+            (c) => c.name === binding.component,
+          );
+          if (!definition)
+            throw Error("Component unavailable: " + binding.component);
+          const obj = Object.assign(new Component(), {
+            id: binding.id,
+            name: binding.name,
+            state: {},
+            emit: (signal) => emit(signal),
+            props: Object.fromEntries(
+              binding.fields.map((f) => [
+                f.name,
+                hydrate(f, f.value, data.resources),
+              ]),
+            ),
+          });
+          instances.push({ ...binding, obj, definition });
+          continue;
+        }
+        const obj = new mod();
         if (!(obj instanceof Component))
           throw Error(binding.script + " must extend Component");
         obj.name = binding.name;
@@ -63,10 +132,27 @@ self.onmessage = ({ data }) => {
         for (const i of instances) invoke(i, event);
     }
     for (const [event, id, arg] of data.events ?? []) {
-      for (const i of instances) if (!id || i.id === id) invoke(i, event, arg);
+      for (const i of instances)
+        if (!id || i.id === id) {
+          if (event === "action") {
+            const [index, name] = JSON.parse(arg);
+            if (
+              i.index === index &&
+              i.definition &&
+              Object.hasOwn(i.definition.actions ?? {}, name)
+            )
+              invoke(i, event, name);
+          } else invoke(i, event, arg);
+        }
     }
     if (data.dt !== undefined)
       for (const i of instances) invoke(i, "onUpdate", data.dt);
+    for (let count = 0; signals.length; count++) {
+      if (count >= 256) throw Error("Event cycle: too many signals");
+      const { id, signal } = signals.shift();
+      for (const i of instances)
+        if (i.definition && (!id || i.id === id)) invoke(i, "onEvent", signal);
+    }
     for (const { id, obj } of instances)
       commands.push(["pose", id, obj.x, obj.y, obj.rotation, obj.alpha]);
     send(commands);

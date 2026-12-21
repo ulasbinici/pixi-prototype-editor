@@ -4,6 +4,12 @@ Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda a
 
 Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.
 
+## v0.7.5 · Component Registry ve Plugin SDK
+
+[Component Lab](example-projects/component-lab/README.md) ile denemek için **File → Open Project Folder…** üzerinden `example-projects/component-lab` klasörünü seç. **Launch → Inspector → Components → Test launch** ile scriptleri çalıştır. Güvendiğin projelerde **Trust and run** seçeneğini kullan. Sahnedeki LAUNCH yazısına tıklayarak ya da Space tuşuyla uçuşu tekrarlayabilirsin.
+
+Yeni TypeScript dosyaları `defineComponent` şablonuyla başlar. Birden fazla bileşeni tek dosyadan sunmak için `definePlugin` kullan. Eski `@property` sınıfları da desteklenir. [İngilizce SDK rehberi](packages/sdk/README.md) özellik türlerini, olayları ve yaşam döngüsünü açıklar.
+
 ## v0.7.3 · Boş başlangıç ve proje klasörleri
 
 Studio tek bir boş **Untitled** sahnesi ile açılır. Editör kaynakları `apps/studio`, ortak paketler `packages`, örnek projeler `example-projects` altındadır. Örnekler web derlemesine dahil edilmez.
@@ -19,6 +25,7 @@ Depo kökünde `npm ci` ile yerel paketleri bağla. `npm run dev` Studio’yu a�
 | [@orbit/core](packages/core/src/index.ts) | Sahne tipleri, doğrulama, zaman hesapları ve proje biçimi. DOM ve PixiJS gerektirmez. |
 | [@orbit/runtime](packages/runtime/src/index.ts) | PixiJS çizimi, GSAP oynatma, Spine, ses ve font yükleme. |
 | [@orbit/editor-ui](packages/editor-ui/src/index.ts) | Oturumdan bağımsız Svelte bileşenleri, modal ve ses dalga biçimi. |
+| [@orbit/sdk](packages/sdk/src/index.ts) | Bileşen kayıtları, eklenti tanımları ve Inspector şemaları. |
 | [@orbit/studio](apps/studio/src/App.svelte) | Svelte arayüzü, sahne düzenleme, yerel dosyalar, Monaco ve script önizlemesi. |
 
 ## Yerel proje klasörü

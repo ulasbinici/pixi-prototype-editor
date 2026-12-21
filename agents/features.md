@@ -23,9 +23,14 @@ Suppose a new sprite effect has a strength from zero to one. This is an illustra
 | Scope | Check |
 | --- | --- |
 | Pure model, manifest or validation | `npm test -- tests/core.spec.js` runs Node-side assertions |
+| Component SDK | Build Studio, then run `npm test -- tests/sdk.spec.js` plus the legacy TypeScript playground test |
 | Editor state and math | `npm test -- tests/studio-state.spec.js` covers extracted editing rules |
 | Studio or project workflow | Run `npm run build` first, then `npm test -- tests/editor.spec.js -g "edit, preview"` or a matching test title |
 | Player or public exports | Run both builds, then `npm test -- -g "standalone player"`. Check the consumer in `tests/runtime-entry.ts` |
 | Cross-package change or completed refactor | Run both builds and the full `npm test` suite |
 
 When extracting UI, also inspect sizing, keyboard navigation and drag targets. A passing type check cannot detect a broken global CSS selector.
+
+## Project components
+
+Start with the [SDK guide](../packages/sdk/README.md). Use literal property builders for project-specific behavior. For a new reusable property kind update the SDK declarations and schema reader, Inspector control, runtime hydration and persistence tests. Keep script execution inside the trusted Run flow.

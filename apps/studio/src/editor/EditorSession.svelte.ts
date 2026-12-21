@@ -1,3 +1,4 @@
+import { ComponentRegistry, type Plugin } from "@orbit/sdk";
 import { createClipboard } from "./Clipboard";
 import { createShortcuts } from "./Shortcuts";
 import { fitScale, focusBounds } from "./ViewportState";
@@ -54,7 +55,7 @@ import {
 import { AudioPlayer } from "@orbit/runtime";
 import { audioFormat, type SoundClip, type SoundAsset } from "@orbit/core";
 
-import { type Sources, type FieldSpec, type Binding } from "../scripting/model";
+import { type Sources, type Binding } from "../scripting/model";
 import { prepare, runScripts } from "../scripting/play";
 import { loadFolderFiles } from "@orbit/core";
 
@@ -259,7 +260,7 @@ export function createSession() {
   }
   let sources = $state.raw<Sources>({});
   let scriptFile = $state("");
-  let schemas = $state.raw<Record<string, FieldSpec[]>>({});
+  let schemas = $state.raw<Record<string, Plugin>>({});
   let logs = $state.raw<string[]>([]);
   let trusted = true;
   let compiling = $state(false);
@@ -270,9 +271,15 @@ export function createSession() {
   function logLine(line: string) {
     logs = [line, ...logs.slice(0, 49)];
   }
-  function storeFields(name: string, fields: FieldSpec[]) {
+  function storeFields(name: string, fields: Plugin) {
     schemas = { ...schemas, [name]: fields };
   }
+  const registry = $derived.by(() => {
+    const result = new ComponentRegistry();
+    for (const [name, plugin] of Object.entries(schemas))
+      result.register(name, plugin);
+    return result;
+  });
   function showScript(name: string) {
     stop();
     scriptFile = name;
@@ -285,57 +292,32 @@ export function createSession() {
     schemas = next;
     sources = { ...sources, [name]: code };
   }
+  const inspecting = new Map<string, string>();
   $effect(() => {
-    const list = obj?.components ?? [];
     const docs = sources;
-    for (const name of new Set(list.map((b) => b.script))) {
+    for (const name of Object.keys(docs)) {
       if (
-        !Object.hasOwn(docs, name) ||
+        inspecting.get(name) === docs[name] ||
         schemas[name] ||
         (tab === "Scripts" && name === scriptFile)
       )
         continue;
+      inspecting.set(name, docs[name]);
       import("../scripting/ide")
         .then((ide) => ide.inspect(name, docs[name]))
         .then((result) => {
-          if (docs === sources) storeFields(name, result.fields);
+          if (sources[name] === docs[name]) storeFields(name, result.plugin);
         })
-        .catch(error);
+        .catch(error)
+        .finally(() => {
+          if (inspecting.get(name) === docs[name]) inspecting.delete(name);
+        });
     }
   });
   function componentChange(index: number, change: (binding: Binding) => void) {
     update((d) =>
       change(d.items.find((i) => i.id === selected)!.components![index]),
     );
-  }
-  function bindReference(e: DragEvent, index: number, spec: FieldSpec) {
-    e.preventDefault();
-    const dt = e.dataTransfer;
-    if (!dt) return;
-    const target = dt.getData("application/x-orbit-item");
-    const audio = s.sounds?.find((a) => a.id === dt.getData("orbit-sound"));
-    const cue = audio?.regions.find(
-      (r) => r.name === dt.getData("orbit-region"),
-    );
-    if (
-      spec.kind === "Spine" &&
-      s.items.some(
-        (i) =>
-          i.id === target && s.assets.some((a) => a.id === i.asset && a.spine),
-      )
-    )
-      componentChange(index, (b) => (b.values[spec.name] = target));
-    else if (spec.kind === "AudioClip" && audio && cue)
-      componentChange(
-        index,
-        (b) => (b.values[spec.name] = audio.id + "/" + cue.name),
-      );
-    else
-      notify(
-        spec.kind === "Spine"
-          ? "Drop a Spine object from Hierarchy"
-          : "Drop a sound or audio sprite cue",
-      );
   }
   function teardown() {
     generation++;
@@ -1840,6 +1822,13 @@ export function createSession() {
       clipId = focus.id;
     };
   }
+  async function testAction(index: number, name: string) {
+    const target = selected;
+    if (compiling) return;
+    if (!run || !playing) await toggle(true);
+    if (run && playing && selected === target)
+      run.event("action", target, JSON.stringify([index, name]));
+  }
   async function toggle(forever = continuous) {
     if (compiling) return;
     if (!forever && run) stop();
@@ -2145,6 +2134,9 @@ export function createSession() {
     set scriptFile(value) {
       scriptFile = value;
     },
+    get registry() {
+      return registry;
+    },
     get schemas() {
       return schemas;
     },
@@ -2164,7 +2156,7 @@ export function createSession() {
     showScript,
     changeScript,
     componentChange,
-    bindReference,
+
     scriptHit,
     hover,
     scriptUp,
@@ -2513,6 +2505,7 @@ export function createSession() {
     resize,
     gesture,
     toggle,
+    testAction,
     key,
     get props() {
       return props;

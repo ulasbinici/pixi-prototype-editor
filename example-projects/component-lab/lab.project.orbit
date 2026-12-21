@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "active": 0,
+  "count": 1,
+  "root": 0,
+  "scenes": [
+    "scenes/launch.scene.orbit"
+  ],
+  "files": [
+    "scenes/launch.scene.orbit",
+    "assets/nebula.png",
+    "assets/rocket.png",
+    "assets/saturn.png",
+    "audio/orbit.wav",
+    "audio/orbit.json",
+    "scripts/FlightKit.ts",
+    "scripts/Beacon.ts"
+  ]
+}

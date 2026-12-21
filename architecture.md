@@ -1,11 +1,12 @@
 # Orbit architecture
 
-Orbit has one web application and three workspace libraries. The project folder is the exchange format between the editor and other tools. Start with the [code map](agents/code-map.md) to locate a particular feature.
+Orbit has one web application and four workspace libraries. The project folder is the exchange format between the editor and other tools. Start with the [code map](agents/code-map.md) to locate a particular feature.
 
 ## Dependency boundaries
 
 ```text
 @orbit/studio
+  ├── @orbit/sdk        → project component registry and schema readers
   ├── @orbit/editor-ui  → Svelte controls
   ├── @orbit/runtime    → PixiJS, GSAP, Spine, sound
   │     └── @orbit/core
@@ -18,6 +19,7 @@ Orbit has one web application and three workspace libraries. The project folder 
 | [Core utilities](packages/core/src/utils/index.ts) | Shared identifier generation and numeric rounding | Domain-specific rules |
 | [Runtime](packages/runtime/src/index.ts) | Loading, rendering, audio, player lifecycle | Studio selection, Monaco and project script execution |
 | [Editor UI](packages/editor-ui/src/index.ts) | Modal and waveform controls with typed props | Scene mutation, Studio context and filesystem access |
+| [SDK](packages/sdk/src/index.ts) | Project plugins, component registration, static schemas, authoring helpers | DOM controls, scene mutation and script execution |
 | [Studio](apps/studio/src/App.svelte) | Session, editor tools, project workflows, rendering adapters and script previews | Sample content and game-specific frameworks |
 
 Use package exports across workspaces. Inside Studio, `$components` resolves to `src/components` and `$editor` resolves to `src/editor`. Keep [Studio TypeScript paths](apps/studio/tsconfig.json) and [Vite aliases](apps/studio/vite.config.ts) aligned.
@@ -32,6 +34,12 @@ Use package exports across workspaces. Inside Studio, `$components` resolves to 
 ### Remaining coupling
 
 [EditorSession](apps/studio/src/editor/EditorSession.svelte.ts) still coordinates imports, script preparation, gestures and timeline mutations in one large closure. Its return object exposes many reactive accessors. When extending a domain, move its related operations behind a small typed interface and test them separately. Keep the session as the owner of cross-panel state.
+
+## Component discovery and execution
+
+Studio scans project TypeScript sources with Monaco's worker. The [schema reader](packages/sdk/src/inspect.js) evaluates only supported literal metadata. A registry maps each script filename and component name to a schema. The recursive Inspector writes overrides into Core bindings and delegates edits to session history. The registry for an open project includes unattached components.
+
+On Run, Studio compiles enabled bindings, resolves defaults and sends resources and code to the isolated worker. Each attachment gets private state. The bridge returns validated commands for poses, audio, Spine and logs. Test actions use the same trust check as Run. See the [SDK guide](packages/sdk/README.md) and [Component Lab](example-projects/component-lab/README.md).
 
 ## Following a change
 

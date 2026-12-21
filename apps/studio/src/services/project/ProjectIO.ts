@@ -1,3 +1,4 @@
+import { remapReferences } from "@orbit/core";
 import {
   serializeScene,
   buildProjectFiles,
@@ -102,10 +103,15 @@ export function createProjectIO({
       const id = crypto.randomUUID();
       for (const c of s.audioClips ?? []) if (c.asset === a.id) c.asset = id;
       for (const item of s.items)
-        for (const b of item.components ?? [])
+        for (const b of item.components ?? []) {
+          if (b.component) {
+            remapReferences(b.values, "AudioClip", new Map([[a.id, id]]));
+            continue;
+          }
           for (const [key, v] of Object.entries(b.values))
             if (typeof v === "string" && v.startsWith(a.id + "/"))
               b.values[key] = id + v.slice(a.id.length);
+        }
       a.id = id;
       a.duration = data.buffer.duration;
       a.regions = parseRegions(data.json, a.duration);
@@ -141,6 +147,9 @@ export function createProjectIO({
       replacements.set(a.id, key);
       a.id = key;
     }
+    for (const item of s.items)
+      for (const b of item.components ?? [])
+        remapReferences(b.values, "Asset", replacements);
     for (const i of s.items)
       if (!i.group && i.asset) i.asset = replacements.get(i.asset)!;
   }

@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "name": "Launch Control",
+  "width": 1280,
+  "height": 720,
+  "background": "#10132f",
+  "assets": [
+    {
+      "id": "nebula",
+      "name": "nebula.png",
+      "path": "assets/nebula.png"
+    },
+    {
+      "id": "rocket",
+      "name": "rocket.png",
+      "path": "assets/rocket.png"
+    },
+    {
+      "id": "saturn",
+      "name": "saturn.png",
+      "path": "assets/saturn.png"
+    }
+  ],
+  "items": [
+    {
+      "id": "Sky",
+      "name": "Sky",
+      "asset": "nebula",
+      "x": 640,
+      "y": 360,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 0.82,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": true
+    },
+    {
+      "id": "Destination",
+      "name": "Destination",
+      "asset": "saturn",
+      "x": 1040,
+      "y": 155,
+      "scale": 0.64,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "components": [
+        {
+          "script": "Beacon.ts",
+          "component": "Beacon",
+          "enabled": true,
+          "values": {}
+        }
+      ]
+    },
+    {
+      "id": "Mission ID",
+      "name": "Mission ID",
+      "asset": "",
+      "x": 84,
+      "y": 106,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "ORBIT   /   MISSION  01",
+      "font": "Arial",
+      "fontSize": 20,
+      "fill": "#72f9d5",
+      "bold": true,
+      "letterSpacing": 4,
+      "align": "center",
+      "stroke": "#10132f",
+      "strokeWidth": 0
+    },
+    {
+      "id": "Title",
+      "name": "Title",
+      "asset": "",
+      "x": 80,
+      "y": 189,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "Launch Control",
+      "font": "Arial",
+      "fontSize": 72,
+      "fill": "#ffffff",
+      "bold": true,
+      "letterSpacing": -2,
+      "align": "center",
+      "stroke": "#10132f",
+      "strokeWidth": 0
+    },
+    {
+      "id": "Instructions",
+      "name": "Instructions",
+      "asset": "",
+      "x": 84,
+      "y": 261,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "Click LAUNCH or press Space in Run mode.",
+      "font": "Arial",
+      "fontSize": 24,
+      "fill": "#c4c8ee",
+      "bold": false,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#10132f",
+      "strokeWidth": 0
+    },
+    {
+      "id": "Scout",
+      "name": "Scout",
+      "asset": "rocket",
+      "x": 610,
+      "y": 507,
+      "scale": 0.74,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "components": [
+        {
+          "script": "FlightKit.ts",
+          "component": "Flight",
+          "enabled": true,
+          "values": {
+            "route": [
+              {
+                "dx": 100,
+                "dy": -60
+              },
+              {
+                "dx": 245,
+                "dy": -175
+              },
+              {
+                "dx": 335,
+                "dy": -235
+              }
+            ],
+            "motion": {
+              "seconds": 2.4,
+              "returnHome": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "Pad",
+      "name": "Pad",
+      "asset": "",
+      "x": 230,
+      "y": 418,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": true,
+      "shape": "Rounded rectangle",
+      "width": 292,
+      "height": 84,
+      "radius": 18,
+      "fill": "#72f9d5",
+      "filled": true,
+      "strokeWidth": 0
+    },
+    {
+      "id": "Launch",
+      "name": "Launch",
+      "asset": "",
+      "x": 230,
+      "y": 418,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "  LAUNCH  ",
+      "font": "Arial",
+      "fontSize": 38,
+      "fill": "#14243e",
+      "bold": true,
+      "letterSpacing": 4,
+      "align": "center",
+      "stroke": "#10132f",
+      "strokeWidth": 0,
+      "components": [
+        {
+          "script": "FlightKit.ts",
+          "component": "LaunchButton",
+          "enabled": true,
+          "values": {
+            "target": {
+              "$ref": "SceneObject",
+              "id": "Scout"
+            },
+            "sound": {
+              "$ref": "AudioClip",
+              "id": "orbit/Launch"
+            },
+            "icon": {
+              "$ref": "Asset",
+              "id": "rocket"
+            },
+            "broadcast": "ignition"
+          }
+        }
+      ]
+    }
+  ],
+  "clips": [],
+  "sounds": [
+    {
+      "id": "orbit",
+      "name": "Orbit SFX",
+      "path": "audio/orbit.wav",
+      "map": "audio/orbit.json",
+      "duration": 2
+    }
+  ]
+}

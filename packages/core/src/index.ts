@@ -9,3 +9,4 @@ export * from "./project/project";
 export * from "./project/resources";
 export * from "./scene/factory";
 export * from "./utils";
+export * from "./components/config";

@@ -5,7 +5,8 @@ import "monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution.
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker.js?worker";
 import TSWorker from "./types.worker.js?worker";
 import api from "./orbit.d.ts?raw";
-import type { FieldSpec } from "./model";
+import sdk from "@orbit/sdk/api?raw";
+import type { Plugin } from "./model";
 
 self.MonacoEnvironment = {
   getWorker: (_, label) =>
@@ -20,7 +21,7 @@ ts.typescriptDefaults.setCompilerOptions({
   useDefineForClassFields: false,
   skipLibCheck: true,
 });
-ts.typescriptDefaults.addExtraLib(api, "file:///orbit.d.ts");
+ts.typescriptDefaults.addExtraLib(api + "\n" + sdk, "file:///orbit.d.ts");
 function modelFor(name: string, code: string) {
   const uri = monaco.Uri.parse("file:///scripts/" + name);
   const model =
@@ -66,9 +67,9 @@ export async function inspect(name: string, code: string) {
   });
   const worker = await getWorker(model.uri);
   const file = model.uri.toString();
-  const fields = await (
+  const plugin = await (
     worker as typeof worker & {
-      inspectorFields(file: string): Promise<FieldSpec[]>;
+      inspectorFields(file: string): Promise<Plugin>;
     }
   ).inspectorFields(file);
   const diagnostics = [
@@ -85,8 +86,9 @@ export async function inspect(name: string, code: string) {
         ? d.messageText
         : d.messageText.messageText),
   );
+  if (plugin.error) errors.push(name + " " + plugin.error);
   const js = errors.length
     ? ""
     : (await worker.getEmitOutput(file)).outputFiles[0]?.text;
-  return { fields, errors, js };
+  return { plugin, errors, js };
 }

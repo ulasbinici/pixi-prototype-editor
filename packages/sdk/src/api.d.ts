@@ -1,0 +1,73 @@
+declare module "orbit" {
+  export interface SceneObject {
+    readonly name: string;
+    readonly id: string;
+    emit(signal: string): void;
+  }
+  export interface AssetRef {
+    readonly id: string;
+    readonly name: string;
+    readonly path: string;
+  }
+  export interface Property<T> {
+    readonly kind: string;
+    readonly __type?: T;
+  }
+  type Fields = Record<string, Property<unknown>>;
+  type Values<P extends Fields> = {
+    [K in keyof P]: P[K] extends Property<infer T> ? T : never;
+  };
+  export function string(value?: string): Property<string>;
+  export function boolean(value?: boolean): Property<boolean>;
+  export function number(
+    value?: number,
+    options?: { min?: number; max?: number; step?: number },
+  ): Property<number>;
+  export function sceneObject(): Property<SceneObject | undefined>;
+  export function asset(): Property<AssetRef | undefined>;
+  export function spine(): Property<
+    | { play(name: string, options?: { speed?: number; loop?: boolean }): void }
+    | undefined
+  >;
+  export function audio(): Property<{ play(): void } | undefined>;
+  export function event(name?: string): Property<() => void>;
+  export function group<P extends Fields>(fields: P): Property<Values<P>>;
+  export function array<T>(element: Property<T>): Property<T[]>;
+  export interface Context<P extends Fields> {
+    readonly name: string;
+    readonly id: string;
+    x: number;
+    y: number;
+    rotation: number;
+    alpha: number;
+    readonly props: Values<P>;
+    readonly state: Record<string, unknown>;
+    emit(signal: string): void;
+  }
+  export interface Definition<P extends Fields> {
+    name: string;
+    category?: string;
+    properties: P;
+    actions?: Record<string, (ctx: Context<P>) => void>;
+    onAwake?(ctx: Context<P>): void;
+    onEnable?(ctx: Context<P>): void;
+    onStart?(ctx: Context<P>): void;
+    onClick?(ctx: Context<P>): void;
+    onPointerDown?(ctx: Context<P>): void;
+    onPointerUp?(ctx: Context<P>): void;
+    onPointerOver?(ctx: Context<P>): void;
+    onPointerOut?(ctx: Context<P>): void;
+    onKeyDown?(ctx: Context<P>, key: string): void;
+    onKeyUp?(ctx: Context<P>, key: string): void;
+    onUpdate?(ctx: Context<P>, dt: number): void;
+    onEvent?(ctx: Context<P>, signal: string): void;
+    onDisable?(ctx: Context<P>): void;
+    onDestroy?(ctx: Context<P>): void;
+  }
+  export function defineComponent<P extends Fields>(
+    definition: Definition<P>,
+  ): Definition<P>;
+  export function definePlugin<
+    T extends { name: string; components: readonly { name: string }[] },
+  >(definition: T): T;
+}

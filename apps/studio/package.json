@@ -6,6 +6,7 @@
   "dependencies": {
     "@orbit/core": "0.7.2",
     "@orbit/editor-ui": "0.7.2",
+    "@orbit/sdk": "0.7.5",
     "@orbit/runtime": "0.7.2",
     "fflate": "^0.8.4",
     "gsap": "^3.15.1",

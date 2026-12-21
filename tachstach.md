@@ -75,3 +75,7 @@ File System Access API desteklendiğinde klasör tanıtıcısı yalnızca açık
 ## Studio ve ortak paketler
 
 Studio, Svelte 5 context ile her editör örneğine ayrı bir oturum sağlar. Paylaşılan görsel bileşenler `@orbit/editor-ui` içinde yer alır. Core, Runtime ve Studio arasındaki bağımlılıklar [mimari rehberde](architecture.md) açıklanmıştır.
+
+## v0.7.5 · Component SDK
+
+`@orbit/sdk` kayıt ve şema işlemlerini yönetir. Monaco TypeScript worker, proje kodunu çalıştırmadan statik alanları çıkarır. Run sırasında onaylanan scriptler izole bir worker içinde çalışır. Bağımsız oynatıcı script yüklemez. [SDK rehberi](packages/sdk/README.md) desteklenen API’yi açıklar.

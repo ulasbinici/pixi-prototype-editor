@@ -2,7 +2,13 @@
   import { Trash2 } from "lucide-svelte";
   import { FileCode2 } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
+  import ComponentField from "./ComponentField.svelte";
   const editor = useEditor();
+
+  const entries = $derived(editor.registry.entries());
+  const categories = $derived([
+    ...new Set(entries.map((e) => e.schema.category)),
+  ]);
 </script>
 
 {#if editor.obj}
@@ -21,7 +27,7 @@
           disabled={!Object.hasOwn(editor.sources, component.script)}
           onclick={() => editor.showScript(component.script)}
         >
-          {component.script}
+          {component.component ?? component.script}
         </button>
         <button
           title={"Remove " + component.script}
@@ -36,84 +42,91 @@
       {#if !Object.hasOwn(editor.sources, component.script)}<small>
           Missing script
         </small>{/if}
-      {#each editor.schemas[component.script] ?? [] as spec}
-        <label>
-          {spec.name}
-          {#if spec.kind === "Spine" || spec.kind === "AudioClip"}
-            <select
-              value={component.values[spec.name] ?? ""}
-              ondragover={(e) => e.preventDefault()}
-              ondrop={(e) => editor.bindReference(e, index, spec)}
-              onchange={(e) =>
-                editor.componentChange(
-                  index,
-                  (b) => (b.values[spec.name] = e.currentTarget.value),
-                )}
+      {#each [editor.registry.resolve(component)] as schema}
+        {#if schema}
+          {#if !schema.legacy}<small>
+              {schema.category} · {component.script}
+            </small>{/if}
+          <fieldset disabled={!!editor.run || editor.compiling}>
+            {#each schema.fields as spec}
+              <ComponentField
+                {spec}
+                value={component.values[spec.name]}
+                change={(v) =>
+                  editor.componentChange(
+                    index,
+                    (b) => (b.values[spec.name] = v),
+                  )}
+              />
+            {/each}
+          </fieldset>
+          {#each schema.actions as action}
+            <button
+              class="action"
+              title="Starts Run mode and invokes this action"
+              disabled={!component.enabled || editor.compiling}
+              onclick={() => editor.testAction(index, action)}
             >
-              <option value="">None</option>
-              {#if spec.kind === "Spine"}
-                {#each editor.s.items.filter( (i) => editor.s.assets.some((a) => a.id === i.asset && a.spine) ) as target}
-                  <option value={target.id}>{target.name}</option>
-                {/each}
-              {:else}
-                {#each editor.s.sounds ?? [] as sound}
-                  {#each sound.regions as region}
-                    <option value={sound.id + "/" + region.name}>
-                      {sound.name} · {region.name}
-                    </option>
-                  {/each}
-                {/each}
-              {/if}
-            </select>
-          {:else if spec.kind === "Boolean"}
-            <input
-              type="checkbox"
-              checked={!!(component.values[spec.name] ?? spec.value)}
-              onchange={(e) =>
-                editor.componentChange(
-                  index,
-                  (b) => (b.values[spec.name] = e.currentTarget.checked),
-                )}
-            />
-          {:else}
-            <input
-              type={spec.kind === "Number" ? "number" : "text"}
-              step="any"
-              value={component.values[spec.name] ?? spec.value}
-              onchange={(e) =>
-                editor.componentChange(
-                  index,
-                  (b) =>
-                    (b.values[spec.name] =
-                      spec.kind === "Number"
-                        ? e.currentTarget.valueAsNumber
-                        : e.currentTarget.value),
-                )}
-            />
-          {/if}
-        </label>
+              ▷ {action}
+            </button>
+          {/each}
+        {:else if editor.schemas[component.script]}<small>
+            {editor.schemas[component.script].error ?? "Component unavailable"}
+          </small>{/if}
       {/each}
     </div>
   {/each}
   <select
     aria-label="Add Component"
     onchange={(e) => {
-      const script = e.currentTarget.value;
+      const [script, name] = e.currentTarget.value.split("#");
+      const single = editor.schemas[script]?.components[0];
+      const component = name ?? (single?.legacy ? undefined : single?.name);
       e.currentTarget.value = "";
       if (script === "new") editor.tab = "Scripts";
       else if (script)
         editor.edit({
           components: [
             ...(editor.obj!.components ?? []),
-            { script, enabled: true, values: {} },
+            {
+              script,
+              ...(component ? { component } : {}),
+              enabled: true,
+              values: {},
+            },
           ],
         });
     }}
   >
     <option value="">+ Add Component</option>
-    {#each Object.keys(editor.sources) as file}<option value={file}>
-        {file}
-      </option>{/each}
+    {#each categories as category}
+      <optgroup label={category}>
+        {#each entries.filter((e) => e.schema.category === category) as entry}
+          <option
+            value={!entry.plugin
+              ? entry.script
+              : entry.script + "#" + entry.schema.name}
+          >
+            {entry.schema.legacy
+              ? entry.script
+              : (entry.plugin || entry.script) + " / " + entry.schema.name}
+          </option>
+        {/each}
+      </optgroup>
+    {/each}
     <option value="new">New script…</option>
   </select>
 {/if}
+
+<style>
+  .action {
+    color: var(--mint);
+    background: var(--sel);
+    margin: 5px 0;
+    width: 100%;
+    justify-content: center;
+  }
+  fieldset {
+    min-width: 0;
+  }
+</style>
