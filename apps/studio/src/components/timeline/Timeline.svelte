@@ -14,6 +14,23 @@
       <TimelineRuler />
       <AudioTracks />
       <PlaybackTracks />
+      {#if editor.obj?.motion}
+        {@const m = editor.obj.motion}
+        <div class="line fx">
+          <div class="property">Motion Path</div>
+          <div class="lane">
+            <button
+              class="fxBlock"
+              style:left={(100 * m.start) / editor.span + "%"}
+              style:width={(100 * m.duration * (1 + m.repeat)) / editor.span +
+                "%"}
+              onclick={() => editor.seek(m.start)}
+            >
+              {m.ease} · {m.duration}s × {1 + m.repeat}
+            </button>
+          </div>
+        </div>
+      {/if}
       <PropertyTracks />
     </div>
     <KeyInspector />

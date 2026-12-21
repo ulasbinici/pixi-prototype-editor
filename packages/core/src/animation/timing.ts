@@ -145,6 +145,9 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
 export function duration(s: Scene) {
   let end = Math.max(
     0,
+    ...s.items.map(({ motion: m }) =>
+      m ? m.start + m.duration * (1 + m.repeat) : 0,
+    ),
     ...(s.audioClips ?? []).map((c) => c.start + clipLength(s, c)),
     ...s.clips.map((c) => c.start + c.duration),
   );

@@ -7,3 +7,4 @@ export * from "./components/text";
 export * from "./audio/audio";
 export * from "./components/spine";
 export type { Scene, Item, Asset } from "@orbit/core";
+export * from "./animation/path";

@@ -1,3 +1,4 @@
+import { motionPose } from "../animation/path";
 import { rigNode, type Resource } from "../components/spine";
 import {
   sequenceAt,
@@ -106,7 +107,7 @@ export function player(
   const timeline = createTimeline(s, states);
   function sync(t = timeline.time()) {
     for (const show of animations.values()) show(t);
-    states.forEach((v, id) => pose(nodes.get(id)!, v));
+    states.forEach((v, id) => pose(nodes.get(id)!, motionPose(v, t)));
   }
   timeline.eventCallback("onUpdate", sync);
   return {

@@ -1,3 +1,4 @@
+import { motionPose } from "@orbit/runtime";
 import { gsap } from "gsap";
 import type { Scene, Item, Field } from "@orbit/core";
 
@@ -108,7 +109,7 @@ export function curve(ease: string) {
 
 // Hit testing and gizmos need the evaluated pose, without changing the stored starting values.
 export function poseAt(s: Scene, time: number): Scene {
-  if (!time) return s;
+  if (!time && !s.items.some((i) => i.motion)) return s;
   const items = s.items.map((item) => {
     const pose = { ...item };
     const fields = new Set(
@@ -116,7 +117,7 @@ export function poseAt(s: Scene, time: number): Scene {
     );
     for (const field of fields)
       pose[field] = sample(readTrack(s, item, field), time, item[field] ?? 0);
-    return pose;
+    return motionPose(pose, time);
   });
   return { ...s, items };
 }

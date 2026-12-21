@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PathProperties from "./PathProperties.svelte";
   import { Accordion } from "@orbit/editor-ui";
   import { Type, Shapes, Film, Folder, SlidersHorizontal } from "lucide-svelte";
   import TextProperties from "$components/inspector/TextProperties.svelte";
@@ -78,6 +79,9 @@
         {:else if !editor.obj.group}
           <Accordion title="Sprite"><SpriteProperties /></Accordion>
         {/if}
+        {#if editor.obj.motion}<Accordion title="Motion Path">
+            <PathProperties />
+          </Accordion>{/if}
         <Accordion title="Transform"><TransformProperties /></Accordion>
         <Accordion title="Appearance"><AppearanceProperties /></Accordion>
         <Accordion title="Components"><ComponentList /></Accordion>

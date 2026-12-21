@@ -72,3 +72,5 @@ Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` a
 Core owns relative knots, timing and SVG conversion in `packages/core/src/animation/path.ts`. Coordinates are offsets from the animated position in parent space.
 
 Studio renders the pen overlay in `components/viewport/PathOverlay.svelte`.
+
+Runtime `animation/path.ts` samples GSAP paths for the player and Studio. Inspector timing controls live in `PathProperties.svelte`.
