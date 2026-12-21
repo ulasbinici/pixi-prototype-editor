@@ -13,15 +13,15 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 | Inspector | `components/inspector/Inspector.svelte` and sibling property panels | Scene fields, type-specific object fields, transform controls and script bindings |
 | Timeline | `App.svelte`, `keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
 | Animated sprite inspector | `AnimationPanel.svelte` | Sequence selection, frame ordering, preview and key callbacks. The main timeline lives in App |
-| Asset browser | `App.svelte`, `services/assets/atlas.ts` | Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
+| Asset browser | `components/assets/AssetBrowser.svelte`, `AssetToolbar.svelte` and sibling cards, `services/assets/atlas.ts` | Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
 | Pixi and resources | `services/renderer/EditorRenderer.ts` | Rendering, hit testing and bounds |
 | Session services | `services/createServices.ts`, `services/assets/AssetStore.ts`, `services/project/ProjectIO.ts` | Pixi lifecycle, asset registration, project import and download adapters |
 | Local folders | `services/project/folder.ts` | Browser directory handles, folder reads and writes |
 | Sound | `SoundFields.svelte`, `SoundClipModal.svelte`, `Waveform` from `@orbit/editor-ui` | Inspector controls, clip editing dialog and waveform visualization |
 | Shared presentation | `Modal` from [editor-ui](../packages/editor-ui/src/index.ts), `style.css` | Dialog shell and global styling. Check global selectors when changing markup |
-| Script authoring | `ScriptPanel.svelte`, `scripts/ide.ts`, `scripts/types.worker.js` | Source editor, Monaco integration and TypeScript worker |
-| Script contracts | `scripts/model.ts`, `scripts/orbit.d.ts` | Field metadata, source template and author-facing API declarations |
-| Script playback | `scripts/play.ts`, `scripts/sandbox.ts`, `scripts/runner.js` | Preparation, execution bridge and worker-side behavior |
+| Script authoring | `components/scripts/ScriptPanel.svelte`, `scripting/ide.ts`, `scripting/types.worker.js` | Source editor, Monaco integration and TypeScript worker |
+| Script contracts | `scripting/model.ts`, `scripting/orbit.d.ts` | Field metadata, source template and author-facing API declarations |
+| Script playback | `scripting/play.ts`, `scripting/sandbox.ts`, `scripting/runner.js` | Preparation, execution bridge and worker-side behavior |
 
 ## Packages
 

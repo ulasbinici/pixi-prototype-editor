@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Sources, FieldSpec } from "./scripts/model";
-  import { template } from "./scripts/model";
+  import type { Sources, FieldSpec } from "../../scripting/model";
+  import { template } from "../../scripting/model";
   import { Plus, Copy, FileCode2 } from "lucide-svelte";
   let {
     sources,
@@ -43,7 +43,7 @@
       timer: ReturnType<typeof setTimeout>;
     let revision = 0;
     status = "Loading TypeScript…";
-    import("./scripts/ide")
+    import("../../scripting/ide")
       .then((ide) => {
         if (disposed) return;
         async function analyze(code: string) {

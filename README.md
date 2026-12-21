@@ -31,7 +31,7 @@ Depo kökünde `npm ci` ile yerel paketleri bağla. `npm run dev` Studio’yu a�
 
 Scripts sekmesinde dosya adını yaz ve **+** düğmesine bas. Nesneyi seçip **Add Component** listesinden dosyayı bağla. Düzenlemeleri denemek için **▶ ∞** ile Run moduna geç. Dışarıdan açılan projeler ilk Run öncesinde onay ister. Yalnızca güvendiğin projelerde script çalıştır.
 
-Tek seferlik Play ve Timeline üzerinde gezinme script çalıştırmaz. Run sırasında x, y ve rotation Timeline pozuna eklenir, alpha ile saydamlık çarpılır. Stop çalışma durumunu sıfırlar. API tanımları [orbit.d.ts](apps/studio/src/scripts/orbit.d.ts) dosyasındadır. Şimdilik yalnızca `orbit` modülü içe aktarılabilir. Bağımsız JSON oynatıcısı script çalıştırmaz.
+Tek seferlik Play ve Timeline üzerinde gezinme script çalıştırmaz. Run sırasında x, y ve rotation Timeline pozuna eklenir, alpha ile saydamlık çarpılır. Stop çalışma durumunu sıfırlar. API tanımları [orbit.d.ts](apps/studio/src/scripting/orbit.d.ts) dosyasındadır. Şimdilik yalnızca `orbit` modülü içe aktarılabilir. Bağımsız JSON oynatıcısı script çalıştırmaz.
 
 ## v0.6.6 · Bir projede birden fazla sahne
 

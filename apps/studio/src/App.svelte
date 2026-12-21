@@ -23,9 +23,6 @@
     MousePointer2,
     Hand,
     ImagePlus,
-    Grid2X2,
-    Image as Picture,
-    Plus,
     Trash2,
     Copy,
     Film,
@@ -38,9 +35,8 @@
   import { shapes, type Scene } from "@orbit/core";
   import { clipLength } from "@orbit/core";
   import SoundClipModal from "./SoundClipModal.svelte";
-  import { Waveform } from "@orbit/editor-ui";
   import { Volume2, VolumeX } from "lucide-svelte";
-  import ScriptPanel from "./ScriptPanel.svelte";
+  import ScriptPanel from "$components/scripts/ScriptPanel.svelte";
   import { FileCode2 } from "lucide-svelte";
   import { folderPicker } from "./services/project/folder";
   import { playback, type Playback } from "@orbit/core";
@@ -49,17 +45,12 @@
   import Inspector from "$components/inspector/Inspector.svelte";
   import Hierarchy from "$components/hierarchy/Hierarchy.svelte";
   import Viewport from "$components/viewport/Viewport.svelte";
+  import AssetBrowser from "$components/assets/AssetBrowser.svelte";
+  import AssetToolbar from "$components/assets/AssetToolbar.svelte";
   import { createEditor } from "$editor/EditorContext.svelte";
   const editor = createEditor();
-  const {
-    sources: imagesById,
-    glyphs,
-    fontPreview,
-    exportFont,
-    audioBank,
-  } = editor.services.assets;
-  const { exportSheet, thumbnail } = editor.services.atlas;
-  const { render } = editor.services.renderer;
+  const { sources: imagesById } = editor.services.assets;
+  const { thumbnail } = editor.services.atlas;
   const { download, openProject } = editor.services.project;
 </script>
 
@@ -237,21 +228,6 @@
     editor.files.value = "";
   }}
 />
-{#snippet badge(kind: "image" | "spine" | "sheet" | "font")}
-  <span
-    class={"assetBadge " + kind}
-    title={kind === "spine"
-      ? "Spine"
-      : kind === "image"
-        ? "Image"
-        : kind === "sheet"
-          ? "Sprite sheet"
-          : "Font"}
-  >
-    {#if kind === "spine"}<Bone />{:else if kind === "image"}<Picture
-      />{:else if kind === "sheet"}<Grid2X2 />{:else}<Type />{/if}
-  </span>
-{/snippet}
 <main
   inert={editor.opening || !editor.ready}
   class={{
@@ -403,98 +379,7 @@
         <FileCode2 /> Scripts
       </button><b></b>
       {#if editor.tab === "Assets"}
-        {#if editor.soundSheet}
-          <button onclick={() => editor.browseSheet("")}>‹ All assets</button>
-          <small>
-            {editor.soundSheet.name} · {editor.soundSheet.regions.length} cues
-          </small>
-          <input
-            class="sheetSearch"
-            aria-label="Filter sounds"
-            placeholder="Filter sounds"
-            bind:value={editor.search}
-          />
-        {:else if editor.bitmap}
-          <button onclick={() => editor.browseSheet("")}>‹ All assets</button>
-          <small>{editor.bitmap.name} · {glyphs(editor.bitmap).length}</small>
-          <input
-            class="sheetSearch"
-            placeholder="Filter glyphs"
-            bind:value={editor.search}
-          />
-          <button
-            title="Export bitmap font ZIP"
-            onclick={() => exportFont(editor.bitmap!)}
-          >
-            <Download /> Font
-          </button>
-        {:else if editor.sheet}
-          <button onclick={() => editor.browseSheet("")}>‹ All assets</button>
-          <input
-            class="sheetSearch"
-            placeholder="Filter frames"
-            bind:value={editor.search}
-          />
-          {#if editor.selectedFrames.length || editor.adding}
-            <button
-              class="mint"
-              disabled={!editor.selectedFrames.length}
-              onclick={() => {
-                if (editor.adding && editor.obj?.playback) {
-                  const name = editor.live?.name ?? editor.obj.playback.name;
-                  editor.reorder(name, [
-                    ...editor.sheet!.animations![name],
-                    ...editor.selectedFrames,
-                  ]);
-                  editor.adding = false;
-                  editor.selectedFrames = [];
-                } else editor.createSequence();
-              }}
-            >
-              {editor.adding ? "Append" : "Animate"} ({editor.selectedFrames
-                .length})
-            </button>
-            <button
-              onclick={() => {
-                editor.adding = false;
-                editor.selectedFrames = [];
-              }}
-            >
-              Cancel
-            </button>
-          {:else if Object.keys(editor.sheet.animations ?? {}).length}
-            <select
-              class="seqSelect"
-              aria-label="Add animation"
-              onchange={(e) => {
-                if (e.currentTarget.value) editor.spawn(e.currentTarget.value);
-                e.currentTarget.value = "";
-              }}
-            >
-              <option value="">+ Animation</option>
-              {#each Object.keys(editor.sheet.animations ?? {}) as name}<option>
-                  {name}
-                </option>{/each}
-            </select>
-          {:else}<small>Ctrl / Shift + click</small>{/if}
-          <button
-            title="Export atlas ZIP"
-            onclick={() => exportSheet(editor.sheet!)}
-          >
-            <Download /> Atlas
-          </button>
-        {:else}
-          <button onclick={editor.packStart}><Grid2X2 /> Create atlas</button>
-          <button
-            title="Select atlas JSON and PNG or WebP together"
-            onclick={() => editor.files.click()}
-          >
-            Import atlas
-          </button>
-        {/if}
-        <button onclick={() => editor.files.click()}>
-          <Plus /> Import
-        </button>
+        <AssetToolbar />
       {:else if editor.tab === "Scripts"}
         <small>
           {editor.compiling
@@ -578,216 +463,7 @@
         running={!!editor.run || editor.compiling}
       />
     {:else if editor.tab === "Assets"}
-      {#key editor.sheetId}
-        <div class="assets">
-          {#if editor.soundSheet}
-            {#each editor.soundSheet.regions.filter((r) => r.name
-                .toLowerCase()
-                .includes(editor.search.trim().toLowerCase())) as region}
-              <button
-                class="soundRegion"
-                draggable="true"
-                aria-pressed={editor.pickedAsset === region.name}
-                title={"Drag sound " + region.name}
-                ondragstart={(e) => {
-                  e.dataTransfer?.setData("orbit-sound", editor.soundSheet!.id);
-                  e.dataTransfer?.setData("orbit-region", region.name);
-                }}
-                onclick={() => (editor.pickedAsset = region.name)}
-              >
-                <div class="waveBox">
-                  <Waveform
-                    buffer={audioBank.get(editor.soundSheet.id)!.buffer}
-                    start={region.start}
-                    end={region.end}
-                  />
-                  <small>
-                    {region.loop ? "↻ " : ""}{(
-                      region.end - region.start
-                    ).toFixed(2)} s
-                  </small>
-                </div>
-                <span class="assetBadge sound"><Volume2 /></span><span>
-                  {region.name}
-                </span>
-              </button>
-            {:else}<small>No matching sounds</small>{/each}
-          {:else if editor.bitmap}
-            {#each glyphs(editor.bitmap).filter((c) => c
-                .toLowerCase()
-                .includes(editor.search.toLowerCase())) as c}
-              <button
-                class="glyphTile"
-                aria-pressed={editor.pickedAsset === c}
-                title={"Drag character " + c}
-                draggable="true"
-                ondragstart={(e) => {
-                  e.dataTransfer?.setData("orbit-font", editor.bitmap!.id);
-                  e.dataTransfer?.setData("orbit-char", c);
-                }}
-                onclick={() => (editor.pickedAsset = c)}
-              >
-                <div class="frameBox">
-                  <canvas class="thumb" {@attach fontPreview(editor.bitmap, c)}
-                  ></canvas>
-                </div>
-                {@render badge("font")}<span>{c}</span>
-              </button>
-            {:else}<small>No matching glyphs</small>{/each}
-          {:else if editor.sheet}
-            {#each editor.visibleFrames as f (f.name)}
-              <button
-                class="frameTile"
-                aria-pressed={editor.selectedFrames.includes(f.name)}
-                title={f.name +
-                  " · " +
-                  f.width +
-                  " × " +
-                  f.height +
-                  " · Ctrl/Shift to select · Right-click to animate"}
-                draggable="true"
-                ondragstart={(e) => {
-                  e.dataTransfer?.setData("asset", editor.sheet!.id);
-                  e.dataTransfer?.setData("orbit-frame", f.name);
-                }}
-                onclick={(e) => editor.pickFrame(e, f.name)}
-                oncontextmenu={(e) => {
-                  e.preventDefault();
-                  if (!editor.selectedFrames.includes(f.name))
-                    editor.selectedFrames = [f.name];
-                  editor.createSequence();
-                }}
-              >
-                <div class="frameBox">
-                  <canvas class="thumb" {@attach thumbnail(editor.sheet.id, f)}
-                  ></canvas>
-                </div>
-                {@render badge("image")}<span>{f.name}</span>
-              </button>
-            {:else}<small>No matching frames</small>{/each}
-          {:else}
-            {#each editor.s.sounds ?? [] as asset}
-              <button
-                class="soundTile"
-                draggable={!asset.map}
-                ondragstart={(e) => {
-                  if (asset.map) {
-                    e.preventDefault();
-                    return;
-                  }
-                  e.dataTransfer?.setData("orbit-sound", asset.id);
-                  e.dataTransfer?.setData(
-                    "orbit-region",
-                    asset.regions[0].name,
-                  );
-                }}
-                title={(asset.map
-                  ? "Double-click to open audio sprite "
-                  : "Drag sound ") + asset.name}
-                aria-pressed={editor.pickedAsset === asset.id}
-                onclick={() => (editor.pickedAsset = asset.id)}
-                ondblclick={() => {
-                  if (asset.map) editor.browseSheet(asset.id);
-                }}
-                onkeydown={(e) => {
-                  if (e.key === "Enter" && asset.map) {
-                    e.preventDefault();
-                    editor.browseSheet(asset.id);
-                  }
-                }}
-              >
-                <div class="waveBox">
-                  <Waveform buffer={audioBank.get(asset.id)!.buffer} /><small>
-                    {asset.map
-                      ? asset.regions.length + " cues"
-                      : asset.duration.toFixed(2) + " s"}
-                  </small>
-                </div>
-                <span class="assetBadge sound">
-                  {#if asset.map}<Grid2X2 />{:else}<Volume2 />{/if}
-                </span><span>
-                  {asset.name}
-                </span>
-              </button>
-            {/each}
-            {#each editor.s.assets as a}
-              {#if a.frames}
-                <button
-                  class="atlasTile"
-                  title={"Double-click to open atlas " + a.name}
-                  aria-pressed={editor.pickedAsset === a.id}
-                  onclick={() => (editor.pickedAsset = a.id)}
-                  ondblclick={() => editor.browseSheet(a.id)}
-                  onkeydown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      editor.browseSheet(a.id);
-                    }
-                  }}
-                >
-                  <img
-                    draggable="false"
-                    src={imagesById.get(a.id)}
-                    alt=""
-                  /><small>
-                    ▦ {a.frames.length}
-                  </small>{@render badge("sheet")}<span>{a.name}</span>
-                </button>
-              {:else}
-                <button
-                  aria-pressed={editor.pickedAsset === a.id}
-                  title={"Drag onto scene · " + a.name}
-                  draggable="true"
-                  ondragstart={(e) => e.dataTransfer?.setData("asset", a.id)}
-                  onclick={() => (editor.pickedAsset = a.id)}
-                >
-                  <img
-                    draggable="false"
-                    src={imagesById.get(a.id)}
-                    alt=""
-                  />{@render badge(a.spine ? "spine" : "image")}<span>
-                    {a.name}
-                  </span>
-                </button>
-              {/if}{/each}
-            {#each editor.s.fonts ?? [] as font}
-              <button
-                class="fontTile"
-                aria-pressed={editor.pickedAsset === font.id}
-                title={(font.page
-                  ? "Double-click to open bitmap font "
-                  : "Drag text with ") + font.name}
-                draggable="true"
-                ondragstart={(e) =>
-                  e.dataTransfer?.setData("orbit-font", font.id)}
-                onclick={() => (editor.pickedAsset = font.id)}
-                ondblclick={() => {
-                  if (font.page) editor.browseSheet(font.id);
-                }}
-                onkeydown={(e) => {
-                  if (e.key === "Enter" && font.page) {
-                    e.preventDefault();
-                    editor.browseSheet(font.id);
-                  }
-                }}
-              >
-                <div class="frameBox">
-                  {#if font.page}<canvas
-                      class="thumb"
-                      {@attach fontPreview(font)}
-                    ></canvas>{:else}<strong style:font-family={font.id}>
-                      Aa
-                    </strong>{/if}
-                </div>
-                {@render badge("font")}<span>
-                  {font.name}
-                </span>
-              </button>
-            {/each}
-            <button class="import" onclick={() => editor.files.click()}>
-              <ImagePlus /> Browse
-            </button>{/if}
-        </div>{/key}
+      <AssetBrowser />
     {:else}
       <div class="timeline">
         {#if editor.obj || editor.s.sounds?.length}

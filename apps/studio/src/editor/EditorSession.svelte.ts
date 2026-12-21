@@ -1,3 +1,5 @@
+import { selectFrames } from "./AssetSelection";
+import { extendSelection, toggleSelection } from "./Selection";
 import { createTransformTools, signedScale } from "../tools/TransformTools";
 import {
   poseAt,
@@ -41,8 +43,8 @@ import {
 import { AudioPlayer } from "@orbit/runtime";
 import { audioFormat, type SoundClip, type SoundAsset } from "@orbit/core";
 
-import { type Sources, type FieldSpec, type Binding } from "../scripts/model";
-import { prepare, runScripts } from "../scripts/play";
+import { type Sources, type FieldSpec, type Binding } from "../scripting/model";
+import { prepare, runScripts } from "../scripting/play";
 import { loadFolderFiles } from "@orbit/core";
 
 import {
@@ -282,7 +284,7 @@ export function createSession() {
         (tab === "Scripts" && name === scriptFile)
       )
         continue;
-      import("../scripts/ide")
+      import("../scripting/ide")
         .then((ide) => ide.inspect(name, docs[name]))
         .then((result) => {
           if (docs === sources) storeFields(name, result.fields);
@@ -391,7 +393,7 @@ export function createSession() {
       const loaded = await load();
       if (tab === "Scripts") tab = "Assets";
       if (self.MonacoEnvironment)
-        (await import("../scripts/ide")).resetModels();
+        (await import("../scripting/ide")).resetModels();
       sources = loaded.scripts;
       scriptFile = Object.keys(sources)[0] ?? "";
       schemas = {};
@@ -881,13 +883,7 @@ export function createSession() {
     if (tab === "Timeline") seek(at);
   }
   function pick(id: string, e: MouseEvent) {
-    choose(
-      e.ctrlKey || e.shiftKey || e.metaKey
-        ? selection.includes(id)
-          ? selection.filter((n) => n !== id)
-          : [...selection, id]
-        : [id],
-    );
+    choose(extendSelection(e) ? toggleSelection(selection, id) : [id]);
   }
   function blocked(i: Item) {
     return [i, ...ancestors(s, i)].some((a) => a.locked);
@@ -1138,24 +1134,16 @@ export function createSession() {
   );
   function pickFrame(e: MouseEvent, name: string) {
     if (!sheet) return;
-    if (e.shiftKey && anchorFrame) {
-      const a = visibleFrames.findIndex((f) => f.name === anchorFrame),
-        b = visibleFrames.findIndex((f) => f.name === name);
-      selectedFrames =
-        a < 0
-          ? [name]
-          : visibleFrames
-              .slice(Math.min(a, b), Math.max(a, b) + 1)
-              .map((f) => f.name);
-    } else if (e.ctrlKey || e.shiftKey || e.metaKey || adding) {
-      selectedFrames = selectedFrames.includes(name)
-        ? selectedFrames.filter((n) => n !== name)
-        : [...selectedFrames, name];
-      anchorFrame = name;
-    } else {
-      selectedFrames = [name];
-      anchorFrame = name;
-    }
+    const next = selectFrames(
+      e,
+      name,
+      visibleFrames,
+      selectedFrames,
+      anchorFrame,
+      adding,
+    );
+    selectedFrames = next.frames;
+    anchorFrame = next.anchor;
   }
   function createSequence() {
     sequenceName =

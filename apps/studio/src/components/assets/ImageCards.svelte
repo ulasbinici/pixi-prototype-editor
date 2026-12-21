@@ -1,0 +1,41 @@
+<script lang="ts">
+  import AssetBadge from "$components/assets/AssetBadge.svelte";
+  import { useEditor } from "$editor/EditorContext.svelte";
+  const editor = useEditor();
+  const { sources: imagesById } = editor.services.assets;
+</script>
+
+{#each editor.s.assets as a}
+  {#if a.frames}
+    <button
+      class="atlasTile"
+      title={"Double-click to open atlas " + a.name}
+      aria-pressed={editor.pickedAsset === a.id}
+      onclick={() => (editor.pickedAsset = a.id)}
+      ondblclick={() => editor.browseSheet(a.id)}
+      onkeydown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          editor.browseSheet(a.id);
+        }
+      }}
+    >
+      <img draggable="false" src={imagesById.get(a.id)} alt="" /><small>
+        ▦ {a.frames.length}
+      </small><AssetBadge kind={"sheet"} /><span>{a.name}</span>
+    </button>
+  {:else}
+    <button
+      aria-pressed={editor.pickedAsset === a.id}
+      title={"Drag onto scene · " + a.name}
+      draggable="true"
+      ondragstart={(e) => e.dataTransfer?.setData("asset", a.id)}
+      onclick={() => (editor.pickedAsset = a.id)}
+    >
+      <img draggable="false" src={imagesById.get(a.id)} alt="" /><AssetBadge
+        kind={a.spine ? "spine" : "image"}
+      /><span>
+        {a.name}
+      </span>
+    </button>
+  {/if}{/each}
