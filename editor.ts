@@ -4,6 +4,9 @@ import { Application, Texture } from "pixi.js";
 import {
   atlasJSON,
   resolveSheets,
+  makeText,
+  installFont,
+  type FontAsset,
   player,
   geometry,
   check,
@@ -87,6 +90,12 @@ export function bounds(s: Scene, item: Item, relative = false) {
   };
 }
 function dimensions(s: Scene, i: Item) {
+  if (i.text !== undefined) {
+    const text = makeText(i);
+    const size = [Math.max(1, text.width), Math.max(1, text.height)];
+    text.destroy();
+    return size;
+  }
   if (i.shape) return geometry(i);
   if (i.frame) {
     const frame = s.assets
@@ -96,6 +105,13 @@ function dimensions(s: Scene, i: Item) {
   }
   const t = textures.get(i.asset)!;
   return [t.width, t.height];
+}
+const fonts = new Map<string, { bytes: Uint8Array; release: () => void }>();
+export async function registerFont(font: FontAsset, bytes: Uint8Array) {
+  if (!bytes) throw Error("Missing " + font.path);
+  const release = await installFont(font, bytes);
+  fonts.get(font.id)?.release();
+  fonts.set(font.id, { bytes, release });
 }
 export function download(s: Scene, zip: boolean) {
   check(s);
@@ -120,6 +136,8 @@ export function download(s: Scene, zip: boolean) {
         ch.charCodeAt(0),
       );
     }
+  if (zip)
+    for (const f of s.fonts ?? []) files[f.path] = fonts.get(f.id)!.bytes;
   saveBlob(
     zip ? s.name + ".zip" : "scene.json",
     zip
@@ -149,6 +167,7 @@ export async function openProject(file: File) {
     if (!files[path]) throw Error("Missing " + path);
     return strFromU8(files[path]);
   });
+  for (const f of s.fonts ?? []) await registerFont(f, files[f.path]);
   const replacements = new Map<string, string>();
   for (const a of s.assets) {
     if (!files[a.path]) throw Error("Missing " + a.path);

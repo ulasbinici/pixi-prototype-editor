@@ -3,6 +3,8 @@ import type { Scene, Item, Field } from "./runtime";
 
 export type Frame = { id: string; time: number; value: number; ease: string };
 export const names = {
+  fontSize: "Font size",
+  letterSpacing: "Spacing",
   x: "Position X",
   y: "Position Y",
   rotation: "Rotation",

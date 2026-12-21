@@ -1,4 +1,5 @@
 import {
+  Text,
   Graphics,
   Rectangle,
   Container,
@@ -78,7 +79,18 @@ export const shapes = [
   "Line",
 ] as const;
 export type Shape = (typeof shapes)[number];
+export type FontAsset = { id: string; name: string; path: string };
 export type Item = {
+  text?: string;
+  font?: string;
+  fontSize?: number;
+  letterSpacing?: number;
+  lineHeight?: number;
+  bold?: boolean;
+  italic?: boolean;
+  align?: "left" | "center" | "right";
+  shadow?: boolean;
+  wrap?: number;
   shape?: Shape;
   width?: number;
   height?: number;
@@ -116,6 +128,8 @@ export type Item = {
   locked: boolean;
 };
 export type Field =
+  | "fontSize"
+  | "letterSpacing"
   | "x"
   | "y"
   | "scale"
@@ -136,6 +150,7 @@ export type Clip = {
   ease: string;
 };
 export type Scene = {
+  fonts?: FontAsset[];
   layers?: { id: string; name: string }[];
   version: 1;
   name: string;
@@ -156,7 +171,37 @@ export function channels(i?: Item): Field[] {
     if (i.shape !== "Line") result.push("fillAlpha");
     result.push("strokeWidth");
   }
+  if (i?.text !== undefined)
+    result.push("fontSize", "letterSpacing", "strokeWidth");
   return result;
+}
+export function makeText(i: Item) {
+  return new Text({
+    text: i.text,
+    style: {
+      fontFamily: i.font ?? "Arial",
+      fontSize: i.fontSize ?? 64,
+      letterSpacing: i.letterSpacing ?? 0,
+      fill: i.fill ?? "#ffffff",
+      fontWeight: i.bold ? "bold" : "normal",
+      fontStyle: i.italic ? "italic" : "normal",
+      align: i.align,
+      lineHeight: i.lineHeight || 0,
+      wordWrap: !!i.wrap,
+      wordWrapWidth: i.wrap || 500,
+      breakWords: true,
+      stroke: { color: i.stroke ?? "#151632", width: i.strokeWidth ?? 0 },
+      dropShadow: i.shadow
+        ? { color: "#000000", distance: 6, blur: 4, alpha: 0.65 }
+        : false,
+    },
+  });
+}
+export async function installFont(f: FontAsset, bytes: Uint8Array) {
+  const face = new FontFace(f.id, new Uint8Array(bytes).buffer);
+  await face.load();
+  document.fonts.add(face);
+  return () => document.fonts.delete(face);
 }
 export function geometry(i: Item) {
   const w = Math.max(1, i.width ?? 1);
@@ -266,6 +311,7 @@ export function check(s: Scene) {
       (i) =>
         (!i.group &&
           !i.shape &&
+          i.text === undefined &&
           !s.assets.some(
             (a) =>
               a.id === i.asset &&
@@ -319,7 +365,16 @@ export function pose(p: Container, i: Item) {
   p.pivot.set(i.pivotX ?? 0, i.pivotY ?? 0);
   p.angle = i.rotation;
   p.alpha = i.alpha;
-  if (p instanceof Sprite) p.anchor.set(i.anchorX, i.anchorY);
+  if (p instanceof Text) {
+    p.style.fontSize = Math.max(1, i.fontSize ?? 64);
+    p.style.letterSpacing = i.letterSpacing ?? 0;
+    p.style.stroke = {
+      color: i.stroke ?? "#191438",
+      width: Math.max(0, i.strokeWidth ?? 0),
+    };
+  }
+  if (p instanceof Sprite || p instanceof Text)
+    p.anchor.set(i.anchorX, i.anchorY);
   p.tint = i.tint;
   p.blendMode = i.blend;
   p.visible = i.visible;
@@ -352,14 +407,16 @@ export function player(s: Scene, textures: Map<string, Texture>) {
       }
       texture = cache.get(i.frame);
     }
-    if (!i.group && !i.shape && !texture)
+    if (!i.group && !i.shape && i.text === undefined && !texture)
       throw Error("Missing texture: " + i.name);
     const p = parent.addChild(
       i.group
         ? new Container()
         : i.shape
           ? new Graphics()
-          : new Sprite(texture!),
+          : i.text !== undefined
+            ? makeText(i)
+            : new Sprite(texture!),
     );
     pose(p, i);
     nodes.set(i.id, p);
@@ -467,6 +524,15 @@ export async function loadScene(url: string) {
     if (!res.ok) throw Error("Missing " + path);
     return res.text();
   });
+  const release = await Promise.all(
+    (scene.fonts ?? []).map(async (f) => {
+      if (!/^fonts\/[\w-]+\.(ttf|otf|woff2?)$/i.test(f.path))
+        throw Error("Invalid font path");
+      const res = await fetch(new URL(f.path, response.url));
+      if (!res.ok) throw Error("Missing " + f.path);
+      return installFont(f, new Uint8Array(await res.arrayBuffer()));
+    }),
+  );
   const textures = new Map<string, Texture>();
   await Promise.all(
     scene.assets.map(async (a) => {
@@ -482,6 +548,7 @@ export async function loadScene(url: string) {
     scene,
     destroy() {
       view.destroy();
+      release.forEach((fn) => fn());
       textures.forEach((t) => t.destroy(true));
     },
   };

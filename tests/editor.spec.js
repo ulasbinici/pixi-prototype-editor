@@ -460,14 +460,11 @@ test("draw and animate vector shapes", async ({ page }) => {
   const reopen = async (buffer) => {
     await page.getByTitle("New scene").click();
     await page.getByRole("dialog").getByText("Create scene").click();
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "scene.zip",
-        mimeType: "application/zip",
-        buffer,
-      });
+    await page.locator("input[type=file]").first().setInputFiles({
+      name: "scene.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Open project" })
@@ -493,5 +490,53 @@ test("draw and animate vector shapes", async ({ page }) => {
   ).toBe(340);
   await reopen(data);
   await expect(page.getByLabel("Object name")).toHaveValue("Star");
+  expect(errors).toEqual([]);
+});
+test("edit Pixi text on stage and reload", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  const save = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByTitle("Save project ZIP").click();
+    return readFile(await (await pending).path());
+  };
+  const reopen = async (buffer) => {
+    await page.getByTitle("New scene").click();
+    await page.getByRole("dialog").getByText("Create scene").click();
+    await page
+      .locator("input[type=file]")
+      .first()
+      .setInputFiles({
+        name: "scene.zip",
+        mimeType: "application/zip",
+        buffer,
+      });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Open project" })
+      .click();
+  };
+  await page.getByTitle("Add text", { exact: true }).click();
+  await page.locator(".viewport").dblclick();
+  const input = page.getByLabel("Edit on stage");
+  await input.fill("Orbit 42");
+  await input.press("Enter");
+  await expect(page.getByLabel("Content", { exact: true })).toHaveValue(
+    "Orbit 42",
+  );
+  await page.getByLabel("Font family").selectOption("Georgia");
+  await reopen(await save());
+  await expect(page.getByLabel("Content", { exact: true })).toHaveValue(
+    "Orbit 42",
+  );
+  await expect(page.getByLabel("Font family")).toHaveValue("Georgia");
   expect(errors).toEqual([]);
 });

@@ -18,6 +18,7 @@
     Group,
     Ungroup,
     Crosshair,
+    Type,
     Shapes,
     Orbit,
     FolderOpen,
@@ -82,6 +83,7 @@
     sources,
     refresh,
     render,
+    registerFont,
     register,
     hit,
     bounds,
@@ -679,7 +681,61 @@
     update((d) => d.items.push(i));
     select(i.id);
   }
+  let writing = $state(false),
+    draft = $state("");
+  function addText(font = "Arial", x = s.width / 2, y = s.height / 2) {
+    const i: Item = {
+      ...sprite("", "Text", x, y),
+      text: "Hello Orbit",
+      font,
+      fontSize: 76,
+      fill: "#ffffff",
+      bold: true,
+      letterSpacing: 0,
+      align: "center",
+      stroke: "#191438",
+      strokeWidth: 0,
+    };
+    update((d) => d.items.push(i));
+    select(i.id);
+    setTool("v");
+  }
+  function startWriting(e: MouseEvent) {
+    if (preview || !obj || obj.text === undefined || blocked(obj)) return;
+    const box = stage.getBoundingClientRect();
+    if (
+      hit(s, (e.clientX - box.left) / z, (e.clientY - box.top) / z)?.id !==
+      obj.id
+    )
+      return;
+    draft = obj.text;
+    writing = true;
+  }
+  function finishWriting() {
+    if (!writing) return;
+    writing = false;
+    if (obj && draft !== obj.text) edit({ text: draft });
+  }
   async function importImages(list: File[], x?: number, y?: number) {
+    for (const file of list.filter((f) =>
+      /\.(ttf|otf|woff2?)$/i.test(f.name),
+    )) {
+      try {
+        const id = "Orbit-" + uid(),
+          name = file.name.replace(/\.[^.]+$/, "");
+        const font = {
+          id,
+          name,
+          path: "fonts/" + id + "." + file.name.split(".").pop()!.toLowerCase(),
+        };
+        await registerFont(font, new Uint8Array(await file.arrayBuffer()));
+        update((d) => (d.fonts ??= []).push(font));
+        addText(id, x, y);
+      } catch (e) {
+        error(e);
+      }
+    }
+    list = list.filter((f) => !/\.(ttf|otf|woff2?)$/i.test(f.name));
     const json = list.filter((f) => /\.json$/i.test(f.name));
     if (json.length) {
       try {
@@ -1011,7 +1067,7 @@
     playing = true;
   }
   function key(e: KeyboardEvent) {
-    if (question || packOpen) return;
+    if (question || packOpen || e.target instanceof HTMLTextAreaElement) return;
     if (
       e.target instanceof HTMLInputElement ||
       e.target instanceof HTMLSelectElement
@@ -1060,6 +1116,7 @@
     "Alpha",
   ];
   function number(k: (typeof props)[number] | Field, n: number) {
+    if (k === "fontSize") return Math.min(512, Math.max(1, n));
     if (["width", "height"].includes(k)) return Math.max(1, n);
     if (["strokeWidth", "radius"].includes(k)) return Math.max(0, n);
     return ["anchorX", "anchorY", "alpha", "fillAlpha"].includes(k)
@@ -1148,7 +1205,7 @@
   hidden
   type="file"
   multiple
-  accept="image/png,image/webp,.json"
+  accept="image/png,image/webp,.json,.ttf,.otf,.woff,.woff2"
   bind:this={files}
   onchange={(e) => {
     importImages([...(e.currentTarget.files ?? [])], s.width / 2, s.height / 2);
@@ -1231,6 +1288,7 @@
             {kind}
           </button>{/each}
       </div>{/if}
+    <button title="Add text" onclick={() => addText()}><Type /></button>
     <button title="New container" onclick={() => createGroup(true)}>
       <FolderPlus />
     </button>
@@ -1355,8 +1413,10 @@
             ondragend={endMove}
             onclick={(e) => pick(i.id, e)}
           >
-            {#if i.group}<Folder />{:else if i.shape}<Shapes />{:else}<Picture
-              />{/if}<span>{i.name}</span>
+            {#if i.group}<Folder />{:else if i.text !== undefined}<Type
+              />{:else if i.shape}<Shapes />{:else}<Picture />{/if}<span>
+              {i.name}
+            </span>
           </button>
           <button
             title="Lock"
@@ -1430,6 +1490,7 @@
       bind:clientWidth={vw}
       bind:clientHeight={vh}
       onpointerdown={pointer}
+      ondblclick={startWriting}
       onwheel={(e) =>
         (zoom = Math.max(0.1, Math.min(6, zoom * Math.exp(-e.deltaY * 0.001))))}
       ondrop={(e) => drop(e, true)}
@@ -1565,6 +1626,27 @@
             </div>
           {/if}
         {/if}
+        {#if writing && obj}
+          <textarea
+            class="stageText"
+            aria-label="Edit on stage"
+            style:left={world(s, obj.id).x * z + "px"}
+            style:top={world(s, obj.id).y * z + "px"}
+            bind:value={draft}
+            {@attach (el) => {
+              el.focus();
+              el.select();
+            }}
+            onblur={finishWriting}
+            onpointerdown={(e) => e.stopPropagation()}
+            onkeydown={(e) => {
+              if (e.key === "Escape") writing = false;
+              else if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                finishWriting();
+              }
+            }}></textarea>
+        {/if}
         {#if !s.items.length && ready}<div class="empty">
             Drop PNG or WebP here
           </div>{/if}
@@ -1580,8 +1662,8 @@
     {#if obj}
       <div class="panel">
         <div class="identity">
-          {#if obj.group}<Folder />{:else if obj.shape}<Shapes
-            />{:else if region}<canvas
+          {#if obj.group}<Folder />{:else if obj.text !== undefined}<Type
+            />{:else if obj.shape}<Shapes />{:else if region}<canvas
               class="thumb"
               {@attach thumbnail(obj.asset, region)}
             ></canvas>{:else}<img
@@ -1594,7 +1676,93 @@
           />
         </div>
         <fieldset disabled={blocked(obj)}>
-          {#if obj.shape}
+          {#if obj.text !== undefined}
+            <h4>Text</h4>
+            <textarea
+              aria-label="Content"
+              value={obj.text}
+              onchange={(e) => edit({ text: e.currentTarget.value })}
+            ></textarea>
+            <label>
+              Font<select
+                aria-label="Font family"
+                value={obj.font}
+                onchange={(e) => edit({ font: e.currentTarget.value })}
+              >
+                {#each ["Arial", "Georgia", "Verdana", "Impact", "Courier New", "Segoe UI"] as font}<option>
+                    {font}
+                  </option>{/each}
+                {#each s.fonts ?? [] as f}<option value={f.id}>
+                    {f.name}
+                  </option>{/each}
+              </select><button
+                title="Import font"
+                onclick={() => files.click()}
+              >
+                <Plus />
+              </button>
+            </label>
+            {#each fields.slice(5) as k}
+              <div class="propfield detail">
+                {@render keyButton(k)}<label>
+                  {names[k]}<input
+                    type="number"
+                    value={value(k)}
+                    onchange={(e) => property(k, e.currentTarget.valueAsNumber)}
+                  />
+                </label>
+              </div>
+            {/each}
+            <label>
+              Align<select
+                value={obj.align}
+                onchange={(e) =>
+                  edit({ align: e.currentTarget.value as Item["align"] })}
+              >
+                <option>left</option><option>center</option><option>
+                  right
+                </option>
+              </select>
+            </label>
+            <label>
+              Line height<input
+                type="number"
+                min="0"
+                value={obj.lineHeight ?? 0}
+                onchange={(e) =>
+                  edit({ lineHeight: Math.max(0, +e.currentTarget.value) })}
+              />
+            </label>
+            <label>
+              Wrap width<input
+                type="number"
+                min="0"
+                value={obj.wrap ?? 0}
+                onchange={(e) =>
+                  edit({ wrap: Math.max(0, +e.currentTarget.value) })}
+              />
+            </label>
+            <label>
+              Fill<input
+                type="color"
+                value={obj.fill}
+                onchange={(e) => edit({ fill: e.currentTarget.value })}
+              />
+              Stroke<input
+                type="color"
+                value={obj.stroke}
+                onchange={(e) => edit({ stroke: e.currentTarget.value })}
+              />
+            </label>
+            <div class="textButtons">
+              {#each ["bold", "italic", "shadow"] as prop}<button
+                  class={{ active: obj[prop as "bold"] }}
+                  onclick={() => edit({ [prop]: !obj?.[prop as "bold"] })}
+                >
+                  {prop}
+                </button>{/each}
+            </div>
+          {:else if obj.shape}
             <h4>{obj.shape}</h4>
             {#each fields.slice(5) as k}
               <div class="propfield detail">

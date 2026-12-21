@@ -865,3 +865,30 @@ nav {
 nav button {
   padding: 6px;
 }
+textarea {
+  width: 100%;
+  font: inherit;
+  background: #10141b;
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  resize: vertical;
+  user-select: text;
+}
+.stageText {
+  position: absolute;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  width: 250px;
+  z-index: 3;
+  border-color: var(--mint);
+}
+.textButtons {
+  display: flex;
+  text-transform: capitalize;
+}
+.textButtons button {
+  text-transform: capitalize;
+  flex: 1;
+}
