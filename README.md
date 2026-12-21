@@ -4,6 +4,12 @@ Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda a
 
 Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.
 
+## v0.7.5+ui.1 · Çalışma alanı
+
+**Scripts** listesinden bir dosyaya veya Inspector’da bir component adına tıkla. Kod, Scene ile aynı alanda sekme olarak açılır. Dosyalar arasında geçiş yapabilir, sekmeyi × ile kapatabilir ve **Scene** ile sahneye dönebilirsin. Sekmeyi kapatmak dosyayı silmez. Dosya listesi ve Console altta kalır. Run sırasında sahne görünür, Stop sonrasında Scripts açıksa kod ekranı geri gelir.
+
+Hierarchy, Inspector ve alt panel arasındaki ayırıcıları sürükle. Çift tıklayarak varsayılan ölçüye dön. Ayırıcı odaktayken ok tuşlarıyla küçük, Shift ile büyük adımlarla boyutlandırabilirsin. Boyutlar tarayıcıda tutulur. Assets, Timeline ve Scripts yükseklikleri ayrı hatırlanır. Assets kartları genişliğe göre satırlara ayrılır. Inspector’da başlıklara tıklayarak her bölümü bağımsız açıp kapatabilirsin.
+
 ## v0.7.5 · Component Registry ve Plugin SDK
 
 [Component Lab](example-projects/component-lab/README.md) ile denemek için **File → Open Project Folder…** üzerinden `example-projects/component-lab` klasörünü seç. **Launch → Inspector → Components → Test launch** ile scriptleri çalıştır. Güvendiğin projelerde **Trust and run** seçeneğini kullan. Sahnedeki LAUNCH yazısına tıklayarak ya da Space tuşuyla uçuşu tekrarlayabilirsin.

@@ -23,6 +23,13 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 | Script contracts | `scripting/model.ts`, `scripting/orbit.d.ts` | Field metadata, source template and author-facing API declarations |
 | Script playback | `scripting/play.ts`, `scripting/sandbox.ts`, `scripting/runner.js` | Preparation, execution bridge and worker-side behavior |
 
+### Workspace layout
+
+- `components/layout/WorkspaceLayout.svelte` owns the grid and stores panel sizes under `orbit.studio.layout.v1` in browser storage. `PanelDivider.svelte` handles pointer capture, arrow keys and reset. Keep size preferences out of exported data.
+- `components/viewport/ViewportToolbar.svelte` switches between Scene and open script tabs. The viewport keeps Pixi mounted during code edits. `components/scripts/ScriptEditor.svelte` owns Monaco and diagnostics. `ScriptPanel.svelte` keeps the file list and Console in the bottom panel.
+- Inspector sections use the shared `Accordion` control. `styles/panels.css` controls wrapping for asset cards and nested browsers.
+- Run `npm test -- tests/workspace.spec.js` after building to verify the grid, saved dimensions, accordion behavior, asset rows and editor tabs.
+
 ### Editing operations
 
 The session coordinates reactive state and commands. Start with these files under `editor/` for individual rules.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ScriptEditor from "$components/scripts/ScriptEditor.svelte";
   import ViewportToolbar from "$components/viewport/ViewportToolbar.svelte";
   import SoundOverlay from "$components/viewport/SoundOverlay.svelte";
   import TransformGizmos from "$components/viewport/TransformGizmos.svelte";
@@ -10,6 +11,8 @@
 <section>
   <ViewportToolbar />
   <div
+    inert={editor.editingScript}
+    style:visibility={editor.editingScript ? "hidden" : "visible"}
     role="application"
     class={["viewport", { hand: editor.hand, drawing: editor.tool === "draw" }]}
     bind:clientWidth={editor.vw}
@@ -55,4 +58,12 @@
         {editor.message}
       </div>{/if}
   </div>
+  {#if editor.editingScript}<ScriptEditor />{/if}
 </section>
+
+<style>
+  section {
+    position: relative;
+    min-width: 0;
+  }
+</style>

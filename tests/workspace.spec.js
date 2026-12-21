@@ -1,0 +1,92 @@
+import { test, expect } from "@playwright/test";
+test.use({
+  launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
+  viewport: { width: 1440, height: 900 },
+});
+test("workspace resizes, wraps assets and switches between code and scene", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/space-example");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project" })
+    .click();
+  await expect(page.getByLabel("Active scene")).toContainText("Lunar Drift");
+  const divider = (label) =>
+    page.getByRole("button", { name: "Resize " + label });
+  async function resize(label, dx, dy) {
+    const box = await divider(label).boundingBox();
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 6 });
+    await page.mouse.up();
+  }
+  const left = page.locator("main > aside:not(.right)"),
+    right = page.locator(".right"),
+    bottom = page.locator(".bottom");
+  const initial = await left.boundingBox(),
+    before = await right.boundingBox(),
+    base = await bottom.boundingBox();
+  await resize("Hierarchy", 65, 0);
+  await resize("Inspector", -54, 0);
+  await resize("bottom panel", 0, -240);
+  await expect(left).toHaveCSS("width", initial.width + 65 + "px");
+  await expect(right).toHaveCSS("width", before.width + 54 + "px");
+  await expect(bottom).toHaveCSS("height", base.height + 240 + "px");
+  const transform = right.locator("summary").filter({ hasText: "Transform" });
+  await transform.click();
+  await expect(right.getByLabel("Parent", { exact: true })).toBeHidden();
+  await expect(right.getByLabel("Add Component")).toBeVisible();
+  await transform.click();
+  await expect(right.getByLabel("Parent", { exact: true })).toBeVisible();
+  await page.locator(".atlasTile").filter({ hasText: "Orbit FX" }).dblclick();
+  await expect(page.locator(".frameTile")).toHaveCount(60);
+  const visibleRows = await page.locator(".assets").evaluate((el) => {
+    const bounds = el.getBoundingClientRect();
+    return new Set(
+      Array.from(el.querySelectorAll(".frameTile"), (tile) =>
+        tile.getBoundingClientRect(),
+      )
+        .filter((r) => r.top >= bounds.top && r.bottom <= bounds.bottom)
+        .map((r) => r.top),
+    ).size;
+  });
+  expect(visibleRows).toBeGreaterThanOrEqual(3);
+  await page.screenshot({ path: "test-results/layout-assets.png" });
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  const code = page.locator("section .monaco-editor").first();
+  await expect(code).toBeVisible({ timeout: 10000 });
+  expect((await code.boundingBox()).height).toBeGreaterThan(450);
+  await expect(page.locator(".viewport")).toBeHidden();
+  await expect(page.locator(".console")).toContainText("No errors");
+  await page.screenshot({ path: "test-results/layout-code.png" });
+  const other = page.locator(".library button").filter({ hasText: "Hover.ts" });
+  await other.click();
+  await expect(page.locator(".codeTab")).toHaveCount(2);
+  await page.getByTitle("Close tab · Hover.ts").click();
+  await expect(page.locator(".codeTab")).toHaveCount(1);
+  await page.getByTitle("Show scene").click();
+  await expect(page.locator(".viewport")).toBeVisible();
+  await expect(bottom).toHaveCSS("height", base.height + 240 + "px");
+  await page.locator(".codeTab").click();
+  await expect(code).toBeVisible();
+  await page.reload();
+  await expect(left).toHaveCSS("width", initial.width + 65 + "px");
+  await expect(bottom).toHaveCSS("height", base.height + 240 + "px");
+  await divider("Hierarchy").dblclick();
+  await expect(left).toHaveCSS("width", initial.width + "px");
+  expect(errors).toEqual([]);
+});

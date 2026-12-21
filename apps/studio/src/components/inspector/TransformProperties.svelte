@@ -1,6 +1,6 @@
 <script lang="ts">
   import { round } from "$editor/keyframes";
-  import { Plus, Move } from "lucide-svelte";
+  import { Plus } from "lucide-svelte";
   import { subtree, reparent } from "$editor/scene";
   import { FlipHorizontal2, FlipVertical2 } from "lucide-svelte";
   import KeyButton from "$components/inspector/KeyButton.svelte";
@@ -66,9 +66,7 @@
         {["⇤", "↔", "⇥", "⤒", "↕", "⤓"][j]}
       </button>
     {/each}
-  </div>
-  <h4>
-    <Move /> Transform
+
     <span class="flipTools">
       {#each [{ axis: "stretchX", factor: editor.obj.stretchX ?? 1 }, { axis: "stretchY", factor: editor.obj.stretchY ?? 1 }] as { axis, factor }}
         <button
@@ -81,7 +79,7 @@
         </button>
       {/each}
     </span>
-  </h4>
+  </div>
   <div class="props">
     {#each editor.props as k, j}
       {#if j < (editor.obj.group ? 4 : 6)}

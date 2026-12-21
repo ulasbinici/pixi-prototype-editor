@@ -10,7 +10,6 @@
 
 {#if editor.obj}
   {#if editor.obj.text !== undefined}
-    <h4>{editor.obj.bitmap ? "Bitmap Text" : "Text"}</h4>
     <textarea
       aria-label="Content"
       value={editor.obj.text}

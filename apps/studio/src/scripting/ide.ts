@@ -34,6 +34,10 @@ export function resetModels() {
   for (const m of monaco.editor.getModels())
     if (m.uri.path.startsWith("/scripts/")) m.dispose();
 }
+const views = new WeakMap<
+  monaco.editor.ITextModel,
+  monaco.editor.ICodeEditorViewState
+>();
 export function mount(
   host: HTMLElement,
   name: string,
@@ -46,13 +50,20 @@ export function mount(
     theme: "vs-dark",
     automaticLayout: true,
     minimap: { enabled: false },
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 21,
+    padding: { top: 10, bottom: 10 },
+    lineNumbersMinChars: 3,
     scrollBeyondLastLine: false,
     tabSize: 2,
     folding: true,
   });
+  const view = views.get(model);
+  if (view) editor.restoreViewState(view);
   const listener = model.onDidChangeContent(() => change(model.getValue()));
   return () => {
+    const view = editor.saveViewState();
+    if (view) views.set(model, view);
     listener.dispose();
     editor.dispose();
   };

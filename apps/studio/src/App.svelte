@@ -1,4 +1,5 @@
 <script lang="ts">
+  import WorkspaceLayout from "$components/layout/WorkspaceLayout.svelte";
   import Inspector from "$components/inspector/Inspector.svelte";
   import Hierarchy from "$components/hierarchy/Hierarchy.svelte";
   import Viewport from "$components/viewport/Viewport.svelte";
@@ -16,18 +17,12 @@
 <EditorEvents />
 <Header />
 <FileInputs />
-<main
-  inert={editor.opening || !editor.ready}
-  class={{
-    animating: editor.tab === "Timeline",
-    scripting: editor.tab === "Scripts",
-  }}
->
+<WorkspaceLayout>
   <ToolBar />
   <Hierarchy />
   <Viewport />
   <Inspector />
   <BottomPanel />
-</main>
+</WorkspaceLayout>
 <Footer />
 <DialogHost />

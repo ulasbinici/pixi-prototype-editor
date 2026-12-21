@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Trash2 } from "lucide-svelte";
-  import { FileCode2 } from "lucide-svelte";
+  import { Trash2, FileCode2 } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   import ComponentField from "./ComponentField.svelte";
   const editor = useEditor();
@@ -12,7 +11,6 @@
 </script>
 
 {#if editor.obj}
-  <h4><FileCode2 /> Components</h4>
   {#each editor.obj.components ?? [] as component, index}
     <div class="componentBox">
       <div class="componentTitle">
@@ -24,10 +22,11 @@
             editor.componentChange(index, (b) => (b.enabled = !b.enabled))}
         />
         <button
+          title={"Open in editor · " + component.script}
           disabled={!Object.hasOwn(editor.sources, component.script)}
           onclick={() => editor.showScript(component.script)}
         >
-          {component.component ?? component.script}
+          <FileCode2 size={14} />{component.component ?? component.script}
         </button>
         <button
           title={"Remove " + component.script}

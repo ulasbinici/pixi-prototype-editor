@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Accordion } from "@orbit/editor-ui";
   import { Type, Shapes, Film, Folder, SlidersHorizontal } from "lucide-svelte";
   import TextProperties from "$components/inspector/TextProperties.svelte";
   import GraphicsProperties from "$components/inspector/GraphicsProperties.svelte";
@@ -38,21 +39,24 @@
       </div>
       <fieldset disabled={editor.blocked(editor.obj)}>
         {#if editor.obj.text !== undefined}
-          <TextProperties />
+          <Accordion title={editor.obj.bitmap ? "Bitmap Text" : "Text"}>
+            <TextProperties />
+          </Accordion>
         {:else if editor.obj.shape}
-          <GraphicsProperties />
+          <Accordion title={editor.obj.shape}><GraphicsProperties /></Accordion>
         {:else if editor.sourceAsset?.spine && editor.obj.playback && editor.live}
-          <SpineProperties />
+          <Accordion title="Spine · 4.2"><SpineProperties /></Accordion>
         {:else if !editor.obj.group}
-          <SpriteProperties />
+          <Accordion title="Sprite"><SpriteProperties /></Accordion>
         {/if}
-        <TransformProperties />
-        <AppearanceProperties />
-        <ComponentList />
-        <h4><Film /> Animation</h4>
-        <button class="add" onclick={() => (editor.tab = "Timeline")}>
-          <Film /> Open timeline
-        </button>
+        <Accordion title="Transform"><TransformProperties /></Accordion>
+        <Accordion title="Appearance"><AppearanceProperties /></Accordion>
+        <Accordion title="Components"><ComponentList /></Accordion>
+        <Accordion title="Animation">
+          <button class="add" onclick={() => (editor.tab = "Timeline")}>
+            <Film /> Open timeline
+          </button>
+        </Accordion>
       </fieldset>
     </div>
   {:else}

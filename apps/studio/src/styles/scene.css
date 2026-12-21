@@ -107,6 +107,8 @@ canvas,
   margin-right: 8px;
 }
 .flipTools {
+  border-left: 1px solid var(--line);
+  padding-left: 3px;
   display: flex;
   margin-left: auto;
   gap: 3px;
@@ -136,9 +138,10 @@ canvas,
 }
 .layerRow button,
 .align button {
-  padding: 4px;
+  padding: 3px;
 }
 .align {
+  margin-bottom: 10px;
   background: #14171e;
   border-radius: 5px;
   padding: 2px;

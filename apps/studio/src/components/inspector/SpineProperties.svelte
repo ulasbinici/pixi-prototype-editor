@@ -7,7 +7,6 @@
 
 {#if editor.obj}
   {#if editor.sourceAsset?.spine && editor.obj.playback && editor.live}
-    <h4>Spine · 4.2</h4>
     <div class="controlsSpine">
       <button onclick={() => editor.editCue("name")}> + Animation </button>
       <button

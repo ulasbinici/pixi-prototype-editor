@@ -7,7 +7,6 @@
 
 {#if editor.obj}
   {#if editor.obj.shape}
-    <h4>{editor.obj.shape}</h4>
     {#each editor.fields.slice(5) as k}
       <div class="propfield detail">
         <KeyButton field={k} /><label>

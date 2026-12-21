@@ -18,7 +18,7 @@ Orbit has one web application and four workspace libraries. The project folder i
 | [Core](packages/core/src/index.ts) | Scene and asset types, validation, timing, manifest and file conversion | Browser handles, Pixi nodes and UI state |
 | [Core utilities](packages/core/src/utils/index.ts) | Shared identifier generation and numeric rounding | Domain-specific rules |
 | [Runtime](packages/runtime/src/index.ts) | Loading, rendering, audio, player lifecycle | Studio selection, Monaco and project script execution |
-| [Editor UI](packages/editor-ui/src/index.ts) | Modal and waveform controls with typed props | Scene mutation, Studio context and filesystem access |
+| [Editor UI](packages/editor-ui/src/index.ts) | Accordion, modal and waveform controls with typed props | Scene mutation, Studio context and filesystem access |
 | [SDK](packages/sdk/src/index.ts) | Project plugins, component registration, static schemas, authoring helpers | DOM controls, scene mutation and script execution |
 | [Studio](apps/studio/src/App.svelte) | Session, editor tools, project workflows, rendering adapters and script previews | Sample content and game-specific frameworks |
 
@@ -34,6 +34,10 @@ Use package exports across workspaces. Inside Studio, `$components` resolves to 
 ### Remaining coupling
 
 [EditorSession](apps/studio/src/editor/EditorSession.svelte.ts) still coordinates imports, script preparation, gestures and timeline mutations in one large closure. Its return object exposes many reactive accessors. When extending a domain, move its related operations behind a small typed interface and test them separately. Keep the session as the owner of cross-panel state.
+
+## Workspace preferences
+
+[WorkspaceLayout](apps/studio/src/components/layout/WorkspaceLayout.svelte) keeps panel sizes in browser storage and constrains them to the available space. Script tabs and Monaco view states are local to the session. Switching to code hides the mounted viewport. Run reveals the scene and keeps the Console available. Scene history and project exports exclude layout preferences.
 
 ## Component discovery and execution
 

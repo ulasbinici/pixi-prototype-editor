@@ -260,11 +260,27 @@ export function createSession() {
   }
   let sources = $state.raw<Sources>({});
   let scriptFile = $state("");
+  let scriptStatus = $state("");
+  let scriptTabs = $state.raw<string[]>([]);
+  $effect(() => {
+    if (editingScript && scriptFile && !scriptTabs.includes(scriptFile))
+      scriptTabs = [...scriptTabs, scriptFile];
+  });
+  function closeScript(file: string) {
+    const index = scriptTabs.indexOf(file);
+    scriptTabs = scriptTabs.filter((f) => f !== file);
+    if (file === scriptFile) {
+      if (!scriptTabs.length) tab = "Assets";
+      else scriptFile = scriptTabs[Math.min(index, scriptTabs.length - 1)];
+    }
+  }
+
   let schemas = $state.raw<Record<string, Plugin>>({});
   let logs = $state.raw<string[]>([]);
   let trusted = true;
   let compiling = $state(false);
   let run = $state.raw<ReturnType<typeof runScripts>>();
+  const editingScript = $derived(tab === "Scripts" && !run && !playing);
   let generation = 0;
   let hovering = "",
     pressed = "";
@@ -299,7 +315,7 @@ export function createSession() {
       if (
         inspecting.get(name) === docs[name] ||
         schemas[name] ||
-        (tab === "Scripts" && name === scriptFile)
+        (editingScript && name === scriptFile)
       )
         continue;
       inspecting.set(name, docs[name]);
@@ -388,6 +404,8 @@ export function createSession() {
       if (self.MonacoEnvironment)
         (await import("../scripting/ide")).resetModels();
       sources = loaded.scripts;
+      scriptStatus = "";
+      scriptTabs = [];
       scriptFile = Object.keys(sources)[0] ?? "";
       schemas = {};
       logs = [];
@@ -2127,6 +2145,19 @@ export function createSession() {
     previewClip,
     get sources() {
       return sources;
+    },
+    get scriptTabs() {
+      return scriptTabs;
+    },
+    closeScript,
+    get editingScript() {
+      return editingScript;
+    },
+    get scriptStatus() {
+      return scriptStatus;
+    },
+    set scriptStatus(value: string) {
+      scriptStatus = value;
     },
     get scriptFile() {
       return scriptFile;

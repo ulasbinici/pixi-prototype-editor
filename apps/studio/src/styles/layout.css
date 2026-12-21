@@ -80,12 +80,6 @@ footer span {
 }
 main {
   display: grid;
-  grid-template-columns: 48px clamp(180px, 16vw, 250px) minmax(0, 1fr) clamp(
-      237px,
-      20vw,
-      305px
-    );
-  grid-template-rows: minmax(0, 1fr) clamp(158px, 22vh, 245px);
   height: max(531px, calc(100dvh - 79px));
   background: var(--edge);
   gap: 1px;
@@ -97,6 +91,17 @@ section,
   background: var(--bg);
   min-height: 0;
   overflow: auto;
+}
+main > nav {
+  grid-column: 1;
+}
+main > aside:not(.right) {
+  grid-column: 2;
+  grid-row: 1;
+}
+main > section {
+  grid-column: 3;
+  grid-row: 1;
 }
 nav,
 .right {

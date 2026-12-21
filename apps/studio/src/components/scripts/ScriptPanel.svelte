@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Sources, Plugin } from "../../scripting/model";
+  import type { Sources } from "../../scripting/model";
   import { template } from "../../scripting/model";
   import { Plus, Copy, FileCode2 } from "lucide-svelte";
   let {
@@ -8,7 +8,7 @@
     change,
     logs,
     clear,
-    bindFields,
+    status,
     running,
   }: {
     sources: Sources;
@@ -16,12 +16,11 @@
     change: (name: string, code: string) => void;
     logs: string[];
     clear: () => void;
-    bindFields: (name: string, plugin: Plugin) => void;
+    status: string;
     running: boolean;
   } = $props();
-  let host: HTMLDivElement;
+
   let name = $state(""),
-    status = $state(""),
     issue = $state("");
   function create(copy = false) {
     const base = name.trim().replace(/\.ts$/, "");
@@ -35,43 +34,6 @@
     name = "";
     issue = "";
   }
-  $effect(() => {
-    const file = active;
-    if (!file || !host) return;
-    let disposed = false,
-      release: (() => void) | undefined,
-      timer: ReturnType<typeof setTimeout>;
-    let revision = 0;
-    status = "Loading TypeScript…";
-    import("../../scripting/ide")
-      .then((ide) => {
-        if (disposed) return;
-        async function analyze(code: string) {
-          const version = ++revision;
-          const result = await ide.inspect(file, code);
-          if (disposed || version !== revision) return;
-          bindFields(file, result.plugin);
-          status = result.errors.join("\n") || "TypeScript · No errors";
-        }
-        release = ide.mount(host, file, sources[file], (code) => {
-          change(file, code);
-          clearTimeout(timer);
-          revision++;
-          status = "Checking…";
-          timer = setTimeout(
-            () => analyze(code).catch((e) => (status = String(e))),
-            350,
-          );
-        });
-        return analyze(sources[file]);
-      })
-      .catch((e) => (status = String(e)));
-    return () => {
-      disposed = true;
-      clearTimeout(timer);
-      release?.();
-    };
-  });
 </script>
 
 <div class="scriptGrid">
@@ -103,6 +65,8 @@
     {#if issue}<small>{issue}</small>{/if}
     {#each Object.keys(sources) as file}
       <button
+        title={"Open " + file}
+        disabled={running}
         class={{ active: file === active }}
         onclick={() => (active = file)}
       >
@@ -110,19 +74,20 @@
       </button>
     {/each}
   </div>
-  <div class="source" bind:this={host} inert={running}></div>
+
   <div class="console">
     <div>Console<button onclick={clear}>Clear</button></div>
-    <pre>{status}</pre>
+    {#if active}<pre>{status}</pre>{/if}
     {#each logs as line}<pre>{line}</pre>{/each}
   </div>
 </div>
 
 <style>
   .scriptGrid {
-    height: calc(100% - 39px);
+    flex: 1;
+    min-height: 0;
     display: grid;
-    grid-template-columns: minmax(145px, 18%) minmax(0, 1fr) minmax(190px, 23%);
+    grid-template-columns: minmax(220px, 30%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     background: #171a21;
   }
@@ -141,11 +106,20 @@
   .library button {
     padding: 5px;
     white-space: nowrap;
-  }
-  .source {
-    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
   }
+  .library {
+    border-right: 1px solid var(--line);
+  }
+  .library input {
+    min-width: 0;
+    flex: 1;
+  }
+  .library form {
+    gap: 4px;
+  }
+
   .console pre {
     font: 12px/1.5 monospace;
     white-space: pre-wrap;

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { Eye } from "lucide-svelte";
   import { type Item } from "@orbit/core";
   import KeyButton from "$components/inspector/KeyButton.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
@@ -7,7 +6,6 @@
 </script>
 
 {#if editor.obj}
-  <h4><Eye /> Appearance</h4>
   <div class="alphaField">
     <label>
       Alpha<input

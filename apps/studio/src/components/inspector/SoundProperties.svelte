@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Accordion } from "@orbit/editor-ui";
   import { Trash2, Film } from "lucide-svelte";
   import { Volume2, VolumeX } from "lucide-svelte";
   import SoundFields from "$components/inspector/SoundFields.svelte";
@@ -34,23 +35,24 @@
         </select>
       </label>
     {/if}
-    <h4>Audio Source</h4>
-    <SoundFields
-      assets={editor.s.sounds!}
-      clip={editor.activeSound}
-      change={editor.inspectSound}
-    />
-    <button
-      class="add"
-      onclick={() => {
-        editor.tab = "Timeline";
-        editor.seek(editor.activeSound!.start);
-      }}
-    >
-      <Film />Show in Timeline
-    </button>
-    <button class="add" onclick={editor.remove}>
-      <Trash2 />Delete clip
-    </button>
+    <Accordion title="Audio Source">
+      <SoundFields
+        assets={editor.s.sounds!}
+        clip={editor.activeSound}
+        change={editor.inspectSound}
+      />
+      <button
+        class="add"
+        onclick={() => {
+          editor.tab = "Timeline";
+          editor.seek(editor.activeSound!.start);
+        }}
+      >
+        <Film />Show in Timeline
+      </button>
+      <button class="add" onclick={editor.remove}>
+        <Trash2 />Delete clip
+      </button>
+    </Accordion>
   </div>
 {/if}

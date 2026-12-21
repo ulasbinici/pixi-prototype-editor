@@ -1,5 +1,7 @@
 .bottom {
   grid-column: 2/4;
+  grid-row: 2;
+  min-width: 0;
 }
 .tabs {
   height: 39px;
@@ -12,8 +14,12 @@
   border-radius: 0;
 }
 .assets {
-  gap: 12px;
-  padding: 14px 18px;
+  flex: 1;
+  min-height: 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 14px 12px;
+  padding: 10px 16px;
   overflow: auto;
   align-items: start;
 }
@@ -40,9 +46,6 @@
 .import {
   border-style: dashed;
 }
-main.scripting {
-  grid-template-rows: minmax(0, 1fr) min(43vh, 500px);
-}
 .componentBox {
   padding: 6px;
   background: #14171e;
@@ -63,9 +66,6 @@ main.scripting {
 }
 .componentBox label {
   gap: 8px;
-}
-main.animating {
-  grid-template-rows: minmax(0, 1fr) 270px;
 }
 .propfield,
 .alphaField {

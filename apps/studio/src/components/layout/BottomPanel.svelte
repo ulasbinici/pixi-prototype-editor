@@ -59,7 +59,7 @@
       change={editor.changeScript}
       logs={editor.logs}
       clear={() => (editor.logs = [])}
-      bindFields={editor.storeFields}
+      status={editor.scriptStatus}
       running={!!editor.run || editor.compiling}
     />
   {:else if editor.tab === "Assets"}
