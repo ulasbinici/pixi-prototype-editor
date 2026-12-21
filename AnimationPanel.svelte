@@ -15,6 +15,8 @@
     playing,
     settings,
     change,
+    keyAt,
+    locked,
     reorder,
     toggle,
     stop,
@@ -25,6 +27,8 @@
     time: number;
     playing: boolean;
     settings?: Playback;
+    keyAt: (k: "name" | "frame" | "speed", at?: number, frame?: number) => void;
+    locked: boolean;
     change: (patch: Partial<Playback>) => void;
     reorder: (name: string, frames: string[]) => void;
     toggle: () => void;
@@ -32,9 +36,16 @@
     open: () => void;
   } = $props();
   const state = $derived(sequenceAt(asset, settings ?? p, time));
-  const list = $derived(asset.animations![p.name]);
+  const list = $derived(state.frames);
   let moving = -1;
   function step(index: number) {
+    if (
+      (time > 0 && !settings) ||
+      (p.cues.some((c) => c.time === 0) && !settings)
+    ) {
+      keyAt("frame", time, (index + list.length) % list.length);
+      return;
+    }
     change({ initial: (index + list.length) % list.length, autoPlay: false });
   }
   function move(index: number) {
@@ -42,11 +53,16 @@
     const next = [...list];
     next.splice(index, 0, ...next.splice(moving, 1));
     moving = -1;
-    reorder(p.name, next);
+    reorder(state.name, next);
   }
 </script>
 
 <h4>Animated Sprite</h4>
+<div class="keyActions">
+  <button disabled={locked} onclick={() => keyAt("name")}>+ Animation</button>
+  <button disabled={locked} onclick={() => keyAt("frame")}>+ Frame</button>
+  <button disabled={locked} onclick={() => keyAt("speed")}>+ Speed</button>
+</div>
 <label>
   Animation<select
     aria-label="Animation"
@@ -102,7 +118,7 @@
     <button
       title={name}
       draggable="true"
-      class={{ active: state.name === p.name && index === state.frame }}
+      class={{ active: index === state.frame }}
       onclick={() => step(index)}
       ondragstart={(e) => {
         moving = index;
@@ -125,10 +141,26 @@
     </button>
   {/each}
 </div>
-<small>Drag to reorder for all uses of {p.name}.</small>
+<small>Drag to reorder for all uses of {state.name}.</small>
 <button class="add" onclick={open}>+ Add frames</button>
 
 <style>
+  .keyActions {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .keyActions button {
+    flex: 1;
+    color: var(--mint);
+    background: #203138;
+    font-size: 11px;
+    white-space: nowrap;
+    padding: 6px 3px;
+  }
+  .keyActions button:hover {
+    background: #265049;
+  }
   .checks,
   .strip {
     display: grid;

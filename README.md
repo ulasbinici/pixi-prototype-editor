@@ -6,6 +6,16 @@ Sahneleri JSON olarak dışa aktarıp başka PixiJS projelerinde kullanmayı hed
 
 Örneğin bir yıldızı sahneye bırak, uçacağı yolu çiz ve Play ile hareketi izle. Daha sonra aynı harekete parçacık izi ve varış sesi ekle. Stop ile başlangıç düzenine dön.
 
+## v0.4.1 · AnimatedSprite anahtarları
+
+Warp Gate’i seç, Timeline’da zamanı ayarla ve Inspector’daki **+ Animation**, **+ Frame** veya **+ Speed** düğmesine bas. Timeline’da ilgili satırın boş bir yerine çift tıklayarak veya sağ tıklayarak da aynı pencereyi açabilirsin.
+
+- **Animation** seçilen sekansı başlatır. Renkli bloklar sekansın ne zaman değiştiğini gösterir.
+- **Frame** satırında küçük resimlerden birini seçip **Save key** ile sabitle. İleri bir zamana **Play sequence** ekleyerek o kareden devam et. Yeni animasyon başlayınca sabitleme sona erer.
+- **Speed** o andan itibaren hızı değiştirir. Örneğin 0,5× yarı hız, 2× iki kat hızdır. Hız bir sonraki hız anahtarına kadar korunur.
+
+Elması sürükleyerek zamanı değiştir. Elmasa tıklayarak düzenle, **Duplicate** ile kopyala veya **Delete key** ile sil. Aynı zamandaki diğer satırlar korunur.
+
 ## v0.4 · AnimatedSprite
 
 - Lunar Drift sahnesinde Play’e bas. Roket yaklaşırken Warp Gate üzerindeki Coin, 1. saniyede Sparkle’a ve 1,5. saniyede Portal’a geçer. Warp Gate’i seçip Timeline üzerinde geçişleri incele.

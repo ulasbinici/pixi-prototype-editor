@@ -938,3 +938,73 @@ textarea {
 .frameTile.active {
   outline: 1px solid var(--mint);
 }
+.fx .property {
+  min-width: 0;
+}
+.fx .property code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx .fxAdd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+.fxAdd span {
+  color: var(--mint);
+  width: 19px;
+  font-size: 16px;
+}
+.fxBlock,
+.fxValue {
+  pointer-events: none;
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 23px;
+  text-indent: 13px;
+  font-size: 11px;
+}
+.fxBlock {
+  color: #dfd7ff;
+  background: #413565;
+  border-radius: 4px;
+  border-right: 1px solid #191b23;
+}
+.fxBlock.alt {
+  color: #b6fff3;
+  background: #245052;
+}
+.fxValue {
+  color: #b5c6d9;
+}
+.framePicker {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  max-height: 205px;
+  overflow: auto;
+}
+.framePicker button {
+  display: grid;
+  place-items: center;
+  background: #151720;
+  font-size: 11px;
+  padding: 3px;
+  border: 1px solid transparent;
+}
+.framePicker button.chosen,
+.framePicker button:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.framePicker canvas {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}

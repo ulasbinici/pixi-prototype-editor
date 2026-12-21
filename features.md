@@ -26,7 +26,7 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 - Container ile grupla, kilitle, gizle. Izgaraya ve nesne kenarlarına hizala.
 - Render Layer oluştur, nesne bağla veya ayır. Örneğin karaktere bağlı bir etiketi ön planda çiz. Karakter hareket ettiğinde etiket onu takip etsin.
-- Assets üzerinden tek sayfalı atlas oluştur, içe aktar ve dışa aktar. Kareyi Inspector üzerinden seç. AnimatedSprite için kare sırasını, FPS, hız, yön ve döngüyü düzenle. Timeline üzerinden sekans değiştir veya bir kareyi sabitle.
+- Assets üzerinden tek sayfalı atlas oluştur, içe aktar ve dışa aktar. Kareyi Inspector üzerinden seç. AnimatedSprite için kare sırasını, FPS, hız, yön ve döngüyü düzenle. Timeline ve Inspector üzerinden Animation, Frame ve Speed anahtarlarını bağımsız düzenle. Bir kareyi sabitle, ardından Play sequence ile devam et.
 - Seçim çerçevesinde sekiz ölçek tutamacı, dış köşelerde döndürme alanları ve taşınabilir pivot kullan.
 - Bitmap Font dosyasını ve sayfalarını içe aktar. Bitmap Text üzerinde metin, boyut, hizalama ve harf aralığını düzenle.
 - Graphics alt araç çubuğundan dikdörtgen, yuvarlatılmış dikdörtgen, daire, elips, yıldız veya çokgen seç. Dolgu ve konturu sonradan düzenle.

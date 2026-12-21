@@ -91,7 +91,12 @@ export type FontAsset = {
   name: string;
   path: string;
 };
-export type Cue = { time: number; name: string; frame?: number; speed: number };
+export type Cue = {
+  time: number;
+  name?: string;
+  frame?: number | null;
+  speed?: number;
+};
 export type Playback = {
   name: string;
   fps: number;
@@ -138,15 +143,41 @@ export function validateAnimations(a: Asset) {
   }
 }
 export function sequenceAt(a: Asset, p: Playback, t: number) {
-  const cue = p.cues.filter((c) => c.time <= t).at(-1);
-  const name = cue?.name ?? p.name,
-    frames = a.animations![name];
-  const start = cue?.time ?? p.start,
-    speed = cue?.speed ?? p.speed;
-  const n = frames.length,
+  let name = p.name,
+    speed = p.speed,
+    cursor = p.start,
+    elapsed = 0;
+  let hold: number | undefined = p.autoPlay ? undefined : p.initial;
+  // Integrate elapsed frames between keys. Speed alone never resets the phase.
+  for (const c of p.cues) {
+    if (c.time > t) break;
+    if (hold === undefined)
+      elapsed += Math.max(0, c.time - cursor) * p.fps * speed;
+    cursor = Math.max(cursor, c.time);
+    if (c.name !== undefined) {
+      name = c.name;
+      elapsed = 0;
+      hold = undefined;
+      cursor = c.time;
+    }
+    if (c.speed !== undefined) speed = c.speed;
+    if (c.frame !== undefined) {
+      hold = c.frame ?? undefined;
+      if (hold !== undefined) {
+        const last = a.animations![name].length - 1;
+        hold = Math.min(hold, last);
+        elapsed = p.reverse ? last - hold : hold;
+      }
+    }
+  }
+  const frames = a.animations![name],
+    n = frames.length,
     period = p.pingPong && n > 1 ? 2 * n - 2 : n;
-  const hold = cue ? cue.frame : !p.autoPlay ? p.initial : undefined;
-  const step = Math.floor(Math.max(0, t - start) * p.fps * speed + 1e-7);
+  const step = Math.floor(
+    elapsed +
+      (Number.isFinite(t) ? Math.max(0, t - cursor) * p.fps * speed : 0) +
+      1e-7,
+  );
   const phase = p.loop
     ? step % period
     : Math.min(step, p.pingPong ? period : n - 1);
@@ -162,7 +193,16 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
     frames,
     frame,
     key: frames[frame],
-    end: start + (hold === undefined ? period / (speed * p.fps) : 0),
+    speed,
+    held: hold !== undefined,
+    end:
+      cursor +
+      (hold === undefined
+        ? (p.loop
+            ? period - (elapsed % period)
+            : Math.max(0, period - elapsed)) /
+          (speed * p.fps)
+        : 0),
   };
 }
 export function duration(s: Scene) {
@@ -459,14 +499,16 @@ export function check(s: Scene) {
         p.initial < 0 ||
         p.cues.some(
           (c, j) =>
-            !valid(c.name) ||
-            !Number.isFinite(c.speed) ||
-            c.speed <= 0 ||
+            (c.name === undefined &&
+              c.speed === undefined &&
+              c.frame === undefined) ||
+            (c.name !== undefined && !valid(c.name)) ||
+            (c.speed !== undefined &&
+              (!Number.isFinite(c.speed) || c.speed <= 0)) ||
             !Number.isFinite(c.time) ||
             c.time < 0 ||
             (j > 0 && p.cues[j - 1].time >= c.time) ||
-            (c.frame !== undefined &&
-              (!Number.isInteger(c.frame) || c.frame < 0)),
+            (c.frame != null && (!Number.isInteger(c.frame) || c.frame < 0)),
         )
       )
         throw Error("Invalid animated sprite");

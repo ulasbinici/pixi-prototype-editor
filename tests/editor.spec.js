@@ -705,14 +705,11 @@ test("animated sprites, custom clips and frame keys", async ({ page }) => {
   const reopen = async (buffer) => {
     await page.getByTitle("New scene").click();
     await page.getByRole("dialog").getByText("Create scene").click();
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "scene.zip",
-        mimeType: "application/zip",
-        buffer,
-      });
+    await page.locator("input[type=file]").first().setInputFiles({
+      name: "scene.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Open project" })
@@ -752,6 +749,8 @@ test("animated sprites, custom clips and frame keys", async ({ page }) => {
   await page.getByLabel("Playhead seconds").press("Tab");
   await page.getByTitle("Add animation key").click();
   await page.getByLabel("Key animation").selectOption("Flame");
+  await page.getByText("Save key").click();
+  await page.getByTitle("Add frame key").click();
   await page
     .getByLabel("Key frame", { exact: true })
     .selectOption({ index: 3 });
@@ -786,10 +785,77 @@ test("scrub the sample warp sequence in both directions", async ({ page }) => {
   await page.locator(".row .name").filter({ hasText: "Warp Gate" }).click();
   await page.getByText("Timeline", { exact: true }).click();
   const seconds = page.getByLabel("Playhead seconds");
-  for (const [time, name] of [["1", "Sparkle"], ["1.5", "Portal"], ["0", "Coin"]]) {
+  for (const [time, name] of [
+    ["1", "Sparkle"],
+    ["1.5", "Portal"],
+    ["0", "Coin"],
+  ]) {
     await seconds.fill(time);
     await seconds.press("Tab");
     await expect(page.getByText(name + " · " + name + "_01.png")).toBeVisible();
   }
+  expect(errors).toEqual([]);
+
+  const at = async (t) => {
+    await seconds.fill(String(t));
+    await seconds.press("Tab");
+  };
+  const save = () => page.getByText("Save key", { exact: true }).click();
+  await at(0.25);
+  await page.locator(".keyActions").getByText("+ Speed").click();
+  await page.getByLabel("Key speed").fill("2");
+  await save();
+  await at(0.5);
+  await expect(page.getByText("Coin · Coin_10.png")).toBeVisible();
+  await page.getByTitle("Add frame key").click();
+  await page.getByTitle("Hold frame 5").click();
+  await save();
+  await at(0.75);
+  await expect(page.getByText("Coin · Coin_05.png")).toBeVisible();
+  await page.getByTitle("Add frame key").click();
+  await page
+    .getByLabel("Key frame", { exact: true })
+    .selectOption({ index: 0 });
+  await save();
+  await at(0.875);
+  await expect(page.getByText("Coin · Coin_08.png")).toBeVisible();
+  await page
+    .getByTitle("Edit speed key 1", { exact: true })
+    .click({ button: "right" });
+  await page.getByText("Delete key").click();
+  await expect(
+    page.getByTitle("Edit animation key 1", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByTitle("Edit speed key 1", { exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByLabel("Scrub animation", { exact: true })
+    .dblclick({ position: { x: 30, y: 15 } });
+  await page.getByLabel("Key animation").selectOption("Flame");
+  await save();
+
+  await expect(
+    page.locator(".fxBlock").filter({ hasText: "Flame" }),
+  ).toHaveCount(1);
+  await page.getByTitle("Edit frame key 0.5").click();
+  await page.getByRole("dialog").getByText("Duplicate").click();
+  await save();
+  const copy = page.getByTitle("Edit frame key 0.6", { exact: true });
+  await expect(copy).toBeVisible();
+  const box = await copy.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 65, box.y + box.height / 2, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  await expect(copy).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const moved = page.locator(".fx .keypoint.picked");
+  await expect(moved).toHaveCount(1);
+  await moved.press("Delete");
+  await expect(page.locator('[title^="Edit frame key"]')).toHaveCount(2);
+  await page.screenshot({ path: "test-results/sequence.png" });
   expect(errors).toEqual([]);
 });

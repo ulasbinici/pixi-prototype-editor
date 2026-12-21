@@ -770,24 +770,130 @@
     });
   }
   const selectedAsset = $derived(obj?.asset);
-  function editCue(c?: Cue) {
-    if (!live || !obj?.playback || blocked(obj)) return;
-    playing = false;
-    cue = c;
-    draftCue = c
-      ? { ...c }
-      : { time: round(time), name: live.name, speed: obj.playback.speed };
+  const cueLabels = { name: "Animation", frame: "Frame", speed: "Speed" };
+  type Channel = keyof typeof cueLabels;
+  const channelsFX = Object.keys(cueLabels) as Channel[];
+  let channel = $state<Channel>("name");
+  const draftState = $derived(
+    editingCue && obj?.playback && sourceAsset
+      ? sequenceAt(sourceAsset, obj.playback, draftCue.time)
+      : undefined,
+  );
+  const conflict = $derived(
+    editingCue &&
+      obj?.playback?.cues.some(
+        (c) =>
+          c !== cue &&
+          c.time === round(draftCue.time) &&
+          c[channel] !== undefined,
+      ),
+  );
+  function editCue(k: Channel, at = time, frame?: number) {
+    if (!obj?.playback || !sourceAsset || blocked(obj)) return;
+    const t = round(at);
+    tab = "Timeline";
+    seek(t);
+    channel = k;
+    cue = obj.playback.cues.find((c) => c.time === t && c[k] !== undefined);
+    const state = sequenceAt(sourceAsset, obj.playback, t);
+    draftCue = {
+      time: t,
+      name: state.name,
+      speed: state.speed,
+      frame: frame ?? (cue ? cue.frame : state.frame),
+    };
     editingCue = true;
   }
-  function saveCue(remove = false) {
-    const t = round(draftCue.time);
-    const list = obj!.playback!.cues.filter((c) => c !== cue && c.time !== t);
-    if (!remove) list.push({ ...draftCue, time: t });
+  function writeCue(k: Channel, old: Cue | undefined, next?: Cue) {
+    if (!obj?.playback || blocked(obj)) return;
+    const list = obj.playback.cues
+      .map((c) => {
+        const copy = { ...c };
+        if (c === old) delete copy[k];
+        return copy;
+      })
+      .filter((c) => channelsFX.some((key) => c[key] !== undefined));
+    if (next) {
+      const t = round(next.time);
+      const target = list.find((c) => c.time === t);
+      if (target?.[k] !== undefined) {
+        notify("This key already exists");
+        return;
+      }
+      const patch = { time: t, [k]: next[k] };
+      if (target) Object.assign(target, patch);
+      else list.push(patch);
+    }
+    const t = next?.time ?? old!.time;
     settings({ cues: list.sort((a, b) => a.time - b.time) });
     editingCue = false;
     length = Math.max(length, Math.ceil(t));
     seek(t);
   }
+  function duplicateCue() {
+    cue = undefined;
+    let t = round(draftCue.time + 0.1);
+    while (
+      obj?.playback?.cues.some((c) => c.time === t && c[channel] !== undefined)
+    )
+      t = round(t + 0.1);
+    draftCue.time = t;
+  }
+  let movingCue = $state.raw<{ key: Channel; c: Cue; t: number } | undefined>();
+  let skipClick = false;
+  function dragCue(e: PointerEvent, k: Channel, c: Cue) {
+    if (e.button !== 0 || !obj || blocked(obj)) return;
+    skipClick = false;
+    const button = e.currentTarget as HTMLButtonElement;
+    const width = button.parentElement!.getBoundingClientRect().width;
+    button.setPointerCapture(e.pointerId);
+    seek(c.time);
+    drag = (m) => {
+      if (Math.abs(m.clientX - e.clientX) < 3 && !movingCue) return;
+      const t = Math.min(
+        span,
+        Math.max(
+          0,
+          Math.round(
+            (c.time + ((m.clientX - e.clientX) * span) / width) * 100,
+          ) / 100,
+        ),
+      );
+      movingCue = { key: k, c, t };
+      seek(t);
+    };
+  }
+  function dropCue() {
+    drag = undefined;
+    if (!movingCue) return;
+    const { key, c, t } = movingCue;
+    movingCue = undefined;
+    skipClick = true;
+    if (t !== c.time) writeCue(key, c, { ...c, time: t });
+  }
+  const fxRows = $derived(
+    channelsFX.map((k) => ({
+      k,
+      label: cueLabels[k],
+      points: (obj?.playback?.cues ?? [])
+        .filter((c) => c[k] !== undefined)
+        .map((c) => ({
+          c,
+          pos: movingCue?.key === k && movingCue.c === c ? movingCue.t : c.time,
+        })),
+    })),
+  );
+  const fxBlocks = $derived.by(() => {
+    const p = obj?.playback;
+    if (!p) return [];
+    const starts = [
+      { time: 0, name: p.name },
+      ...p.cues.filter((c) => c.name !== undefined),
+    ];
+    return starts
+      .map((c, i) => ({ ...c, width: (starts[i + 1]?.time ?? span) - c.time }))
+      .filter((c) => c.width > 0);
+  });
   function browseSheet(id: string) {
     anchorFrame = "";
     selectedFrames = [];
@@ -1420,8 +1526,11 @@
 <svelte:window
   onkeydown={key}
   onpointermove={(e) => drag?.(e)}
-  onpointerup={() => (drag = undefined)}
-  onpointercancel={() => (drag = undefined)}
+  onpointerup={dropCue}
+  onpointercancel={() => {
+    drag = undefined;
+    movingCue = undefined;
+  }}
   ondragover={(e) => e.preventDefault()}
   ondrop={(e) => e.preventDefault()}
 />
@@ -2166,6 +2275,8 @@
                   playing={playing && solo}
                   settings={soloSettings}
                   change={settings}
+                  keyAt={editCue}
+                  locked={blocked(obj)}
                   {reorder}
                   toggle={previewClip}
                   {stop}
@@ -2437,7 +2548,7 @@
               disabled={!selectedFrames.length}
               onclick={() => {
                 if (adding && obj?.playback) {
-                  const name = obj.playback.name;
+                  const name = live?.name ?? obj.playback.name;
                   reorder(name, [
                     ...sheet!.animations![name],
                     ...selectedFrames,
@@ -2673,38 +2784,101 @@
               </button>
             </div>
             {#if obj.playback && live}
-              <div class="line">
-                <div class="property">
-                  <button
-                    title="Add animation key"
-                    onclick={() =>
-                      editCue(
-                        obj?.playback?.cues.find((c) => c.time === round(time)),
-                      )}
-                  >
-                    ◆
-                  </button><span>{live.name} · {live.frame + 1}</span>
-                </div>
-                <div class="lane">
-                  <button
-                    class="surface"
-                    aria-label="Scrub animation"
-                    onpointerdown={scrub}
-                  ></button>
-                  {#each obj.playback.cues as c}<button
-                      class="keypoint"
-                      style:left={(100 * c.time) / span + "%"}
-                      title={"Edit animation key " + c.time}
-                      onclick={() => {
-                        seek(c.time);
-                        editCue(c);
-                      }}
+              {#each fxRows as { k, label, points }}
+                <div class="line fx">
+                  <div class="property">
+                    <button
+                      class="fxAdd"
+                      disabled={blocked(obj)}
+                      title={"Add " + label.toLowerCase() + " key"}
+                      onclick={() => editCue(k)}
                     >
-                      ◆
-                    </button>{/each}
-                  <mark style:left={(100 * time) / span + "%"}></mark>
+                      <span>
+                        {points.some(({ pos }) => pos === round(time))
+                          ? "◆"
+                          : "+"}
+                      </span>{label}
+                    </button>
+                    <code>
+                      {k === "name"
+                        ? live.name
+                        : k === "speed"
+                          ? live.speed + "×"
+                          : (live.held ? "Ⅱ " : "") + (live.frame + 1)}
+                    </code>
+                  </div>
+                  <div class="lane">
+                    {#if k === "name"}
+                      {#each fxBlocks as block, i}
+                        <span
+                          class={["fxBlock", { alt: i % 2 === 1 }]}
+                          style:left={(100 * block.time) / span + "%"}
+                          style:width={(100 * block.width) / span + "%"}
+                        >
+                          {block.name}
+                        </span>
+                      {/each}
+                    {/if}
+                    <button
+                      class="surface"
+                      disabled={blocked(obj)}
+                      aria-label={"Scrub " + label.toLowerCase()}
+                      title="Double-click or right-click to add a key"
+                      onpointerdown={(e) => {
+                        if (e.button === 0) scrub(e);
+                      }}
+                      ondblclick={(e) => editCue(k, atPointer(e))}
+                      oncontextmenu={(e) => {
+                        e.preventDefault();
+                        editCue(k, atPointer(e));
+                      }}
+                    ></button>
+                    {#each points as { c, pos }, i}
+                      {#if k !== "name"}
+                        <span
+                          class="fxValue"
+                          style:left={(100 * pos) / span + "%"}
+                          style:width={(100 *
+                            Math.max(0, (points[i + 1]?.pos ?? span) - pos)) /
+                            span +
+                            "%"}
+                        >
+                          {k === "speed"
+                            ? c.speed + "×"
+                            : c.frame == null
+                              ? "Play"
+                              : "Hold " + (c.frame + 1)}
+                        </span>
+                      {/if}
+                      <button
+                        class={["keypoint", { picked: round(time) === pos }]}
+                        disabled={blocked(obj)}
+                        style:left={(100 * pos) / span + "%"}
+                        title={"Edit " + label.toLowerCase() + " key " + c.time}
+                        onpointerdown={(e) => dragCue(e, k, c)}
+                        oncontextmenu={(e) => {
+                          e.preventDefault();
+                          editCue(k, c.time);
+                        }}
+                        onkeydown={(e) => {
+                          if (e.key === "Delete") {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            writeCue(k, c);
+                          }
+                        }}
+                        onclick={(e) => {
+                          if (!skipClick || !e.detail) editCue(k, c.time);
+                          skipClick = false;
+                        }}
+                      >
+                        ◆
+                      </button>
+                    {/each}
+                    <mark style:left={(100 * time) / span + "%"}></mark>
+                  </div>
                 </div>
-              </div>
+              {/each}
             {/if}
             {#each fields as f}
               <div class={["line", { highlight: field === f }]}>
@@ -2951,48 +3125,81 @@
         Name already in use.
       </p>{/if}
   </Modal>
-{:else if editingCue && sourceAsset?.animations}
+{:else if editingCue && sourceAsset?.animations && draftState}
   <Modal
-    title="Animation key"
+    title={cueLabels[channel] + " key"}
     action="Save key"
     cancel={() => (editingCue = false)}
-    accept={() => saveCue()}
-    disabled={!(draftCue.time >= 0 && draftCue.speed > 0)}
+    accept={() => writeCue(channel, cue, draftCue)}
+    disabled={!!conflict ||
+      !Number.isFinite(draftCue.time) ||
+      draftCue.time < 0 ||
+      (channel === "speed" && !(draftCue.speed! > 0)) ||
+      (channel === "frame" &&
+        draftCue.frame != null &&
+        draftCue.frame >= draftState.frames.length)}
   >
     <label>
       Time<input type="number" min="0" step=".01" bind:value={draftCue.time} />
     </label>
-    <label>
-      Animation<select
-        aria-label="Key animation"
-        bind:value={draftCue.name}
-        onchange={() => (draftCue.frame = undefined)}
-      >
-        {#each Object.keys(sourceAsset.animations) as name}<option>
-            {name}
-          </option>{/each}
-      </select>
-    </label>
-    <label>
-      Speed<input
-        type="number"
-        min=".01"
-        step=".1"
-        bind:value={draftCue.speed}
-      />
-    </label>
-    <label>
-      Frame<select aria-label="Key frame" bind:value={draftCue.frame}>
-        <option value={undefined}>Play sequence</option>
-        {#each sourceAsset.animations[draftCue.name] as frame, index}<option
-            value={index}
+    {#if channel === "name"}
+      <label>
+        Animation<select aria-label="Key animation" bind:value={draftCue.name}>
+          {#each Object.keys(sourceAsset.animations) as name}<option>
+              {name}
+            </option>{/each}
+        </select>
+      </label>
+    {:else if channel === "speed"}
+      <label>
+        Playback speed (×)<input
+          aria-label="Key speed"
+          type="number"
+          min=".01"
+          step=".01"
+          bind:value={draftCue.speed}
+        />
+      </label>
+    {:else}
+      <label>
+        Frame · {draftState.name}<select
+          aria-label="Key frame"
+          bind:value={draftCue.frame}
+        >
+          <option value={null}>Play sequence</option>
+          {#each draftState.frames as frame, index}<option value={index}>
+              Hold {index + 1} · {frame}
+            </option>{/each}
+        </select>
+      </label>
+      <div class="framePicker">
+        {#each draftState.frames as frame, i}
+          <button
+            type="button"
+            title={"Hold frame " + (i + 1)}
+            class={{ chosen: draftCue.frame === i }}
+            onclick={() => (draftCue.frame = i)}
           >
-            Hold {index + 1} · {frame}
-          </option>{/each}
-      </select>
-    </label>
-    {#snippet extra()}{#if cue}<button onclick={() => saveCue(true)}>
+            <canvas
+              {@attach thumbnail(
+                sourceAsset.id,
+                sourceAsset.frames!.find((f) => f.name === frame)!,
+              )}
+            ></canvas>{i + 1}
+          </button>
+        {/each}
+      </div>
+    {/if}
+    {#if conflict}<p>
+        There's already a {cueLabels[channel]} key here. Choose another time.
+      </p>{/if}
+    {#snippet extra()}
+      {#if cue}
+        <button type="button" onclick={() => writeCue(channel, cue)}>
           Delete key
-        </button>{/if}{/snippet}
+        </button>
+        <button type="button" onclick={duplicateCue}>Duplicate</button>
+      {/if}
+    {/snippet}
   </Modal>
 {/if}
