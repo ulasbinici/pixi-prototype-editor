@@ -18,6 +18,7 @@
     Group,
     Ungroup,
     Crosshair,
+    Shapes,
     Orbit,
     FolderOpen,
     Save,
@@ -69,7 +70,9 @@
   import {
     check,
     tree,
-    fields,
+    channels,
+    shapes,
+    type Shape,
     type Scene,
     type Item,
     type Field,
@@ -132,6 +135,7 @@
   }
   function select(id = "") {
     selection = id ? [id] : [];
+    field = "x";
     selected = id;
     clipId = "";
     stop();
@@ -190,6 +194,7 @@
   let field = $state<Field>("x");
   let length = $state(3);
   const span = $derived(Math.max(length, Math.ceil(end)));
+  const fields = $derived(channels(obj));
   const tracks = $derived(
     new Map(fields.map((f) => [f, obj ? readTrack(s, obj, f) : []])),
   );
@@ -231,11 +236,11 @@
     const k = {
       id: found?.id ?? (at === 0 ? "base-" + f : uid()),
       time: at,
-      value: v ?? sample(list, at, obj[f]),
+      value: v ?? sample(list, at, obj[f] ?? 0),
       ease: found?.ease ?? "none",
     };
     if (!list.length && at > 0)
-      list.push({ id: "base-" + f, time: 0, value: obj[f], ease: "none" });
+      list.push({ id: "base-" + f, time: 0, value: obj[f] ?? 0, ease: "none" });
     if (found) list.splice(list.indexOf(found), 1);
     list.push(k);
     saveTrack(
@@ -244,7 +249,7 @@
     );
     focusKey(f, k);
   }
-  function property(k: (typeof props)[number], n: number) {
+  function property(k: (typeof props)[number] | Field, n: number) {
     if (!Number.isFinite(n)) return;
     const v = number(k, n);
     if (
@@ -732,6 +737,59 @@
         Math.max(0, Math.min(s.height, y)),
       );
   }
+  let shapeMenu = $state(false),
+    shape = $state<Shape>("Rectangle");
+  function startShape(x: number, y: number) {
+    const i: Item = {
+      ...sprite("", shape, x, y),
+      shape,
+      width: 160,
+      height: 120,
+      radius: 18,
+      sides: shape === "Star" ? 5 : 6,
+      filled: true,
+      fill: "#65e6c1",
+      fillAlpha: 1,
+      stroke: "#ffffff",
+      strokeWidth: shape === "Line" ? 6 : 0,
+      strokeAlign: 0.5,
+    };
+    update((d) => d.items.push(i));
+    select(i.id);
+    setTool("v");
+    const box = stage.getBoundingClientRect();
+    drag = (m) => {
+      const dx = (m.clientX - box.left) / z - x,
+        dy = (m.clientY - box.top) / z - y;
+      if (Math.hypot(dx, dy) < 3) return;
+      if (i.shape === "Line")
+        edit(
+          {
+            width: Math.hypot(dx, dy),
+            rotation: (Math.atan2(dy, dx) * 180) / Math.PI,
+            x: x + dx / 2,
+            y: y + dy / 2,
+          },
+          i.id,
+          false,
+        );
+      else {
+        const w = Math.max(1, Math.abs(dx)),
+          h =
+            i.shape === "Circle" || m.shiftKey ? w : Math.max(1, Math.abs(dy));
+        edit(
+          {
+            width: round(w),
+            height: round(h),
+            x: round(x + (Math.sign(dx) * w) / 2),
+            y: round(y + ((dy < 0 ? -1 : 1) * h) / 2),
+          },
+          i.id,
+          false,
+        );
+      }
+    };
+  }
   function pointer(e: PointerEvent) {
     if (!ready) return;
     const { clientX: x, clientY: y } = e;
@@ -746,6 +804,10 @@
     }
     if (e.button !== 0 || preview) return;
     const box = stage.getBoundingClientRect();
+    if (tool === "draw") {
+      startShape((x - box.left) / z, (y - box.top) / z);
+      return;
+    }
     const target = hit(s, (x - box.left) / z, (y - box.top) / z);
     if (e.ctrlKey || e.shiftKey || e.metaKey) {
       if (target) pick(target.id, e);
@@ -973,7 +1035,11 @@
       toggle();
       e.preventDefault();
     } else if (e.key === "Delete") remove();
-    else if (e.key === "Escape") select();
+    else if (e.key === "Escape") {
+      shapeMenu = false;
+      setTool("v");
+      select();
+    }
   }
   const props = [
     "x",
@@ -993,8 +1059,10 @@
     "Anchor Y",
     "Alpha",
   ];
-  function number(k: (typeof props)[number], n: number) {
-    return ["anchorX", "anchorY", "alpha"].includes(k)
+  function number(k: (typeof props)[number] | Field, n: number) {
+    if (["width", "height"].includes(k)) return Math.max(1, n);
+    if (["strokeWidth", "radius"].includes(k)) return Math.max(0, n);
+    return ["anchorX", "anchorY", "alpha", "fillAlpha"].includes(k)
       ? Math.min(1, Math.max(0, n))
       : k === "scale"
         ? Math.max(0.01, n)
@@ -1142,6 +1210,27 @@
     <button title="Add sprite" onclick={() => files.click()}>
       <ImagePlus />
     </button>
+    <button
+      title="Graphics"
+      class={{ active: shapeMenu || tool === "draw" }}
+      onclick={() => (shapeMenu = !shapeMenu)}
+    >
+      <Shapes />
+    </button>
+    {#if shapeMenu}<div class="shapeMenu">
+        {#each shapes as kind, j}<button
+            onclick={() => {
+              shape = kind;
+              stop();
+              select();
+              setTool("draw");
+              shapeMenu = false;
+            }}
+          >
+            {["▭", "▢", "○", "⬭", "⬡", "☆", "╱"][j]}
+            {kind}
+          </button>{/each}
+      </div>{/if}
     <button title="New container" onclick={() => createGroup(true)}>
       <FolderPlus />
     </button>
@@ -1266,7 +1355,8 @@
             ondragend={endMove}
             onclick={(e) => pick(i.id, e)}
           >
-            {#if i.group}<Folder />{:else}<Picture />{/if}<span>{i.name}</span>
+            {#if i.group}<Folder />{:else if i.shape}<Shapes />{:else}<Picture
+              />{/if}<span>{i.name}</span>
           </button>
           <button
             title="Lock"
@@ -1336,7 +1426,7 @@
     </div>
     <div
       role="application"
-      class={["viewport", { hand }]}
+      class={["viewport", { hand, drawing: tool === "draw" }]}
       bind:clientWidth={vw}
       bind:clientHeight={vh}
       onpointerdown={pointer}
@@ -1479,7 +1569,9 @@
             Drop PNG or WebP here
           </div>{/if}
       </div>
-      {#if message}<div class="notice">{message}</div>{/if}
+      {#if tool === "draw"}<div class="notice">
+          {shape} · Drag to draw · Esc to cancel
+        </div>{:else if message}<div class="notice">{message}</div>{/if}
     </div>
   </section>
 
@@ -1488,7 +1580,8 @@
     {#if obj}
       <div class="panel">
         <div class="identity">
-          {#if obj.group}<Folder />{:else if region}<canvas
+          {#if obj.group}<Folder />{:else if obj.shape}<Shapes
+            />{:else if region}<canvas
               class="thumb"
               {@attach thumbnail(obj.asset, region)}
             ></canvas>{:else}<img
@@ -1501,7 +1594,65 @@
           />
         </div>
         <fieldset disabled={blocked(obj)}>
-          {#if !obj.group}
+          {#if obj.shape}
+            <h4>{obj.shape}</h4>
+            {#each fields.slice(5) as k}
+              <div class="propfield detail">
+                {@render keyButton(k)}<label>
+                  {names[k]}<input
+                    type="number"
+                    step={k === "fillAlpha" ? 0.05 : 1}
+                    value={value(k)}
+                    onchange={(e) => property(k, e.currentTarget.valueAsNumber)}
+                  />
+                </label>
+              </div>
+            {/each}
+            {#if obj.shape === "Star" || obj.shape === "Polygon"}<label>
+                Points<input
+                  type="number"
+                  min="3"
+                  max="32"
+                  value={obj.sides}
+                  onchange={(e) =>
+                    edit({
+                      sides: Math.min(
+                        32,
+                        Math.max(3, +e.currentTarget.value || 3),
+                      ),
+                    })}
+                />
+              </label>{/if}
+            {#if obj.shape !== "Line"}<label>
+                Fill<input
+                  type="checkbox"
+                  checked={obj.filled}
+                  onchange={(e) => edit({ filled: e.currentTarget.checked })}
+                /><input
+                  aria-label="Fill color"
+                  type="color"
+                  value={obj.fill}
+                  onchange={(e) => edit({ fill: e.currentTarget.value })}
+                />
+              </label>{/if}
+            <label>
+              Stroke<input
+                type="color"
+                value={obj.stroke}
+                onchange={(e) => edit({ stroke: e.currentTarget.value })}
+              />
+            </label>
+            <label>
+              Alignment<select
+                value={obj.strokeAlign}
+                onchange={(e) => edit({ strokeAlign: +e.currentTarget.value })}
+              >
+                <option value={0}>Inside</option><option value={0.5}>
+                  Center
+                </option><option value={1}>Outside</option>
+              </select>
+            </label>
+          {:else if !obj.group}
             <label>
               Texture<select
                 aria-label="Texture source"

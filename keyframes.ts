@@ -8,6 +8,11 @@ export const names = {
   rotation: "Rotation",
   scale: "Scale",
   alpha: "Alpha",
+  width: "Width",
+  height: "Height",
+  radius: "Radius",
+  fillAlpha: "Fill opacity",
+  strokeWidth: "Stroke width",
 };
 export const eases = [
   "none",
@@ -30,7 +35,7 @@ export function readTrack(s: Scene, item: Item, field: Field): Frame[] {
     .sort((a, b) => a.start - b.start);
   if (!clips.length && !item.keyed?.includes(field)) return [];
   const keys = [
-    { id: "base-" + field, time: 0, value: item[field], ease: "none" },
+    { id: "base-" + field, time: 0, value: item[field] ?? 0, ease: "none" },
   ];
   for (const c of clips) {
     const last = keys[keys.length - 1];

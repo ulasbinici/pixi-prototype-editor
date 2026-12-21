@@ -5,6 +5,7 @@ import {
   atlasJSON,
   resolveSheets,
   player,
+  geometry,
   check,
   validateRegions,
   type Scene,
@@ -86,6 +87,7 @@ export function bounds(s: Scene, item: Item, relative = false) {
   };
 }
 function dimensions(s: Scene, i: Item) {
+  if (i.shape) return geometry(i);
   if (i.frame) {
     const frame = s.assets
       .find((a) => a.id === i.asset)!
@@ -162,7 +164,8 @@ export async function openProject(file: File) {
     replacements.set(a.id, key);
     a.id = key;
   }
-  for (const i of s.items) if (!i.group) i.asset = replacements.get(i.asset)!;
+  for (const i of s.items)
+    if (!i.group && i.asset) i.asset = replacements.get(i.asset)!;
   return s;
 }
 export function prune(keep: Set<string>) {

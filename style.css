@@ -835,3 +835,33 @@ canvas.thumb {
 .tabs {
   overflow-x: auto;
 }
+.shapeMenu {
+  position: fixed;
+  left: 48px;
+  top: 220px;
+  background: var(--bg);
+  padding: 6px;
+  z-index: 4;
+  box-shadow: 0 5px 25px #0008;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.shapeMenu button {
+  width: 100%;
+  justify-content: start;
+}
+.drawing {
+  cursor: crosshair;
+}
+.detail {
+  padding-right: 24px;
+}
+.detail .keyadd {
+  top: 4px;
+}
+nav {
+  gap: 3px;
+}
+nav button {
+  padding: 6px;
+}

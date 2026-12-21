@@ -441,3 +441,57 @@ test("ungroup confirms deletion of container tracks only and undoes in one step"
   await page.keyboard.press("Control+z");
   expect(await snapshot()).toEqual(before);
 });
+test("draw and animate vector shapes", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.locator(".bounds")).toBeVisible();
+  const save = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByTitle("Save project ZIP").click();
+    return readFile(await (await pending).path());
+  };
+  const reopen = async (buffer) => {
+    await page.getByTitle("New scene").click();
+    await page.getByRole("dialog").getByText("Create scene").click();
+    await page
+      .locator("input[type=file]")
+      .first()
+      .setInputFiles({
+        name: "scene.zip",
+        mimeType: "application/zip",
+        buffer,
+      });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Open project" })
+      .click();
+  };
+  await page.getByTitle("Graphics", { exact: true }).click();
+  await page.getByText("Star", { exact: false }).last().click();
+  const b = await page.locator(".stage").boundingBox();
+  await page.mouse.move(b.x + 50, b.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 134, b.y + 130);
+  await page.mouse.up();
+  await expect(page.getByLabel("Object name")).toHaveValue("Star");
+  await page.getByTitle("Keyframe Width").click();
+  await page.getByLabel("Playhead seconds").fill("1");
+  await page.getByLabel("Playhead seconds").press("Tab");
+  await page.getByTitle("Keyframe Width").click();
+  await page.getByLabel("Key value").fill("340");
+  await page.getByLabel("Key value").press("Tab");
+  const data = await save();
+  expect(
+    JSON.parse(strFromU8(unzipSync(data)["scene.json"])).clips.at(-1).to,
+  ).toBe(340);
+  await reopen(data);
+  await expect(page.getByLabel("Object name")).toHaveValue("Star");
+  expect(errors).toEqual([]);
+});

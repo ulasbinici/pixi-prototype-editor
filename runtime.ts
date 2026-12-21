@@ -1,4 +1,11 @@
-import { Rectangle, Container, RenderLayer, Sprite, Texture } from "pixi.js";
+import {
+  Graphics,
+  Rectangle,
+  Container,
+  RenderLayer,
+  Sprite,
+  Texture,
+} from "pixi.js";
 import { gsap } from "gsap";
 
 export type Region = {
@@ -61,7 +68,28 @@ function regionTexture(sheet: Texture, f: Region) {
     rotate: f.rotated ? 2 : 0,
   });
 }
+export const shapes = [
+  "Rectangle",
+  "Rounded rectangle",
+  "Circle",
+  "Ellipse",
+  "Polygon",
+  "Star",
+  "Line",
+] as const;
+export type Shape = (typeof shapes)[number];
 export type Item = {
+  shape?: Shape;
+  width?: number;
+  height?: number;
+  radius?: number;
+  sides?: number;
+  fill?: string;
+  filled?: boolean;
+  fillAlpha?: number;
+  stroke?: string;
+  strokeWidth?: number;
+  strokeAlign?: number;
   stretchX?: number;
   stretchY?: number;
   pivotX?: number;
@@ -87,7 +115,17 @@ export type Item = {
   visible: boolean;
   locked: boolean;
 };
-export type Field = "x" | "y" | "scale" | "rotation" | "alpha";
+export type Field =
+  | "x"
+  | "y"
+  | "scale"
+  | "rotation"
+  | "alpha"
+  | "width"
+  | "height"
+  | "radius"
+  | "strokeWidth"
+  | "fillAlpha";
 export type Clip = {
   id: string;
   target: string;
@@ -109,6 +147,83 @@ export type Scene = {
   clips: Clip[];
 };
 export const fields: Field[] = ["x", "y", "scale", "rotation", "alpha"];
+export function channels(i?: Item): Field[] {
+  const result = [...fields];
+  if (i?.shape) {
+    result.push("width");
+    if (i.shape !== "Circle" && i.shape !== "Line") result.push("height");
+    if (i.shape === "Rounded rectangle") result.push("radius");
+    if (i.shape !== "Line") result.push("fillAlpha");
+    result.push("strokeWidth");
+  }
+  return result;
+}
+export function geometry(i: Item) {
+  const w = Math.max(1, i.width ?? 1);
+  return [
+    w,
+    i.shape === "Line"
+      ? Math.max(1, i.strokeWidth ?? 1)
+      : i.shape === "Circle"
+        ? w
+        : Math.max(1, i.height ?? 1),
+  ];
+}
+function drawShape(g: Graphics, i: Item) {
+  const [w, h] = geometry(i),
+    x = -i.anchorX * w,
+    y = -i.anchorY * h;
+  const cx = x + w / 2,
+    cy = y + h / 2;
+  g.clear();
+  switch (i.shape) {
+    case "Line":
+      g.moveTo(x, cy).lineTo(x + w, cy);
+      break;
+    case "Rectangle":
+      g.rect(x, y, w, h);
+      break;
+    case "Rounded rectangle":
+      g.roundRect(
+        x,
+        y,
+        w,
+        h,
+        Math.max(0, Math.min(i.radius ?? 0, w / 2, h / 2)),
+      );
+      break;
+    case "Circle":
+    case "Ellipse":
+      g.ellipse(cx, cy, w / 2, h / 2);
+      break;
+    default: {
+      const star = i.shape === "Star",
+        count =
+          Math.max(3, Math.min(32, Math.round(i.sides ?? 5))) * (star ? 2 : 1);
+      const points = [];
+      for (let j = 0; j < count; j++) {
+        const angle = (2 * Math.PI * j) / count - Math.PI / 2,
+          ratio = star && j % 2 ? 0.46 : 1;
+        points.push(
+          cx + ((Math.cos(angle) * w) / 2) * ratio,
+          cy + ((Math.sin(angle) * h) / 2) * ratio,
+        );
+      }
+      g.poly(points, true);
+    }
+  }
+  if (i.filled && i.shape !== "Line")
+    g.fill({
+      color: i.fill,
+      alpha: Math.min(1, Math.max(0, i.fillAlpha ?? 1)),
+    });
+  if (i.strokeWidth && i.strokeWidth > 0)
+    g.stroke({
+      width: i.strokeWidth,
+      color: i.stroke,
+      alignment: i.strokeAlign,
+    });
+}
 export function tree(s: Scene, collapsed: string[] = [], front = false) {
   const children = new Map<string | undefined, Item[]>();
   for (const i of s.items) {
@@ -150,6 +265,7 @@ export function check(s: Scene) {
     s.items.some(
       (i) =>
         (!i.group &&
+          !i.shape &&
           !s.assets.some(
             (a) =>
               a.id === i.asset &&
@@ -175,7 +291,7 @@ export function check(s: Scene) {
     s.clips.some(
       (c) =>
         !ids.has(c.target) ||
-        !fields.includes(c.field) ||
+        !channels(s.items.find((i) => i.id === c.target)).includes(c.field) ||
         ![c.start, c.duration, c.to].every(Number.isFinite) ||
         c.duration <= 0 ||
         c.start < 0,
@@ -196,6 +312,7 @@ export function check(s: Scene) {
       throw Error("Clips on the same property cannot overlap");
 }
 export function pose(p: Container, i: Item) {
+  if (p instanceof Graphics) drawShape(p, i);
   p.position.set(i.x, i.y);
   p.scale.set(i.scale * (i.stretchX ?? 1), i.scale * (i.stretchY ?? 1));
   p.skew.set(i.skewX ?? 0, 0);
@@ -235,8 +352,15 @@ export function player(s: Scene, textures: Map<string, Texture>) {
       }
       texture = cache.get(i.frame);
     }
-    if (!i.group && !texture) throw Error("Missing texture: " + i.name);
-    const p = parent.addChild(i.group ? new Container() : new Sprite(texture!));
+    if (!i.group && !i.shape && !texture)
+      throw Error("Missing texture: " + i.name);
+    const p = parent.addChild(
+      i.group
+        ? new Container()
+        : i.shape
+          ? new Graphics()
+          : new Sprite(texture!),
+    );
     pose(p, i);
     nodes.set(i.id, p);
     if (p instanceof Sprite) sprites.set(i.id, p);

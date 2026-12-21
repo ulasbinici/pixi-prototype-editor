@@ -139,9 +139,10 @@ export function reparent(s: Scene, i: Item, parent?: string) {
     }
   }
   for (const c of s.clips) {
-    if (c.target !== i.id || c.field === "alpha") continue;
+    if (c.target !== i.id || !["x", "y", "scale", "rotation"].includes(c.field))
+      continue;
     if (mixed && (c.field === "x" || c.field === "y")) continue;
-    c.to = convert({ ...i, [c.field]: c.to })[c.field];
+    c.to = convert({ ...i, [c.field]: c.to })[c.field as keyof Transform]!;
   }
   Object.assign(i, pose, { parent });
 }
