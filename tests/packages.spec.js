@@ -17,14 +17,21 @@ test("Package Manager controls standalone build dependencies", async ({
     });
   });
   await page.goto("http://localhost/");
-  for (const audio of [false, true]) {
+  for (const mode of ["lite", "audio", "physics"]) {
+    const audio = mode !== "lite",
+      physics = mode === "physics";
     await page.getByRole("button", { name: "Package Manager" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByPlaceholder("Search packages").fill("audio");
-    if (audio) await dialog.getByText("Enable Audio").click();
+    if (mode === "audio") await dialog.getByText("Enable Audio").click();
     await expect(
       dialog.getByText(audio ? "Disable Audio" : "Enable Audio"),
     ).toBeVisible();
+    if (physics) {
+      await dialog.getByPlaceholder("Search packages").fill("Rapier");
+      await dialog.getByText("Enable Rapier2D").click();
+      await expect(dialog.getByText("Disable Rapier2D")).toBeVisible();
+    }
     await dialog.getByLabel("Close").click();
     await page.locator("summary").filter({ hasText: "File" }).click();
     const event = page.waitForEvent("download");
@@ -33,7 +40,8 @@ test("Package Manager controls standalone build dependencies", async ({
     const deps = JSON.parse(strFromU8(files["package.json"])).dependencies;
     expect(Boolean(deps["@pixi/sound"])).toBe(audio);
     expect(deps["@esotericsoftware/spine-pixi-v8"]).toBeUndefined();
-    const root = info.outputPath(audio ? "audio" : "lite");
+    expect(Boolean(deps["@dimforge/rapier2d-compat"])).toBe(physics);
+    const root = info.outputPath(mode);
     for (const [path, data] of Object.entries(files)) {
       const dest = join(root, path);
       await mkdir(dirname(dest), { recursive: true });
@@ -48,6 +56,7 @@ test("Package Manager controls standalone build dependencies", async ({
       .flatMap((chunk) => Object.keys(chunk.modules ?? {}))
       .join(" ")
       .replaceAll("\\", "/");
+    expect(ids.includes("@dimforge/rapier2d-compat")).toBe(physics);
     expect(ids.includes("@pixi/sound")).toBe(audio);
     expect(ids).not.toContain("@esotericsoftware");
   }

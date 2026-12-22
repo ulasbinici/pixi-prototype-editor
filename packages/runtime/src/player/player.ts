@@ -1,3 +1,5 @@
+import { createPhysics } from "../components/physics";
+import { usesModule } from "@orbit/core";
 import { mountComponents } from "../components/native";
 import { cameraOf } from "@orbit/core";
 import { renderTiles } from "../components/tilemap";
@@ -195,6 +197,21 @@ export function player(
         override?.parallax,
       );
   }
+  const hasPhysics = usesModule(s, "physics").length > 0;
+  let physics: ReturnType<typeof createPhysics> | undefined;
+  function simulate(t: number) {
+    if (!hasPhysics) return;
+    const tick = Math.max(0, Math.round(t * 60));
+    if (!tick || tick < (physics?.tick ?? 0)) {
+      physics?.dispose();
+      physics = undefined;
+    }
+    if (!tick) return;
+    if (!Number.isSafeInteger(tick) || tick - (physics?.tick ?? 0) > 36000)
+      throw Error("Physics seek exceeds 10 minutes");
+    physics ??= createPhysics(s, nodes);
+    physics.advance(tick);
+  }
   function sync(t = timeline.time()) {
     for (const show of animations.values()) show(t);
     states.forEach((v, id) => pose(nodes.get(id)!, motionPose(v, t)));
@@ -210,13 +227,18 @@ export function player(
       }
       rope.update(item, source?.motion ?? item.motion, t);
     }
-    if (autoCamera) applyCamera();
+    if (autoCamera) {
+      simulate(t);
+      applyCamera();
+    }
   }
   sync(0);
   timeline.eventCallback("onUpdate", sync);
   return {
     container,
     applyCamera,
+    simulate,
+    getContacts: () => physics?.contacts ?? [],
     getActiveCamera: () => current?.id,
     setActiveCamera(id: string) {
       const item = activeCamera(s, id);
@@ -242,11 +264,12 @@ export function player(
     layers,
     timeline,
     seek(t: number, solo?: string, soloTime = 0) {
-      timeline.time(t);
+      timeline.time(t, true);
       sync(t);
       if (solo) animations.get(solo)?.(soloTime);
     },
     destroy() {
+      physics?.dispose();
       timeline.kill();
       for (const layer of layers.values()) layer.detachAll();
       components.dispose();

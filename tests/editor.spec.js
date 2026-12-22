@@ -2051,3 +2051,76 @@ test("valley tile layers track camera without drift", async ({ page }) => {
     [-160, -640, -768],
   ]);
 });
+
+test("Physics Lab seeks, lands, passes one-way tiles and detects sensors", async ({
+  page,
+}) => {
+  const root = "example-projects/physics-lab/",
+    name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const f of JSON.parse(data[name].toString()).files)
+    data[f] = await readFile(root + f);
+  const entry = await openRuntime(page, data);
+  const result = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const v = await loadProjectScene("demo.project.orbit");
+    const y = (id) => Math.round(v.nodes.get(id).y);
+    v.seek(1.5);
+    const values = ["Ground", "Landing", "Jump", "Pit"].map(y);
+    const contacts = v.getContacts().flatMap((c) => [c.a.kind, c.b.kind]);
+    v.seek(0.1);
+    const reset = y("Ground");
+    v.seek(1.5);
+    const again = y("Ground");
+    v.stop();
+    const start = y("Ground");
+    v.destroy();
+    return { values, contacts, reset, again, start };
+  }, entry.fileName);
+  expect(result.values.slice(0, 3)).toEqual([244, 148, 148]);
+  expect(result.values[3]).toBeGreaterThan(352);
+  expect(result.contacts).toEqual(
+    expect.arrayContaining(["Trigger", "Hazard", "One-way"]),
+  );
+  expect(result.reset).toBeLessThan(60);
+  expect(result.again).toBe(244);
+  expect(result.start).toBe(45);
+});
+
+test("Studio Physics Lab loads Rapier only on continuous play", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  const loads = [];
+  page.on("request", (r) => {
+    if (/rapier/i.test(r.url())) loads.push(r.url());
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/physics-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+
+  await page.getByText("Jump", { exact: true }).first().click();
+  await expect(page.getByLabel("Velocity Y (px/s)")).toHaveValue("-500");
+  const canvas = page.locator(".stage canvas").first();
+  const before = await canvas.screenshot();
+  expect(loads).toHaveLength(0);
+  await page.getByTitle("Play continuously / Pause").click();
+  await expect.poll(() => loads.length).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(before))
+    .toBe(false);
+  await page.getByTitle("Stop", { exact: true }).click();
+  expect(errors).toEqual([]);
+});

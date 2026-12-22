@@ -10,6 +10,7 @@ import {
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import {
+  activeModules,
   cameraPose,
   syncPackage,
   loadFolderFiles,
@@ -187,4 +188,22 @@ test("legacy camera and parallax migrate once and native files reopen", async ()
     cam.nativeComponents[0].properties.target = "missing";
     expect(() => check(s)).toThrow(/camera/);
   }
+});
+
+test("Rapier activation follows enabled components and rejects bad collider dimensions", () => {
+  const s = blank();
+  const c = makeNative("orbit.collider2d");
+  const item = {
+    ...sprite("", "Block", 40, 40),
+    group: true,
+    nativeComponents: [c],
+  };
+  s.items.push(item);
+  check(s);
+  expect(activeModules([s])).toEqual(["physics"]);
+  c.enabled = false;
+  expect(activeModules([s])).toEqual([]);
+  expect(activeModules([s], ["physics"])).toEqual(["physics"]);
+  c.properties.width = -1;
+  expect(() => check(s)).toThrow(/Collider2D/);
 });

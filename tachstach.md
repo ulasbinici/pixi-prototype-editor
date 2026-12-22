@@ -91,3 +91,9 @@ Tilemap collisions use an optional `collisions` array aligned with `cells`. A nu
 ## Native components · v0.10.6–14
 
 Core owns typed, serializable `nativeComponents` entries and upgrades legacy item data in memory. Runtime computes parallax on wrapper containers after resolving camera targets, resetting transforms before each seek. Built-ins use the existing PixiJS dependency. Studio passes snapshots to trusted scripts and validates playback commands. Script bindings stay in `components`. Standalone hosts can play authored camera and parallax data without evaluating project scripts.
+
+## Rapier2D · v0.11.0
+
+Studio dynamically imports @dimforge/rapier2d-compat 0.19.3. Runtime declares it as an optional peer. Package Manager can enable it explicitly. Enabled physics components also activate the module automatically. Developer ZIP generates provider imports and dependencies from the project module list.
+
+Runtime uses 100 pixels per meter, positive Y gravity of 9.81 m/s² and a 60 Hz fixed step. Adjacent collision cells of the same kind share a horizontal collider. One-way filtering reads pre-step body data. Backward seeks rebuild the world and replay from zero. A single catch-up is limited to 36,000 steps. Dispose the player to release the Rapier world and event queue.

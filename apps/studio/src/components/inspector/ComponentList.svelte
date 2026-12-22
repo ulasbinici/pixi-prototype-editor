@@ -121,7 +121,10 @@
       >
         <option
           value={type}
-          disabled={editor.obj.nativeComponents?.some((c) => c.type === type)}
+          disabled={(type === "orbit.rigidbody2d" && !!editor.obj.tilemap) ||
+            ((type === "orbit.rigidbody2d" || type === "orbit.collider2d") &&
+              !!editor.obj.parent) ||
+            editor.obj.nativeComponents?.some((c) => c.type === type)}
         >
           {nativeRegistry[type].label}
         </option>

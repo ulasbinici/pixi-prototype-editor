@@ -150,3 +150,13 @@ Select an object and open **Components → Add Component**. Search for Parallax 
 Parallax affects an object and its children during camera playback. Set X and Y independently from 0 (screen fixed during pan) to 1 (world speed) or up to 4 (faster foreground). Offsets use world pixels. Package Manager lists built-in components and their scene users. Try [Native Lab](example-projects/native-lab/README.md) for a scripted example.
 
 Older tilemap factors and item cameras convert when opening a project. Save a copy to retain the original format for older versions of Studio. The collision example remains available for testing level exports.
+
+## v0.11.0 · Optional 2D physics
+
+Use Components → Add Component on a scene root. Add Collider2D alone for a fixed obstacle. Add Rigidbody2D to simulate gravity and set an initial velocity in pixels per second. Positive Y points down. Switch Dynamic off to make a body fixed. A rigid body without a collider moves without contacts.
+
+Collider2D uses a box centered on the pivot with local width and height, friction, restitution and an optional sensor flag. On a tilemap it reads the collision grid. Solid blocks movement, One-way permits upward passage, and Hazard and Trigger report contacts without blocking motion. Painted metadata alone does not activate physics.
+
+Use Play continuously in Studio. Timeline preview leaves physics off. Stop restores the authored pose. In the standalone player, use play or seek and inspect getContacts() after each advance. Try [Physics Lab](example-projects/physics-lab/README.md).
+
+The first version uses root objects, axis-aligned boxes, locked rotation and fixed terrain. Keep collider layers at world parallax and avoid animating physics positions. Put animated artwork under a root body. Gameplay input and script callbacks are planned for the Gameplay SDK.

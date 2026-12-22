@@ -39,6 +39,7 @@ export function createRenderer(
     actions?: Map<string, ScriptAnimation>,
     camera = false,
     override?: { id?: string; zooms: Map<string, number> },
+    physics = false,
   ) {
     if (!view) return;
     view.seek(time, solo, soloTime);
@@ -55,6 +56,7 @@ export function createRenderer(
       if (a.loop || t < a.duration)
         view?.overrides.get(id)?.(t, a.name, a.loop);
     });
+    view.simulate(camera && physics ? time : 0);
     view.applyCamera(camera, override);
     app.render();
   }

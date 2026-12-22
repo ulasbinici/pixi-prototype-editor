@@ -6,6 +6,7 @@ export default defineConfig({
     rolldownOptions: {
       external: [
         "pixi.js",
+        "@dimforge/rapier2d-compat",
         "@pixi/sound",
         "@esotericsoftware/spine-pixi-v8",
         "gsap",

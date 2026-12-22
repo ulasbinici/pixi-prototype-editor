@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.10.14 · Component example and migration tests**
+**Current milestone: v0.11.0 · Optional Rapier2D physics**
 
-**Next milestone: v0.11 · Physics — Rapier2D**
+**Next milestone: v0.12 · Gameplay SDK**
 
 ## Completed
 
@@ -38,12 +38,12 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.10.12 | Script component access | [Features](features.md) |
 | v0.10.13 | Package Manager component catalog | [Features](features.md) |
 | v0.10.14 | Component example and migration tests | [Native Lab](example-projects/native-lab/README.md) |
+| v0.11.0 | Optional Rapier2D, Rigidbody2D, box and tile colliders, one-way surfaces and sensor contacts | [Physics Lab](example-projects/physics-lab/README.md) |
 
 ## Planned
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.11 | Physics — Rapier2D | Enable an optional physics provider for bodies, colliders and platform contacts. Keep it out of other builds. |
 | v0.12 | Gameplay SDK | Give trusted components input, movement and collision APIs. |
 | v0.13 | Particle Editor | Author emitter effects, preview playback and reuse presets. |
 | v0.14 | Platform Game | Build a playable Spine Boy example with jumping, shooting, enemies and scrolling scenery. |

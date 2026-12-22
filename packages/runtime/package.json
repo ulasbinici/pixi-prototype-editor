@@ -11,13 +11,17 @@
   "peerDependencies": {
     "pixi.js": "^8.24.0",
     "@pixi/sound": "6.2.0",
-    "@esotericsoftware/spine-pixi-v8": "4.2.121"
+    "@esotericsoftware/spine-pixi-v8": "4.2.121",
+    "@dimforge/rapier2d-compat": "0.19.3"
   },
   "peerDependenciesMeta": {
     "@pixi/sound": {
       "optional": true
     },
     "@esotericsoftware/spine-pixi-v8": {
+      "optional": true
+    },
+    "@dimforge/rapier2d-compat": {
       "optional": true
     }
   }

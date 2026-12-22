@@ -1,6 +1,7 @@
 import type { ModuleId } from "@orbit/core";
 import { providers } from "./providers";
 type Libraries = {
+  physics: typeof import("@dimforge/rapier2d-compat");
   audio: typeof import("@pixi/sound");
   spine: typeof import("@esotericsoftware/spine-pixi-v8");
 };
@@ -26,6 +27,10 @@ export class RuntimePlugins {
         id,
         Promise.resolve()
           .then(loader)
+          .then(async (lib) => {
+            if (id === "physics") await (lib as Libraries["physics"]).init();
+            return lib;
+          })
           .then(
             (lib) => {
               this.ready.set(id, lib);

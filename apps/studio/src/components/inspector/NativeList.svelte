@@ -14,6 +14,26 @@
       ),
     });
   }
+  function unit(key: string) {
+    return key === "friction" || key === "restitution";
+  }
+  const fields: Record<string, string> = {
+    dynamic: "Dynamic",
+    gravityScale: "Gravity scale",
+    velocityX: "Velocity X (px/s)",
+    velocityY: "Velocity Y (px/s)",
+    width: "Box width",
+    height: "Box height",
+    friction: "Friction",
+    restitution: "Restitution",
+    sensor: "Sensor",
+  };
+  function patch(c: NativeComponent, k: string, value: boolean | number) {
+    replace(c, {
+      ...c,
+      properties: { ...c.properties, [k]: value },
+    } as NativeComponent);
+  }
   const labels = {
     factorX: "Parallax X",
     factorY: "Parallax Y",
@@ -52,6 +72,42 @@
               } as NativeComponent)}
           />
         </label>
+      {/each}
+    {:else if c.type === "orbit.rigidbody2d" || c.type === "orbit.collider2d"}
+      {#if editor.obj?.tilemap}<small>
+          Uses painted collision cells.
+        </small>{:else if c.type === "orbit.collider2d"}<small>
+          Box centered on pivot · axis aligned
+        </small>{/if}
+      {#each Object.entries(c.properties) as [key, value]}
+        {#if !editor.obj?.tilemap || !["width", "height"].includes(key)}
+          <label>
+            {fields[key]}
+            {#if typeof value === "boolean"}<input
+                type="checkbox"
+                checked={value}
+                onchange={(e) => patch(c, key, e.currentTarget.checked)}
+              />
+            {:else}
+              <input
+                type="number"
+                step="any"
+                min={unit(key)
+                  ? 0
+                  : key === "width" || key === "height"
+                    ? 0.01
+                    : -10000}
+                max={unit(key) ? 1 : 10000}
+                {value}
+                onchange={(e) => {
+                  const el = e.currentTarget;
+                  if (!el.value || !el.validity.valid) el.value = String(value);
+                  else patch(c, key, el.valueAsNumber);
+                }}
+              />
+            {/if}
+          </label>
+        {/if}
       {/each}
     {/if}
     <div>

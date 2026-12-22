@@ -122,3 +122,7 @@ Core owns built-in definitions, defaults and validation in `components/native.ts
 Studio Inspector uses `ComponentList.svelte` for discovery and `NativeList.svelte` for native component actions.
 
 Package Manager reads the built-in catalog in `components/layout/PackageManager.svelte`. Studio script access goes through `scripting/runner.js` and `scripting/play.ts`. Keep the SDK and Monaco declarations synchronized.
+
+### Physics
+
+Core defines physics components in `components/native.ts` and detects package usage in `project/modules.ts`. Runtime initializes Rapier through `plugins.ts`. Its `components/physics.ts` owns world creation, tile collider runs, stepping, contact events and cleanup. The player applies simulated positions before camera tracking. Studio starts physics in continuous playback through EditorSession and EditorRenderer. Verify both bundle inclusion and exclusion in `tests/packages.spec.js` and playback in `tests/editor.spec.js`.

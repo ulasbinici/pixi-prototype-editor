@@ -11,19 +11,21 @@
   let filter = $state("All");
   const entries = $derived(
     [
-      ...nativeTypes.map((type) => ({
-        id: null,
-        active: true,
-        label: nativeRegistry[type].label,
-        name: type,
-        version: "Built-in",
-        description: nativeRegistry[type].category + " component",
-        users: editor.workspaces.flatMap(({ doc }) =>
-          doc.items
-            .filter((i) => i.nativeComponents?.some((c) => c.type === type))
-            .map((i) => doc.name + " / " + i.name),
-        ),
-      })),
+      ...nativeTypes
+        .filter((t) => nativeRegistry[t].category !== "Physics")
+        .map((type) => ({
+          id: null,
+          active: true,
+          label: nativeRegistry[type].label,
+          name: type,
+          version: "Built-in",
+          description: nativeRegistry[type].category + " component",
+          users: editor.workspaces.flatMap(({ doc }) =>
+            doc.items
+              .filter((i) => i.nativeComponents?.some((c) => c.type === type))
+              .map((i) => doc.name + " / " + i.name),
+          ),
+        })),
       ...[
         {
           name: "pixi.js",

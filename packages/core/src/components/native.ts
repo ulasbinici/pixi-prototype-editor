@@ -7,6 +7,19 @@ export type Parallax = {
   offsetY: number;
 };
 export type NativeProps = {
+  "orbit.rigidbody2d": {
+    dynamic: boolean;
+    gravityScale: number;
+    velocityX: number;
+    velocityY: number;
+  };
+  "orbit.collider2d": {
+    width: number;
+    height: number;
+    sensor: boolean;
+    restitution: number;
+    friction: number;
+  };
   "orbit.parallax": Parallax;
   "orbit.camera": CameraComponent;
 };
@@ -15,6 +28,22 @@ export type NativeComponent = {
   [K in NativeType]: { type: K; enabled: boolean; properties: NativeProps[K] };
 }[NativeType];
 export const nativeRegistry = {
+  "orbit.rigidbody2d": {
+    label: "Rigidbody2D",
+    category: "Physics",
+    defaults: { dynamic: true, gravityScale: 1, velocityX: 0, velocityY: 0 },
+  },
+  "orbit.collider2d": {
+    label: "Collider2D",
+    category: "Physics",
+    defaults: {
+      width: 48,
+      height: 48,
+      sensor: false,
+      restitution: 0,
+      friction: 0.5,
+    },
+  },
   "orbit.parallax": {
     label: "Parallax",
     category: "Rendering",
@@ -64,6 +93,38 @@ export function checkNative(item: Item) {
     )
       throw Error("Invalid or duplicate native component");
     seen.add(c.type);
+    if (
+      c.enabled &&
+      item.parent &&
+      (c.type === "orbit.rigidbody2d" || c.type === "orbit.collider2d")
+    )
+      throw Error("Physics requires a scene root object");
+    if (c.type === "orbit.rigidbody2d") {
+      const p = c.properties;
+      if (
+        typeof p.dynamic !== "boolean" ||
+        ![p.gravityScale, p.velocityX, p.velocityY].every(
+          (v) => Number.isFinite(v) && Math.abs(v) <= 10000,
+        ) ||
+        item.tilemap
+      )
+        throw Error("Invalid Rigidbody2D");
+      continue;
+    }
+    if (c.type === "orbit.collider2d") {
+      const p = c.properties;
+      if (
+        typeof p.sensor !== "boolean" ||
+        ![p.width, p.height].every(
+          (v) => Number.isFinite(v) && v > 0 && v <= 10000,
+        ) ||
+        ![p.friction, p.restitution].every(
+          (v) => Number.isFinite(v) && v >= 0 && v <= 1,
+        )
+      )
+        throw Error("Invalid Collider2D");
+      continue;
+    }
     const p = c.properties;
     if (![p.offsetX, p.offsetY].every(Number.isFinite))
       throw Error("Invalid component offset");

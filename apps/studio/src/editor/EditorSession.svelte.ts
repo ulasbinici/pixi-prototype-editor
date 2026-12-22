@@ -908,6 +908,7 @@ export function createSession() {
         run?.actions,
         preview && !timelineEdit && !solo,
         run?.camera,
+        continuous,
       );
   });
   function update(fn: (d: Scene) => void, record = true) {
@@ -2080,6 +2081,19 @@ export function createSession() {
       mixer.stop();
       playing = false;
       return;
+    }
+    if (forever && usesModule(s, "physics").length) {
+      compiling = true;
+      const original = s;
+      try {
+        await runtimePlugins.load("physics");
+        if (original !== s) return;
+      } catch (e) {
+        error(e);
+        return;
+      } finally {
+        compiling = false;
+      }
     }
     if (
       forever &&
