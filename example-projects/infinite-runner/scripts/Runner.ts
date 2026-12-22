@@ -1,6 +1,20 @@
 import { defineComponent, spine, audio } from "orbit";
 
+const patterns = [
+  { name: "Block", half: 60, top: 138 },
+  { name: "Twin", half: 135, top: 112 },
+  { name: "Mine", half: 76, top: 164 },
+  { name: "Laser", half: 37, top: 216 },
+];
 class Run {
+  types = [0, 1, 2];
+  elapsed = 0;
+  next(previous: number) {
+    return (
+      (previous + 1 + Math.floor(Math.random() * (patterns.length - 1))) %
+      patterns.length
+    );
+  }
   started = false;
   lost = false;
   distance = 0;
@@ -25,6 +39,7 @@ export default defineComponent({
       run = new Run();
       ctx.state.run = run;
       run.started = true;
+      run.types = [Math.random() < 0.5 ? 0 : 2, 1, run.next(1)];
       run.gates[1] += Math.random() * 320;
       run.gates[2] = run.gates[1] + 1350 + Math.random() * 450;
       ctx.props.actor?.play("run", { loop: true });
@@ -40,7 +55,8 @@ export default defineComponent({
     const run = ctx.state.run as Run;
     if (run.started && !run.lost) {
       dt = Math.min(dt, 0.05);
-      const speed = Math.min(1380, 840 + run.distance / 140);
+      run.elapsed += dt;
+      const speed = Math.min(1580, 840 + run.elapsed * 35);
       const delta = dt * speed;
       run.distance += delta;
       if (run.height || run.velocity) {
@@ -61,11 +77,21 @@ export default defineComponent({
       run.gates = run.gates.map((x) => x - delta);
       run.gates.forEach((x, i) => {
         // Leave at least one full jump plus recovery even as speed increases.
-        if (x < -120)
+        if (x < -180) {
+          const last = Math.max(...run.gates);
+          run.types[i] = run.next(run.types[run.gates.indexOf(last)]);
           run.gates[i] =
-            Math.max(...run.gates) +
-            Math.max(1410, (speed + 60) * (1.32 + Math.random() * 0.55));
-        if (Math.abs(x - 370) < 102 && run.height < 132) {
+            last +
+            Math.max(
+              1350,
+              Math.min(1580, speed + 180) * (1.24 + Math.random() * 0.48),
+            );
+        }
+        const obstacle = patterns[run.types[i]];
+        if (
+          Math.abs(x - 370) < obstacle.half + 40 &&
+          run.height < obstacle.top
+        ) {
           run.lost = true;
           ctx.props.actor?.play("death", { loop: false, speed: 0.22 });
           console.log("Signal lost");
@@ -84,9 +110,18 @@ export default defineComponent({
           k === run.tiles[i] ? 1 : 0,
         );
     });
-    run.gates.forEach((x, i) =>
-      ctx.display("Gate" + i, x - 1400 - i * 1500, 0),
-    );
+    run.gates.forEach((x, i) => {
+      const id = "Gate" + i;
+      ctx.display(id, x - 1400 - i * 1500, 0);
+      patterns.forEach((pattern, k) =>
+        ctx.display(
+          id + pattern.name,
+          0,
+          k ? -600 : 0,
+          run.types[i] === k ? 1 : 0,
+        ),
+      );
+    });
     for (let j = 0; j < 3; j++)
       for (let i = 0; i < 8; i++) {
         const origin = j * 960 + i * 120;

@@ -17,6 +17,26 @@ async function boot() {
   start.textContent = "Play " + view.scene.name;
   start.onclick = () => {
     start.remove();
+    document.documentElement.style.setProperty(
+      "--ratio",
+      String(width / height),
+    );
+    const full = document.querySelector("#full");
+    full.hidden = !document.fullscreenEnabled;
+    document.addEventListener("fullscreenchange", () => {
+      full.textContent = document.fullscreenElement
+        ? "⛶ Exit fullscreen"
+        : "⛶ Fullscreen";
+    });
+    full.onclick = async () => {
+      full.blur();
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        info.textContent = "Fullscreen unavailable in this browser.";
+      }
+    };
     info.textContent = __ORBIT_GAME__.code["Runner.ts"]
       ? "Space / ↑ / Tap · Jump or retry"
       : "A / D · Move   Space · Jump   J · Fire   R · Restart";
