@@ -2494,7 +2494,7 @@
     },
     {
       "id": "Pan",
-      "name": "Pan",
+      "name": "Creek Camera",
       "asset": "",
       "x": 320,
       "y": 176,
@@ -2514,7 +2514,7 @@
           "enabled": true,
           "properties": {
             "zoom": 1,
-            "offsetX": 0,
+            "offsetX": 72,
             "offsetY": 0,
             "target": "Hero",
             "bounds": {

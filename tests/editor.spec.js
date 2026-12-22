@@ -2414,3 +2414,36 @@ test("Floating emitter edits independent behaviors and origin with undo", async 
   await expect(panel).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("Creek camera follows the playable route and clamps at both ends", async ({page}) => {
+  const root = "example-projects/platform-game/";
+  const manifest = "demo.project.orbit";
+  const data = { [manifest]: await readFile(root + manifest) };
+  for (const f of JSON.parse(data[manifest].toString()).files)
+    data[f] = await readFile(root + f);
+  const entry = await openRuntime(page, data);
+  const result = await page.evaluate(async file => {
+    const { loadProjectScene } = await import("./" + file);
+    const v = await loadProjectScene("demo.project.orbit");
+    const jumps = [305, 1050, 1540, 1760, 1970];
+    let error = 0;
+    try {
+      for (let frame = 1; frame <= 780; frame++) {
+        v.seek(frame / 60);
+        const body = v.getBody("Hero");
+        if (body.y > 260) throw Error("Fell into water at " + body.x);
+        const scroll = Math.min(1920, Math.max(0, body.x - 248));
+        error = Math.max(error, Math.abs(v.container.x + scroll), Math.abs(v.container.y));
+        if (body.x >= 2400) return {error, jumps, end:v.container.x};
+        v.moveX("Hero",220);
+        if (body.x >= jumps[0] && body.grounded && v.jump("Hero",510)) jumps.shift();
+      }
+      throw Error("Finish unreachable");
+    } finally {
+      v.destroy();
+    }
+  }, entry.fileName);
+  expect(result.jumps).toEqual([]);
+  expect(result.error).toBeLessThan(0.1);
+  expect(result.end).toBe(-1920);
+});
