@@ -13,7 +13,7 @@ import { validateAnimations, validateRegions } from "../assets/atlas";
 export const safePath = (path: string) =>
   /^spine\/[\w-]+\/[\w .-]+\.(json|skel)$/i.test(path);
 export function check(s: Scene) {
-  for (const i of s.items) checkNative(i);
+  for (const i of s.items) checkNative(i, s.assets);
   validateCamera(s);
   checkSounds(s);
   assetManifest(s);

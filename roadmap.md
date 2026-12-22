@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.12.0 · Gameplay SDK**
+**Current milestone: v0.13.0 · Particle Editor**
 
-**Next milestone: v0.13 · Particle Editor**
+**Next milestone: v0.14 · Platform Game**
 
 ## Completed
 
@@ -40,12 +40,12 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.10.14 | Component example and migration tests | [Native Lab](example-projects/native-lab/README.md) |
 | v0.11.0 | Optional Rapier2D, Rigidbody2D, box and tile colliders, one-way surfaces and sensor contacts | [Physics Lab](example-projects/physics-lab/README.md) |
 | v0.12.0 | Held keys, horizontal movement, grounded jumps and contact events for trusted scripts | [Gameplay Lab](example-projects/gameplay-lab/README.md) |
+| v0.13.0 | Particle Editor, deterministic trails, bursts, lifetime controls and reusable presets | [Particle Lab](example-projects/particle-lab/README.md) |
 
 ## Planned
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.13 | Particle Editor | Author emitter effects, preview playback and reuse presets. |
 | v0.14 | Platform Game | Build a playable Spine Boy example with jumping, shooting, enemies and scrolling scenery. |
 
 ## Longer-term ideas

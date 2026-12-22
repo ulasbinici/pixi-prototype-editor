@@ -1,3 +1,4 @@
+import { makeNative } from "@orbit/core";
 import { cameraOf, setCamera } from "@orbit/core";
 import type { CollisionKind } from "@orbit/core";
 import type { TileTool } from "../tools/tileStroke";
@@ -989,6 +990,23 @@ export function createSession() {
   }
   function blocked(i: Item) {
     return [i, ...ancestors(s, i)].some((a) => a.locked);
+  }
+  function addEmitter(fresh: boolean) {
+    const id = fresh ? uid() : selected;
+    if (!id) return;
+    update((d) => {
+      if (fresh)
+        d.items.push({
+          ...sprite("", "Particle Emitter", d.width / 2, d.height / 2),
+          id,
+          group: true,
+        });
+      const item = d.items.find((i) => i.id === id)!;
+      (item.nativeComponents ??= []).push(makeNative("orbit.particles"));
+    });
+    select(id);
+    tab = "Particles";
+    seek(0.35);
   }
   function createGroup(empty = false) {
     const id = uid();
@@ -2671,6 +2689,7 @@ export function createSession() {
     },
     pick,
     blocked,
+    addEmitter,
     createGroup,
     get question() {
       return question;

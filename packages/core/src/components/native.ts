@@ -1,3 +1,8 @@
+import {
+  type EmitterSettings,
+  particlePresets,
+  checkEmitter,
+} from "./particles";
 import type { Item } from "../scene/model";
 import type { CameraComponent } from "../scene/camera";
 export type Parallax = {
@@ -7,6 +12,7 @@ export type Parallax = {
   offsetY: number;
 };
 export type NativeProps = {
+  "orbit.particles": EmitterSettings;
   "orbit.rigidbody2d": {
     dynamic: boolean;
     gravityScale: number;
@@ -28,6 +34,11 @@ export type NativeComponent = {
   [K in NativeType]: { type: K; enabled: boolean; properties: NativeProps[K] };
 }[NativeType];
 export const nativeRegistry = {
+  "orbit.particles": {
+    label: "Particle Emitter",
+    category: "Rendering",
+    defaults: particlePresets["Star trail"],
+  },
   "orbit.rigidbody2d": {
     label: "Rigidbody2D",
     category: "Physics",
@@ -76,7 +87,10 @@ export function nativeProps<K extends NativeType>(
   return item?.nativeComponents?.find((c) => c.type === type && c.enabled)
     ?.properties as NativeProps[K] | undefined;
 }
-export function checkNative(item: Item) {
+export function checkNative(
+  item: Item,
+  assets?: import("../scene/model").Asset[],
+) {
   const list = item.nativeComponents;
   if (list === undefined) return;
   if (!Array.isArray(list)) throw Error("Invalid native components");
@@ -93,6 +107,10 @@ export function checkNative(item: Item) {
     )
       throw Error("Invalid or duplicate native component");
     seen.add(c.type);
+    if (c.type === "orbit.particles") {
+      checkEmitter(c.properties, assets);
+      continue;
+    }
     if (
       c.enabled &&
       item.parent &&

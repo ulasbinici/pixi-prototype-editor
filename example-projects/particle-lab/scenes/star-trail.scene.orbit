@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "name": "Particle Lab",
+  "width": 1280,
+  "height": 720,
+  "background": "#10132f",
+  "assets": [
+    {
+      "id": "243edf45-ba98-4762-ae69-7526eb5308c8",
+      "name": "Nebula.png",
+      "path": "assets/nebula.png"
+    },
+    {
+      "id": "d630927f-2371-40a6-b8ad-7f3233676363",
+      "name": "Saturn.png",
+      "path": "assets/saturn.png"
+    },
+    {
+      "id": "c487e80d-02a0-484e-807a-af90ff1ba5c3",
+      "name": "Rocket.png",
+      "path": "assets/rocket.png"
+    },
+    {
+      "id": "star",
+      "name": "star.png",
+      "path": "assets/star.png"
+    },
+    {
+      "id": "spark",
+      "name": "spark.png",
+      "path": "assets/spark.png"
+    }
+  ],
+  "items": [
+    {
+      "id": "2c4cde4a-1ccc-4326-adc4-8470140733fa",
+      "asset": "243edf45-ba98-4762-ae69-7526eb5308c8",
+      "name": "Nebula",
+      "x": 640,
+      "y": 360,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": true
+    },
+    {
+      "id": "Burst",
+      "asset": "",
+      "name": "Starburst",
+      "x": 720,
+      "y": 476,
+      "scale": 0.65,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "nativeComponents": [
+        {
+          "type": "orbit.particles",
+          "enabled": true,
+          "properties": {
+            "texture": "spark",
+            "frame": "",
+            "loop": true,
+            "additive": true,
+            "start": 0.6,
+            "duration": 2.5,
+            "rate": 0,
+            "burst": 96,
+            "life": 1.4,
+            "angle": 180,
+            "spread": 360,
+            "speed": 142,
+            "gravity": 75,
+            "spin": 160,
+            "seed": 17,
+            "sizeStart": 24,
+            "sizeMid": 18,
+            "sizeEnd": 0,
+            "alphaStart": 1,
+            "alphaMid": 0.85,
+            "alphaEnd": 0,
+            "colorStart": "#fff9d6",
+            "colorMid": "#8effde",
+            "colorEnd": "#6e78ff"
+          }
+        }
+      ],
+      "group": true
+    },
+    {
+      "id": "74b6e2bc-2d5e-4aea-b2a7-57e5824a633b",
+      "asset": "d630927f-2371-40a6-b8ad-7f3233676363",
+      "name": "Saturn",
+      "x": 949,
+      "y": 280,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "Rocket",
+      "asset": "c487e80d-02a0-484e-807a-af90ff1ba5c3",
+      "name": "Rocket",
+      "x": 95,
+      "y": 540,
+      "scale": 0.65,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "motion": {
+        "points": [
+          {
+            "x": 0,
+            "y": 0,
+            "outgoing": {
+              "x": 300,
+              "y": -620
+            }
+          },
+          {
+            "x": 1090,
+            "y": -335,
+            "incoming": {
+              "x": 790,
+              "y": 90
+            }
+          }
+        ],
+        "ease": "sine.inOut",
+        "duration": 3.5,
+        "start": 0,
+        "repeat": -1,
+        "yoyo": true,
+        "orient": true,
+        "offset": 40,
+        "closed": false
+      },
+      "nativeComponents": [
+        {
+          "type": "orbit.particles",
+          "enabled": true,
+          "properties": {
+            "texture": "star",
+            "frame": "",
+            "loop": true,
+            "additive": true,
+            "start": 0,
+            "duration": 2,
+            "rate": 38,
+            "burst": 0,
+            "life": 0.75,
+            "angle": 180,
+            "spread": 64,
+            "speed": 85,
+            "gravity": 30,
+            "spin": 160,
+            "seed": 17,
+            "sizeStart": 15,
+            "sizeMid": 9,
+            "sizeEnd": 0,
+            "alphaStart": 1,
+            "alphaMid": 0.85,
+            "alphaEnd": 0,
+            "colorStart": "#fff9d6",
+            "colorMid": "#ffb54a",
+            "colorEnd": "#fa3879"
+          }
+        }
+      ]
+    }
+  ],
+  "clips": []
+}

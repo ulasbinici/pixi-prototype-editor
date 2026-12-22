@@ -36,7 +36,11 @@ export function assetUsers(s: Scene, resource: Resource) {
   if (kind === "prefabs") return [];
   function uses(n: Item) {
     return (
-      (kind === "assets" && n.asset === id) ||
+      (kind === "assets" &&
+        (n.asset === id ||
+          n.nativeComponents?.some(
+            (c) => c.type === "orbit.particles" && c.properties.texture === id,
+          ))) ||
       (kind === "fonts" && n.font === id) ||
       n.components?.some((b) =>
         b.component

@@ -169,8 +169,15 @@ export function createProjectIO({
     for (const item of nodes)
       for (const b of item.components ?? [])
         remapReferences(b.values, "Asset", replacements);
-    for (const i of nodes)
+    for (const i of nodes) {
       if (!i.group && i.asset) i.asset = replacements.get(i.asset)!;
+      for (const c of i.nativeComponents ?? [])
+        if (c.type === "orbit.particles" && c.properties.texture) {
+          const key = replacements.get(c.properties.texture);
+          if (!key) throw Error("Missing particle texture on " + i.name);
+          c.properties.texture = key;
+        }
+    }
   }
 
   return { projectFiles, download, openProject, readProjectFiles };

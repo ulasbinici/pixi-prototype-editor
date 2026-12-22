@@ -97,3 +97,9 @@ Core owns typed, serializable `nativeComponents` entries and upgrades legacy ite
 Studio dynamically imports @dimforge/rapier2d-compat 0.19.3. Runtime declares it as an optional peer. Package Manager can enable it explicitly. Enabled physics components also activate the module automatically. Developer ZIP generates provider imports and dependencies from the project module list.
 
 Runtime uses 100 pixels per meter, positive Y gravity of 9.81 m/s² and a 60 Hz fixed step. Adjacent collision cells of the same kind share a horizontal collider. One-way filtering reads pre-step body data. Backward seeks rebuild the world and replay from zero. A single catch-up is limited to 36,000 steps. Dispose the player to release the Rapier world and event queue.
+
+## Particle rendering · v0.13.0
+
+The rb/particle source informed the emission parameters and lifetime interpolation. The shipped renderer uses PixiJS v8 ParticleContainer and Particle directly. No local source dependency, shared ticker or script expressions are required. Core enumerates deterministic births from absolute scene time and seed. Runtime reuses up to 1,024 live particles per emitter and samples authored X/Y tracks and motion paths at birth. Newer births take priority at the limit.
+
+Emitters share the owner's parent space and render behind the owner. Parent transforms affect the whole trail. Live physics and script translations do not contribute historical birth positions. Spine particles, arbitrary curve points and per-emitter filter chains remain outside this release.

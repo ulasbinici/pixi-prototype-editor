@@ -130,3 +130,7 @@ Core defines physics components in `components/native.ts` and detects package us
 ### Gameplay
 
 EditorEvents and Shortcuts forward keyboard changes. The sandbox worker tracks held keys in `scripting/runner.js`. Studio validates commands in `scripting/play.ts` and exchanges snapshots and contacts through EditorRenderer after simulation. Runtime owns movement and support detection in `components/physics.ts`. Keep game rules in project scripts. See Gameplay Lab, tests/sdk.spec.js and tests/editor.spec.js.
+
+### Particles
+
+Core `components/particles.ts` owns limits, presets, validation and birth times. Runtime `components/particles.ts` owns the particle pool, motion sampling and interpolation. Studio `components/particles/ParticleEditor.svelte` owns dock controls and preset files. Scene textures use asset IDs. Update `services/project/ProjectIO.ts` and `editor/AssetRemoval.ts` together when changing texture references. External presets use project-relative paths. Tests live in tests/core.spec.js and tests/editor.spec.js.

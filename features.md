@@ -164,3 +164,11 @@ The first version uses root objects, axis-aligned boxes, locked rotation and fix
 ## v0.12.0 · Gameplay SDK
 
 [Gameplay Lab](example-projects/gameplay-lab/README.md) combines keyboard movement, grounded jumps, a tracking camera and contact callbacks. Select Hero to edit speed and jumpSpeed. Use Play continuously for scripts. The [SDK guide](packages/sdk/README.md) covers both script and standalone APIs.
+
+## v0.13.0 · Particle Editor
+
+Open **Particles** in the bottom dock. Create a standalone emitter or add Particle Emitter to a selected object from Components. Each object can carry one emitter. Combine multiple objects for layered effects. Select Rocket or Starburst in [Particle Lab](example-projects/particle-lab/README.md) to compare trails and bursts.
+
+Choose a white square, an image or an atlas frame. Rate sets particles per second and Burst adds a group at the start of each cycle. Set Rate to zero for bursts alone. Positive Y points down, zero degrees points right, and positive angles turn clockwise. Speed is the nominal velocity with seeded variation. Size in pixels, alpha and color interpolate at 0%, 50% and 100% of lifetime. Choose normal or additive blending.
+
+Use the particle time slider to scrub the scene. Presets keep the current texture when chosen from the menu. Exported presets save the texture path and frame name. Import the same image or atlas before loading the preset into another scene. A preset contains the effect settings only. Use a prefab for the object and its animation.

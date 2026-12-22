@@ -19,3 +19,5 @@ export * from "./project/dependencies";
 export * from "./scene/camera";
 export * from "./scene/tilemap";
 export * from "./components/native";
+
+export * from "./components/particles";

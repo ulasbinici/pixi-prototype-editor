@@ -1,3 +1,5 @@
+import { nativeProps } from "../components/native";
+import { particleEnd } from "../components/particles";
 import type { Asset, Playback, Rig, Scene } from "../scene/model";
 import { playbackMode } from "./playback";
 import { clipLength } from "../assets/audio";
@@ -145,6 +147,10 @@ export function sequenceAt(a: Asset, p: Playback, t: number) {
 export function duration(s: Scene) {
   let end = Math.max(
     0,
+    ...s.items.map((i) => {
+      const p = nativeProps(i, "orbit.particles");
+      return p ? particleEnd(p) : 0;
+    }),
     ...s.items.map(({ motion: m }) =>
       m
         ? m.start +

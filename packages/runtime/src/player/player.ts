@@ -1,3 +1,5 @@
+import { createEmitter } from "../components/particles";
+import { nativeProps } from "@orbit/core";
 import { createPhysics } from "../components/physics";
 import { usesModule } from "@orbit/core";
 import { mountComponents } from "../components/native";
@@ -71,6 +73,7 @@ export function player(
     string,
     (t: number, name: string, loop: boolean) => void
   >();
+  const emitters = new Map<string, ReturnType<typeof createEmitter>>();
   for (const { item: i } of tree(s)) {
     const parent = i.parent ? nodes.get(i.parent)! : container;
     let texture = textures.get(i.asset);
@@ -122,21 +125,44 @@ export function player(
     )
       throw Error("Missing texture: " + i.name);
     if (i.rope) ropes.set(i.id, createRope(i, texture));
-    const p = components
-      .layerParent(i, parent)
-      .addChild(
-        i.tilemap
-          ? renderTiles(i, atlas!, texture!, ownedTiles)
-          : i.rope
-            ? ropes.get(i.id)!.mesh
-            : i.group
-              ? new Container()
-              : i.shape
-                ? new Graphics()
-                : i.text !== undefined
-                  ? makeText(i)
-                  : (skeleton ?? animated ?? new Sprite(texture!)),
-      );
+    const mount = components.layerParent(i, parent);
+    const settings = nativeProps(i, "orbit.particles");
+    if (settings) {
+      let tex = settings.texture
+        ? textures.get(settings.texture)
+        : Texture.WHITE;
+      if (!tex) throw Error("Missing particle texture: " + i.name);
+      if (settings.frame) {
+        const source = s.assets.find((a) => a.id === settings.texture)!;
+        const cache = regions.get(source.id)!;
+        if (!cache.has(settings.frame))
+          cache.set(
+            settings.frame,
+            regionTexture(
+              tex,
+              source.frames!.find((f) => f.name === settings.frame)!,
+            ),
+          );
+        tex = cache.get(settings.frame)!;
+      }
+      const emitter = createEmitter(s, i, settings, tex);
+      mount.addChild(emitter.layer);
+      if (i.layer) layers.get(i.layer)!.attach(emitter.layer);
+      emitters.set(i.id, emitter);
+    }
+    const p = mount.addChild(
+      i.tilemap
+        ? renderTiles(i, atlas!, texture!, ownedTiles)
+        : i.rope
+          ? ropes.get(i.id)!.mesh
+          : i.group
+            ? new Container()
+            : i.shape
+              ? new Graphics()
+              : i.text !== undefined
+                ? makeText(i)
+                : (skeleton ?? animated ?? new Sprite(texture!)),
+    );
     pose(p, i);
     nodes.set(i.id, p);
     if (p instanceof Sprite) sprites.set(i.id, p);
@@ -227,6 +253,12 @@ export function player(
       }
       rope.update(item, source?.motion ?? item.motion, t);
     }
+    for (const [id, e] of emitters) {
+      const node = nodes.get(id)!;
+      e.layer.visible = node.visible;
+      e.layer.alpha = node.alpha;
+      e.sample(t);
+    }
     if (autoCamera) {
       simulate(t);
       applyCamera();
@@ -275,6 +307,7 @@ export function player(
       physics?.dispose();
       timeline.kill();
       for (const layer of layers.values()) layer.detachAll();
+      for (const e of emitters.values()) e.destroy();
       components.dispose();
       container.destroy({ children: true });
       for (const texture of ownedTiles) texture.destroy(false);

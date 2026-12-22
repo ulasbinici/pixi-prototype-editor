@@ -84,6 +84,12 @@
     onchange={(e) => {
       const [script, name] = e.currentTarget.value.split("#");
       const type = nativeTypes.find((t) => t === script);
+      if (type === "orbit.particles") {
+        editor.addEmitter(false);
+        query = "";
+        e.currentTarget.value = "";
+        return;
+      }
       if (type) {
         editor.edit({
           nativeComponents: [

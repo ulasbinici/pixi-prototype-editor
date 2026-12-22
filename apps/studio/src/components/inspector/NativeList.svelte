@@ -53,7 +53,11 @@
         onchange={() => replace(c, { ...c, enabled: !c.enabled })}
       />
     </label>
-    {#if c.type === "orbit.parallax"}
+    {#if c.type === "orbit.particles"}<button
+        onclick={() => (editor.tab = "Particles")}
+      >
+        Open Particle Editor
+      </button>{:else if c.type === "orbit.parallax"}
       {#each Object.entries(labels) as [k, label]}
         <label>
           {label}<input

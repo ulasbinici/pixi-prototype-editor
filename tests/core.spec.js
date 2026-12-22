@@ -1,3 +1,4 @@
+import { births, particlePresets, checkEmitter, duration } from "@orbit/core";
 import {
   cameraOf,
   activeCamera,
@@ -206,4 +207,50 @@ test("Rapier activation follows enabled components and rejects bad collider dime
   expect(activeModules([s], ["physics"])).toEqual(["physics"]);
   c.properties.width = -1;
   expect(() => check(s)).toThrow(/Collider2D/);
+});
+
+test("emission windows, pool limits and invalid particle settings", () => {
+  const p = {
+    ...particlePresets.Fountain,
+    start: 1,
+    burst: 5,
+    rate: 0,
+    duration: 2,
+    life: 0.5,
+  };
+  function count(t) {
+    let n = 0;
+    births(p, t, () => n++);
+    return n;
+  }
+  expect([count(0), count(1), count(1.5), count(3)]).toEqual([0, 5, 0, 5]);
+  p.life = 10;
+  p.rate = 240;
+  p.duration = 0.05;
+  p.burst = 256;
+  expect(count(100)).toBe(1024);
+  for (const patch of [
+    { rate: -1 },
+    { burst: 0.1 },
+    { seed: NaN },
+    { colorMid: "red" },
+    { texture: "missing" },
+    { duration: 0 },
+    { path: "code" },
+  ])
+    expect(() => checkEmitter({ ...p, ...patch }, [])).toThrow(/particle/i);
+  const s = blank();
+  s.items.push({
+    ...sprite("", "FX", 20, 20),
+    group: true,
+    nativeComponents: [
+      {
+        type: "orbit.particles",
+        enabled: true,
+        properties: { ...p, loop: false },
+      },
+    ],
+  });
+  check(s);
+  expect(duration(s)).toBeCloseTo(11.05);
 });

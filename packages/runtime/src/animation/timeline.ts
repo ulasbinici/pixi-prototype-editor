@@ -1,4 +1,4 @@
-import { usesModule } from "@orbit/core";
+import { nativeProps, usesModule } from "@orbit/core";
 import { duration, type Scene, type Item } from "@orbit/core";
 import { gsap } from "gsap";
 
@@ -17,7 +17,9 @@ export function createTimeline(s: Scene, states: Map<string, Item>) {
   // Keep the clock alive without replaying finite property tracks.
   if (
     usesModule(s, "physics").length ||
-    s.items.some((i) => i.motion?.repeat === -1)
+    s.items.some(
+      (i) => i.motion?.repeat === -1 || nativeProps(i, "orbit.particles")?.loop,
+    )
   )
     timeline.to({ tick: 0 }, { tick: 1, duration: 1, repeat: -1 }, 0);
   return timeline;

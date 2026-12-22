@@ -2164,3 +2164,143 @@ test("Gameplay SDK moves grounded bodies and rejects air jumps", async ({
   expect(result.air.y).toBeLessThan(210);
   expect(result.reset.x).toBeCloseTo(80, 0);
 });
+
+test("Particle Lab reproduces motion trails and bursts on reverse seek", async ({
+  page,
+}) => {
+  const root = "example-projects/particle-lab/",
+    name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const f of JSON.parse(data[name].toString()).files)
+    data[f] = await readFile(root + f);
+  const entry = await openRuntime(page, data);
+  const result = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const v = await loadProjectScene("demo.project.orbit");
+
+    const layers = v.container.children.filter((n) => n.particleChildren);
+    const trail = layers.find((n) => n.label === "Particles · Rocket");
+    const burst = layers.find((n) => n !== trail);
+    function sample(t) {
+      v.seek(t);
+      return trail.particleChildren.map((p) => [
+        p.x,
+        p.y,
+        p.scaleX,
+        p.alpha,
+        p.tint,
+      ]);
+    }
+    const start = sample(0),
+      early = burst.particleChildren.length;
+    const first = sample(1.4),
+      count = burst.particleChildren.length;
+    sample(4);
+    const again = sample(1.4);
+    v.destroy();
+    return { start, early, first, count, again };
+  }, entry.fileName);
+  expect(result.start).toHaveLength(1);
+  expect(result.early).toBe(0);
+  expect(result.count).toBe(96);
+  expect(result.first.length).toBeGreaterThan(20);
+  expect(result.first).toEqual(result.again);
+  expect(result.first[0][0]).toBeGreaterThan(result.first.at(-1)[0]);
+});
+
+test("Studio Particle Lab edits, saves and reloads presets", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  const loads = [];
+  page.on("request", (r) => {
+    if (/rapier/i.test(r.url())) loads.push(r.url());
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/particle-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+
+  await page.getByText("Rocket", { exact: true }).first().click();
+  await page.getByRole("button", { name: "Particles", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Particle Editor" });
+  await expect(
+    panel.getByLabel("Particle texture").locator("option:checked"),
+  ).toHaveText("star.png");
+  await panel.getByLabel("Particle time").fill("1.4");
+  await expect(panel.locator("code")).toContainText("1.40");
+  await page.screenshot({ path: "logs/particle-lab.png" });
+  expect(loads).toHaveLength(0);
+  await panel.getByLabel("Particle preset").selectOption("Fireworks");
+  await expect(panel.getByLabel("Burst")).toHaveValue("96");
+  const downloading = page.waitForEvent("download");
+  await panel.getByText("Save preset").click();
+  const path = await (await downloading).path();
+  const preset = JSON.parse(await readFile(path, "utf8"));
+  expect(preset.settings.texture).toBe("assets/star.png");
+  await panel.getByLabel("Particle preset").selectOption("Snow");
+  await expect(panel.getByLabel("Burst")).toHaveValue("0");
+  await panel.locator("input[type=file]").setInputFiles(path);
+  await expect(panel.getByLabel("Burst")).toHaveValue("96");
+  await panel.getByTitle("Stop particle preview").click();
+  await page.getByTitle("Undo", { exact: true }).click();
+  await expect(panel.getByLabel("Burst")).toHaveValue("0");
+  expect(errors).toEqual([]);
+});
+
+test("Particle Lab creates emitters and exports atlas frame bindings", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+
+  await page.goto("http://localhost/");
+  const button = page.getByRole("button", { name: "Particles", exact: true });
+  await button.click();
+  await page.getByText("New Particle Emitter", { exact: true }).click();
+  const panel = page.getByRole("region", { name: "Particle Editor" });
+  await expect(panel.getByLabel("Rate / s")).toHaveValue("38");
+  await panel.getByTitle("Stop particle preview").click();
+  await page.reload();
+  await openExample(page);
+  await page.getByText("Rocket", { exact: true }).first().click();
+  await button.click();
+  await panel.getByText("Add Particle Emitter to Rocket").click();
+  await panel
+    .getByLabel("Particle texture")
+    .selectOption({ label: "Space Kit" });
+  const frame = panel.getByLabel("Particle frame");
+  await frame.selectOption({ index: 1 });
+  const name = await frame.inputValue();
+  await panel.getByTitle("Stop particle preview").click();
+  const download = page.waitForEvent("download");
+  await page.getByText("Export JSON").click();
+  const scene = JSON.parse(
+    await readFile(await (await download).path(), "utf8"),
+  );
+  const effect = scene.items
+    .find((i) => i.name === "Rocket")
+    .nativeComponents.find((c) => c.type === "orbit.particles");
+  expect(effect.properties.frame).toBe(name);
+  expect(
+    scene.assets.find((a) => a.id === effect.properties.texture).name,
+  ).toBe("Space Kit");
+  expect(errors).toEqual([]);
+});

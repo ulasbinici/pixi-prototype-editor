@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ParticleEditor from "../particles/ParticleEditor.svelte";
+  import { Sparkles } from "lucide-svelte";
   import TilePalette from "../tiles/TilePalette.svelte";
   import { Film, Folder, Grid2x2 } from "lucide-svelte";
   import ScriptPanel from "$components/scripts/ScriptPanel.svelte";
@@ -45,6 +47,11 @@
       onclick={() => editor.openTiles()}
     >
       <Grid2x2 /> Tile Palette
+    </button><button
+      class={{ chosen: editor.tab === "Particles" }}
+      onclick={() => (editor.tab = "Particles")}
+    >
+      <Sparkles /> Particles
     </button><b></b>
     {#if editor.tab === "Assets"}
       <button
@@ -65,6 +72,8 @@
       </small>
     {:else if editor.tab === "Tiles"}<small>
         {editor.obj?.tilemap ? editor.obj.name : ""}
+      </small>{:else if editor.tab === "Particles"}<small>
+        {editor.obj?.name ?? "Select an object or create an emitter"}
       </small>{:else}
       <TimelineToolbar />
     {/if}
@@ -79,7 +88,8 @@
       status={editor.scriptStatus}
       running={!!editor.run || editor.compiling}
     />
-  {:else if editor.tab === "Tiles"}<TilePalette
+  {:else if editor.tab === "Particles"}<ParticleEditor
+    />{:else if editor.tab === "Tiles"}<TilePalette
     />{:else if editor.tab === "Assets"}
     {#if manifest}<AssetManifest
         reveal={(id) => {
