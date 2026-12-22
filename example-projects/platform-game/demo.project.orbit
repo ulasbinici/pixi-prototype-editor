@@ -11,10 +11,14 @@
     "assets/meadow.json",
     "assets/meadow.png",
     "package.json",
-    "scripts/Walker.ts"
+    "scripts/Walker.ts",
+    "spine/boy/spineboy-pro.atlas",
+    "spine/boy/spineboy-pro.png",
+    "spine/boy/spineboy-pro.skel"
   ],
   "modules": [
-    "physics"
+    "physics",
+    "spine"
   ],
   "enabled": []
 }

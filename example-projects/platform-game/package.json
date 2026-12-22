@@ -3,13 +3,15 @@
   "dependencies": {
     "pixi.js": "^8.24.0",
     "gsap": "^3.15.1",
-    "@dimforge/rapier2d-compat": "0.19.3"
+    "@dimforge/rapier2d-compat": "0.19.3",
+    "@esotericsoftware/spine-pixi-v8": "4.2.121"
   },
   "orbit": {
     "managedDependencies": {
       "pixi.js": "^8.24.0",
       "gsap": "^3.15.1",
-      "@dimforge/rapier2d-compat": "0.19.3"
+      "@dimforge/rapier2d-compat": "0.19.3",
+      "@esotericsoftware/spine-pixi-v8": "4.2.121"
     }
   }
 }

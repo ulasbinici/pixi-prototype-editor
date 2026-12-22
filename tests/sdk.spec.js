@@ -328,3 +328,38 @@ test("held input is case insensitive and reset on focus loss", async () => {
   expect(step([["onKeyUp", "", "d"]])).toBe(0);
   expect(step([["onKeyDown", "", "d"], ["clearKeys"]])).toBe(0);
 });
+
+test("Skybridge Creek drives Spine animation from player input", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/platform-game");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByTitle("Play continuously / Pause").click();
+  await page.getByRole("dialog").getByText("Trust and run").click();
+  const log = page.locator(".console");
+  await expect(log).toContainText("Hero idle", { timeout: 12000 });
+  await page.keyboard.down("ArrowRight");
+  await expect(log).toContainText("Hero run");
+  await page.keyboard.press("Space");
+  await expect(log).toContainText(/Hero jump[\s\S]*Hero run/);
+  await page.keyboard.up("ArrowRight");
+  await expect(log).toContainText(/Hero idle[\s\S]*Hero jump[\s\S]*Hero run/);
+  await page.getByTitle("Stop", { exact: true }).click();
+  expect(errors).toEqual([]);
+});

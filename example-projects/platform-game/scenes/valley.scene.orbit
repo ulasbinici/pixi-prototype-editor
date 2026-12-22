@@ -9,6 +9,34 @@
       "id": "meadow",
       "name": "Meadow",
       "path": "assets/meadow.json"
+    },
+    {
+      "id": "boy",
+      "name": "spineboy-pro",
+      "path": "spine/boy/spineboy-pro.skel",
+      "spine": {
+        "atlas": "spine/boy/spineboy-pro.atlas",
+        "clips": {
+          "aim": 0,
+          "death": 4.933333396911621,
+          "hoverboard": 1,
+          "idle": 1.6666667461395264,
+          "idle-turn": 0.2666666805744171,
+          "jump": 1.3333333730697632,
+          "portal": 3.1666667461395264,
+          "run": 0.6666666865348816,
+          "run-to-idle": 0.2666666805744171,
+          "shoot": 0.6333333849906921,
+          "walk": 1
+        },
+        "skins": [
+          "default"
+        ],
+        "x": -159.22426937379223,
+        "y": -646.6257206072357,
+        "width": 453.21664013235636,
+        "height": 654.7978318908758
+      }
     }
   ],
   "items": [
@@ -2501,34 +2529,51 @@
     },
     {
       "id": "Hero",
+      "asset": "boy",
       "name": "Hero",
       "x": 80,
-      "y": 242,
-      "scale": 1,
+      "y": 226,
+      "scale": 0.09,
       "rotation": 0,
       "alpha": 1,
-      "asset": "",
-      "anchorX": 0.5,
+      "anchorX": 0.4,
       "anchorY": 0.5,
       "tint": "#ffffff",
       "blend": "normal",
       "visible": true,
       "locked": false,
-      "shape": "Rectangle",
-      "width": 24,
-      "height": 24,
-      "fill": "#36edc1",
-      "filled": true,
-      "fillAlpha": 1,
-      "strokeWidth": 2,
-      "stroke": "#25263e",
+      "playback": {
+        "name": "idle",
+        "fps": 12,
+        "speed": 1,
+        "start": 0,
+        "loop": true,
+        "autoPlay": true,
+        "pingPong": false,
+        "reverse": false,
+        "initial": 0,
+        "cues": [],
+        "skin": "default",
+        "mix": 0.15,
+        "track": 0
+      },
+      "components": [
+        {
+          "script": "Walker.ts",
+          "component": "Walker",
+          "enabled": true,
+          "values": {
+            "actor": "Hero"
+          }
+        }
+      ],
       "nativeComponents": [
         {
           "type": "orbit.collider2d",
           "enabled": true,
           "properties": {
-            "width": 24,
-            "height": 24,
+            "width": 260,
+            "height": 640,
             "friction": 0,
             "restitution": 0,
             "sensor": false
@@ -2543,14 +2588,6 @@
             "velocityX": 0,
             "velocityY": 0
           }
-        }
-      ],
-      "components": [
-        {
-          "script": "Walker.ts",
-          "component": "Walker",
-          "enabled": true,
-          "values": {}
         }
       ]
     }

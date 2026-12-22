@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.14.0 · Skybridge Creek level and parallax**
+**Current milestone: v0.14.1 · Spine Boy locomotion**
 
-**Next milestone: v0.14.1 · Platform Game**
+**Next milestone: v0.14.2 · Platform Game**
 
 ## Completed
 
@@ -43,6 +43,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.13.0 | Particle Editor, deterministic trails, bursts, lifetime controls and reusable presets | [Particle Lab](example-projects/particle-lab/README.md) |
 | v0.13.1 | Independent behavior cards, editable spawn origins and floating particle and tile tools | [Particle Lab](example-projects/particle-lab/README.md) |
 | v0.14.0 | Level design | [Skybridge Creek](example-projects/platform-game/README.md), tileset and parallax |
+| v0.14.1 | Character | Spine Boy idle, run and jump |
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
@@ -50,7 +51,6 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.14.1 | Character | Spine Boy idle, run and jump |
 | v0.14.2 | Camera | Follow and level bounds |
 | v0.14.3 | Shooting | Projectiles and hits |
 | v0.14.4 | Enemies | Patrol and attack prefabs |
