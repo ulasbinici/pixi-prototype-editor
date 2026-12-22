@@ -1,4 +1,12 @@
-import { makeNative, blank, sprite } from "@orbit/core";
+import {
+  cameraOf,
+  activeCamera,
+  nativeProps,
+  upgradeNative,
+  makeNative,
+  blank,
+  sprite,
+} from "@orbit/core";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import {
@@ -150,4 +158,33 @@ test("native components reject duplicates and invalid values", () => {
   i.nativeComponents.pop();
   i.nativeComponents[0].properties.factorX = Infinity;
   expect(() => check(s)).toThrow(/parallax/);
+});
+
+test("legacy camera and parallax migrate once and native files reopen", async () => {
+  for (const name of ["tilemap-lab", "native-lab"]) {
+    const files = await loadFolderFiles(
+      (p) => readFile("example-projects/" + name + "/" + p),
+      [],
+      "demo.project.orbit",
+    );
+    const {
+      scenes: [s],
+    } = await readProjectFiles(files);
+    const layer = s.items.find((i) => i.name === "Summits");
+    expect(layer.tilemap.parallaxX).toBeUndefined();
+    expect(nativeProps(layer, "orbit.parallax").factorX).toBe(0.25);
+    const cam = activeCamera(s);
+    expect(cam.camera).toBeUndefined();
+    expect(cameraOf(cam).zoom).toBe(1);
+    const json = serializeScene(s).json;
+    upgradeNative(s);
+    expect(serializeScene(s).json).toEqual(json);
+    cam.nativeComponents[0].enabled = false;
+    expect(activeCamera(s)).toBeUndefined();
+    expect(() => check(s)).toThrow(/active camera/);
+    delete s.activeCamera;
+    check(s);
+    cam.nativeComponents[0].properties.target = "missing";
+    expect(() => check(s)).toThrow(/camera/);
+  }
 });

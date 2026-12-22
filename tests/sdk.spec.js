@@ -205,3 +205,56 @@ test("worker lifecycle and actions keep repeated instances independent", async (
   ]);
   expect(responses.at(-1)).toBe("disposed");
 });
+
+test("Native Lab exposes registered components and runs trusted drift", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/native-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+
+  await page.getByRole("button", { name: "Package Manager" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByPlaceholder("Search packages").fill("parallax");
+  await expect(dialog).toContainText("orbit.parallax");
+  await expect(dialog).toContainText("Used by 6 resources");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await page.getByText("Summits", { exact: true }).first().click();
+  const field = page.getByLabel("Parallax X");
+  await expect(field).toHaveValue("0.25");
+  const card = page.locator("details").filter({ has: field });
+  await card.getByRole("button", { name: "Copy", exact: true }).click();
+  await page.getByLabel("Remove Parallax").click();
+  await expect(field).toHaveCount(0);
+  await page
+    .getByLabel("Add Component", { exact: true })
+    .selectOption("orbit.parallax");
+  await expect(field).toHaveValue("1");
+  await card.getByRole("button", { name: "Paste", exact: true }).click();
+  await expect(field).toHaveValue("0.25");
+  await page.getByLabel("Enable Parallax").uncheck();
+  await page.getByTitle("Undo", { exact: true }).click();
+  await expect(page.getByLabel("Enable Parallax")).toBeChecked();
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByTitle("Play continuously / Pause").click();
+  await page.getByRole("dialog").getByText("Trust and run").click();
+  await expect(page.locator(".console")).toContainText(
+    "Cloud drift ready 0.12",
+    { timeout: 12000 },
+  );
+  await page.getByTitle("Stop", { exact: true }).click();
+  expect(errors).toEqual([]);
+});

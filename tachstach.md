@@ -87,3 +87,7 @@ A tilemap references an existing scene asset. Its row-major cells store atlas na
 Tilemap cells store width in `size` and an optional `height` in pixels. Older projects omit height and use size for both axes.
 
 Tilemap collisions use an optional `collisions` array aligned with `cells`. A null entry means no collision. Metadata does not require a physics library.
+
+## Native components · v0.10.6–14
+
+Core owns typed, serializable `nativeComponents` entries and upgrades legacy item data in memory. Runtime computes parallax on wrapper containers after resolving camera targets, resetting transforms before each seek. Built-ins use the existing PixiJS dependency. Studio passes snapshots to trusted scripts and validates playback commands. Script bindings stay in `components`. Standalone hosts can play authored camera and parallax data without evaluating project scripts.

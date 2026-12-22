@@ -120,3 +120,5 @@ Tilemap collisions are optional row-major metadata validated in Core. TilePalett
 Core owns built-in definitions, defaults and validation in `components/native.ts`. Item.nativeComponents contains declarative behaviors. Item.components remains the project script binding list.
 
 Studio Inspector uses `ComponentList.svelte` for discovery and `NativeList.svelte` for native component actions.
+
+Package Manager reads the built-in catalog in `components/layout/PackageManager.svelte`. Studio script access goes through `scripting/runner.js` and `scripting/play.ts`. Keep the SDK and Monaco declarations synchronized.

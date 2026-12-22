@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "active": 0,
+  "count": 1,
+  "root": 0,
+  "scenes": [
+    "scenes/valley.scene.orbit"
+  ],
+  "files": [
+    "scenes/valley.scene.orbit",
+    "assets/meadow.json",
+    "assets/meadow.png",
+    "package.json",
+    "scripts/CloudDrift.ts"
+  ],
+  "modules": [],
+  "enabled": []
+}

@@ -142,3 +142,11 @@ Each tilemap is a separate layer. Add tile layer creates an empty sibling with m
 ## v0.10.5 · Collision metadata
 
 Use Edit collisions on a tilemap to mark Solid, One-way, Hazard or Trigger cells. The editor-only overlay follows the tile grid and hides during playback. Visual edits leave collision markings intact. Physics simulation is planned separately. See [Collision Lab](example-projects/tilemap-lab_collision/README.md).
+
+## v0.10.6–14 · Native components
+
+Select an object and open **Components → Add Component**. Search for Parallax or Camera. Each type can appear once per object. Toggle Enabled, reset defaults, copy and paste into a matching component, or remove it. These actions support Undo. Camera settings and the active camera controls remain in Camera 2D.
+
+Parallax affects an object and its children during camera playback. Set X and Y independently from 0 (screen fixed during pan) to 1 (world speed) or up to 4 (faster foreground). Offsets use world pixels. Package Manager lists built-in components and their scene users. Try [Native Lab](example-projects/native-lab/README.md) for a scripted example.
+
+Older tilemap factors and item cameras convert when opening a project. Save a copy to retain the original format for older versions of Studio. The collision example remains available for testing level exports.
