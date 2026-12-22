@@ -1,3 +1,4 @@
+import { parseModules, activeModules, type ModuleId } from "./modules";
 import type { Scene } from "../scene/model";
 import { check } from "../scene/validate";
 import { resolveSheets } from "./resources";
@@ -81,6 +82,7 @@ export function buildProjectFiles(
   active: number,
   scripts: Record<string, string>,
   folder: boolean | { name: string; paths: string[] } = false,
+  enabled: ModuleId[] = [],
 ) {
   if (!Number.isInteger(active) || !scenes[active])
     throw Error("Invalid active scene");
@@ -107,11 +109,14 @@ export function buildProjectFiles(
       files[target] = bytes;
     }
   });
-  if (folder || scenes.length > 1)
+  const modules = activeModules(scenes, enabled);
+  if (folder || scenes.length > 1 || modules.length)
     files[named?.name ?? "project.json"] = encode(
       JSON.stringify(
         {
           version: 1,
+          modules,
+          enabled,
           active,
           count: scenes.length,
           root,
@@ -155,7 +160,10 @@ export function parseProjectManifest(data: unknown) {
       throw Error("Invalid scene paths");
     validateProjectPaths(sceneFiles);
   }
-  return { version, active, count, root, sceneFiles };
+  const meta = data as { modules?: unknown; enabled?: unknown };
+  const modules = parseModules(meta.modules);
+  const enabled = parseModules(meta.enabled ?? modules);
+  return { version, active, count, root, sceneFiles, modules, enabled };
 }
 function sceneDirectory(index: number, root: number) {
   return index === root ? "" : `scenes/${index}/`;
@@ -168,7 +176,7 @@ export async function readProjectFiles(
   hydrate?: (scene: Scene, read: (path: string) => Uint8Array) => Promise<void>,
 ) {
   const name = manifestName(Object.keys(files));
-  const { active, count, root, sceneFiles } = parseProjectManifest(
+  const { active, count, root, sceneFiles, enabled } = parseProjectManifest(
     files[name]
       ? JSON.parse(decode(files[name]))
       : { version: 1, active: 0, count: 1 },
@@ -188,7 +196,14 @@ export async function readProjectFiles(
     if (/^scripts\/[A-Za-z_]\w*\.ts$/.test(path))
       scripts[path.slice(8)] = decode(bytes);
   }
-  return { scenes, active, scripts, sceneFiles };
+  return {
+    scenes,
+    active,
+    scripts,
+    sceneFiles,
+    enabled,
+    modules: activeModules(scenes, enabled),
+  };
 }
 async function readSceneData(
   read: (path: string) => Uint8Array,

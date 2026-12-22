@@ -37,3 +37,13 @@ test("reject invalid scene indices and unsafe file paths", () => {
     validateProjectPaths(["scripts/Foo.ts", "scripts/foo.ts"]),
   ).toThrow();
 });
+
+test("module declarations accept only supported IDs", () => {
+  const base = { version: 1, count: 1, active: 0 };
+  expect(parseProjectManifest({ ...base, modules: ["audio"] }).enabled).toEqual(
+    ["audio"],
+  );
+  expect(() => parseProjectManifest({ ...base, modules: ["unknown"] })).toThrow(
+    /module/,
+  );
+});

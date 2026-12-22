@@ -88,3 +88,7 @@ Core `mesh/rope.ts` defines rope configuration. Runtime `components/rope.ts` own
 Studio creates ropes from ToolBar and edits them in `components/inspector/RopeProperties.svelte`. Use the existing path toolbar for an unlinked rope.
 
 Rope start, end and progress are normalized timeline fields. Keyed progress overrides automatic path timing. Sampling is stateless to support backward seeks.
+
+## Project dependencies
+
+Core `project/modules.ts` owns supported module IDs and usage inference. Project manifests store manually enabled modules separately from the resolved set across all scenes. Older projects infer requirements from assets.
