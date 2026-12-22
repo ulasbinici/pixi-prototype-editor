@@ -83,3 +83,27 @@ export function checkNative(item: Item) {
       throw Error("Invalid camera zoom");
   }
 }
+
+export function upgradeNative(scene: import("../scene/model").Scene) {
+  for (const i of [
+    ...scene.items,
+    ...(scene.prefabs ?? []).flatMap((p) => p.items),
+  ]) {
+    const m = i.tilemap;
+    if (m && (m.parallaxX !== undefined || m.parallaxY !== undefined)) {
+      if (!i.nativeComponents?.some((c) => c.type === "orbit.parallax"))
+        (i.nativeComponents ??= []).push({
+          type: "orbit.parallax",
+          enabled: true,
+          properties: {
+            factorX: m.parallaxX ?? 1,
+            factorY: m.parallaxY ?? 1,
+            offsetX: 0,
+            offsetY: 0,
+          },
+        });
+      delete m.parallaxX;
+      delete m.parallaxY;
+    }
+  }
+}

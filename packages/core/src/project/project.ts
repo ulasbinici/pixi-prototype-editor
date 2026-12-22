@@ -1,3 +1,4 @@
+import { upgradeNative } from "../components/native";
 import { record, syncPackage, type PackageData } from "./dependencies";
 import { parseModules, activeModules, type ModuleId } from "./modules";
 import type { Scene } from "../scene/model";
@@ -196,6 +197,7 @@ export async function readProjectFiles(
     const doc = await readSceneData(read, sceneFiles?.[i]);
     await hydrate?.(doc, read);
     check(doc);
+    upgradeNative(doc);
     scenes.push(doc);
   }
   const scripts: Record<string, string> = {};

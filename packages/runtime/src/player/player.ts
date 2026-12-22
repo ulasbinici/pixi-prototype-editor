@@ -1,5 +1,10 @@
 import { renderTiles } from "../components/tilemap";
-import { activeCamera, cameraPose } from "@orbit/core";
+import {
+  activeCamera,
+  cameraPose,
+  nativeProps,
+  upgradeNative,
+} from "@orbit/core";
 import { createRope } from "../components/rope";
 import { motionPose } from "../animation/path";
 import { rigNode, type Resource } from "../components/spine";
@@ -32,16 +37,31 @@ export function player(
   autoCamera = true,
 ) {
   check(s);
+  if (
+    s.items.some(
+      (i) =>
+        i.tilemap?.parallaxX !== undefined ||
+        i.tilemap?.parallaxY !== undefined,
+    )
+  ) {
+    s = structuredClone(s);
+    upgradeNative(s);
+  }
   const scrolling: Array<(dx: number, dy: number) => void> = [];
-  function tileLayer(item: Item, tiles: Container) {
-    const { parallaxX: x = 1, parallaxY: y = 1 } = item.tilemap!;
-    if (x === 1 && y === 1) return tiles;
-    const layer = new Container();
-    layer.addChild(tiles);
+  function layerParent(item: Item, parent: Container) {
+    const props = nativeProps(item, "orbit.parallax");
+    if (!props) return parent;
+    const layer = parent.addChild(new Container());
     scrolling.push((dx, dy) => {
-      const origin = layer.toLocal({ x: 0, y: 0 }, container);
-      const p = layer.toLocal({ x: dx * (1 - x), y: dy * (1 - y) }, container);
-      tiles.position.set(p.x - origin.x, p.y - origin.y);
+      const origin = parent.toLocal({ x: 0, y: 0 }, container);
+      const point = parent.toLocal(
+        {
+          x: dx * (1 - props.factorX) + props.offsetX,
+          y: dy * (1 - props.factorY) + props.offsetY,
+        },
+        container,
+      );
+      layer.position.set(point.x - origin.x, point.y - origin.y);
     });
     return layer;
   }
@@ -115,9 +135,9 @@ export function player(
     )
       throw Error("Missing texture: " + i.name);
     if (i.rope) ropes.set(i.id, createRope(i, texture));
-    const p = parent.addChild(
+    const p = layerParent(i, parent).addChild(
       i.tilemap
-        ? tileLayer(i, renderTiles(i, atlas!, texture!, ownedTiles))
+        ? renderTiles(i, atlas!, texture!, ownedTiles)
         : i.rope
           ? ropes.get(i.id)!.mesh
           : i.group
