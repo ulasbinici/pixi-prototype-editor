@@ -1,15 +1,18 @@
-import { sound, type webaudio } from "@pixi/sound";
+import { runtimePlugins } from "../plugins";
+import type { webaudio } from "@pixi/sound";
 import { regionFor, type Scene } from "@orbit/core";
 export type AudioData = {
   bytes: Uint8Array;
   buffer: AudioBuffer;
   json?: Uint8Array;
 };
-const context = () => sound.context as webaudio.WebAudioContext;
+const context = () =>
+  runtimePlugins.get("audio").sound.context as webaudio.WebAudioContext;
 export async function decodeAudio(
   bytes: Uint8Array,
   json?: Uint8Array,
 ): Promise<AudioData> {
+  await runtimePlugins.load("audio");
   const buffer = await context().audioContext.decodeAudioData(
     new Uint8Array(bytes).buffer,
   );
@@ -30,6 +33,8 @@ export class AudioPlayer {
     this.stop();
     const generation = this.generation;
     if (!scene.audioClips?.length) return;
+    await runtimePlugins.load("audio");
+    if (this.generation !== generation) return;
     const bus = context(),
       ctx = bus.audioContext;
     if (ctx.state !== "running") await ctx.resume();

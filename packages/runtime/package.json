@@ -6,11 +6,19 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "@orbit/core": "0.7.2",
-    "@esotericsoftware/spine-pixi-v8": "4.2.121",
-    "@pixi/sound": "6.2.0",
     "gsap": "^3.15.1"
   },
   "peerDependencies": {
-    "pixi.js": "^8.24.0"
+    "pixi.js": "^8.24.0",
+    "@pixi/sound": "6.2.0",
+    "@esotericsoftware/spine-pixi-v8": "4.2.121"
+  },
+  "peerDependenciesMeta": {
+    "@pixi/sound": {
+      "optional": true
+    },
+    "@esotericsoftware/spine-pixi-v8": {
+      "optional": true
+    }
   }
 }

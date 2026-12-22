@@ -1,6 +1,6 @@
 {
   "name": "@orbit/studio",
-  "version": "0.8.14",
+  "version": "0.8.15",
   "type": "module",
   "private": true,
   "dependencies": {
@@ -13,6 +13,8 @@
     "lucide-svelte": "^1.0.1",
     "monaco-editor": "^0.52.2",
     "pixi.js": "^8.24.0",
-    "svelte": "^5.63.0"
+    "svelte": "^5.63.0",
+    "@pixi/sound": "6.2.0",
+    "@esotericsoftware/spine-pixi-v8": "4.2.121"
   }
 }

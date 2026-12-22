@@ -6,16 +6,8 @@ import {
   type Asset,
   type Item,
 } from "@orbit/core";
-import {
-  Spine,
-  SpineDebugRenderer,
-  TextureAtlas,
-  SpineTexture,
-  AtlasAttachmentLoader,
-  SkeletonJson,
-  SkeletonBinary,
-  type SkeletonData,
-} from "@esotericsoftware/spine-pixi-v8";
+import { runtimePlugins } from "../plugins";
+import type { SkeletonData } from "@esotericsoftware/spine-pixi-v8";
 import { Container, Texture } from "pixi.js";
 export type Resource = { data: SkeletonData; dispose: () => void };
 export async function readRig(
@@ -25,6 +17,14 @@ export async function readRig(
 ) {
   if (!safePath(path) || !/^spine\/[\w-]+\/[\w .-]+\.atlas$/i.test(atlasFile))
     throw Error("Invalid Spine file path");
+  const {
+    Spine,
+    TextureAtlas,
+    SpineTexture,
+    AtlasAttachmentLoader,
+    SkeletonJson,
+    SkeletonBinary,
+  } = await runtimePlugins.load("spine");
   const decode = new TextDecoder(),
     raw = await read(path),
     atlas = new TextureAtlas(decode.decode(await read(atlasFile)));
@@ -96,6 +96,7 @@ export async function readRig(
 }
 
 export function rigNode(data: SkeletonData, i: Item, a: Asset, debug = false) {
+  const { Spine, SpineDebugRenderer } = runtimePlugins.get("spine");
   const p = i.playback!,
     rig = a.spine!,
     root = new Container();
