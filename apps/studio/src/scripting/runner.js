@@ -6,11 +6,34 @@ const console = {
   log: (...args) =>
     commands.push(["log", args.map(String).join(" ").slice(0, 400)]),
 };
+const nativeById = new Map();
 class Component {
+  getComponent(type) {
+    const c = nativeById
+      .get(this.id)
+      ?.find((c) => c.enabled && c.type === type);
+    return c ? structuredClone(c.properties) : undefined;
+  }
+  setParallax(patch) {
+    const c = nativeById
+      .get(this.id)
+      ?.find((c) => c.enabled && c.type === "orbit.parallax");
+    if (!c) throw Error("Missing Parallax component");
+    const { factorX, factorY, offsetX, offsetY } = {
+      ...c.properties,
+      ...patch,
+    };
+    c.properties = { factorX, factorY, offsetX, offsetY };
+    commands.push(["parallax", this.id, factorX, factorY, offsetX, offsetY]);
+  }
   activateCamera(id = this.id) {
     commands.push(["camera", id]);
   }
   setCameraZoom(zoom, id = this.id) {
+    const c = nativeById
+      .get(id)
+      ?.find((c) => c.enabled && c.type === "orbit.camera");
+    if (c) c.properties.zoom = zoom;
     commands.push(["cameraZoom", id, zoom]);
   }
   x = 0;
@@ -98,6 +121,8 @@ self.onmessage = ({ data }) => {
       return;
     }
     if (data.init) {
+      for (const item of data.resources?.items ?? [])
+        nativeById.set(item.id, item.nativeComponents ?? []);
       for (const binding of data.init) {
         const mod = modules[binding.script];
         if (binding.component) {

@@ -38,6 +38,34 @@ declare module "orbit" {
     readonly id: string;
     x: number;
     y: number;
+    getComponent(
+      type: "orbit.parallax",
+    ):
+      | Readonly<{
+          factorX: number;
+          factorY: number;
+          offsetX: number;
+          offsetY: number;
+        }>
+      | undefined;
+    getComponent(
+      type: "orbit.camera",
+    ):
+      | Readonly<{
+          zoom: number;
+          offsetX: number;
+          offsetY: number;
+          target?: string;
+        }>
+      | undefined;
+    setParallax(
+      patch: Partial<{
+        factorX: number;
+        factorY: number;
+        offsetX: number;
+        offsetY: number;
+      }>,
+    ): void;
     activateCamera(id?: string): void;
     setCameraZoom(zoom: number, id?: string): void;
     rotation: number;

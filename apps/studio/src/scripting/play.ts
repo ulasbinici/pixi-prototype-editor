@@ -1,4 +1,4 @@
-import { cameraOf } from "@orbit/core";
+import { nativeProps, type Parallax, cameraOf } from "@orbit/core";
 import { ComponentRegistry, resolveValue } from "@orbit/sdk";
 import type { Scene } from "@orbit/core";
 import { AudioPlayer } from "@orbit/runtime";
@@ -55,7 +55,11 @@ export async function prepare(scene: Scene, sources: Sources) {
     code,
     bindings,
     resources: {
-      items: scene.items.map(({ id, name }) => ({ id, name })),
+      items: scene.items.map(({ id, name, nativeComponents }) => ({
+        id,
+        name,
+        nativeComponents,
+      })),
       assets: scene.assets.map(({ id, name, path }) => ({ id, name, path })),
     },
   };
@@ -68,8 +72,13 @@ export function runScripts(
   log: (line: string) => void,
   fail: (reason: string) => void,
 ) {
-  const camera: { id?: string; zooms: Map<string, number> } = {
+  const camera: {
+    id?: string;
+    zooms: Map<string, number>;
+    parallax: Map<string, Parallax>;
+  } = {
     zooms: new Map(),
+    parallax: new Map(),
   };
   const poses = new Map<string, ScriptPose>(),
     actions = new Map<string, ScriptAnimation>();
@@ -117,6 +126,19 @@ export function runScripts(
         }
         const item = scene.items.find((i) => i.id === id);
         if (!item) throw Error("Missing scene target");
+        if (op === "parallax") {
+          if (
+            !nativeProps(item, "orbit.parallax") ||
+            args.length !== 4 ||
+            !args.every(Number.isFinite)
+          )
+            throw Error("Invalid Parallax command");
+          const [factorX, factorY, offsetX, offsetY] = args as number[];
+          if (factorX < 0 || factorX > 4 || factorY < 0 || factorY > 4)
+            throw Error("Invalid parallax factor");
+          camera.parallax.set(id, { factorX, factorY, offsetX, offsetY });
+          continue;
+        }
         if (op === "camera" || op === "cameraZoom") {
           if (!cameraOf(item)) throw Error("No camera on " + item.name);
           if (op === "camera") camera.id = id;

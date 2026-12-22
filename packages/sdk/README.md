@@ -68,3 +68,8 @@ See the [typed API](src/api.d.ts) and [example walkthrough](../../example-projec
 Call `ctx.activateCamera()` to switch to the camera on this object or pass a camera owner's ID. Use `ctx.setCameraZoom(zoom, id?)` for values from 0.1 to 10. Without an ID both calls target the script host. A component on a different object can pass a scene reference's ID. Use `ctx.x` and `ctx.y` to offset a camera's local timeline or path pose in Object transform mode. Follow mode uses its target instead. Commands affect the running preview only.
 
 See [Camera Cuts](../../example-projects/camera-lab/scripts/CameraCuts.ts).
+
+
+### Native components
+
+In Studio Play, `ctx.getComponent("orbit.parallax")` and `ctx.getComponent("orbit.camera")` return snapshots of enabled components on the same object, or undefined. Use `ctx.setParallax({ factorX: 0.3 })` (factors 0–4, offsets in pixels) or `ctx.setCameraZoom(2)` to override playback. Stop discards overrides.
