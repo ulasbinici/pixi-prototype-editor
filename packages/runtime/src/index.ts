@@ -9,3 +9,4 @@ export * from "./components/spine";
 export type { Scene, Item, Asset } from "@orbit/core";
 export * from "./animation/path";
 export * from "./assets/AssetManager";
+export * from "./plugins";

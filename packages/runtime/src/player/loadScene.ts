@@ -1,3 +1,5 @@
+import { runtimePlugins } from "../plugins";
+import { activeModules } from "@orbit/core";
 import { createAssetManager } from "../assets/AssetManager";
 import { AudioPlayer } from "../audio/audio";
 import { resolveSheets, type Scene } from "@orbit/core";
@@ -13,6 +15,9 @@ export async function loadScene(url: string, assetBase?: string) {
     if (!res.ok) throw Error("Missing " + path);
     return res.text();
   });
+  await Promise.all(
+    activeModules([scene]).map((id) => runtimePlugins.load(id)),
+  );
   const assets = createAssetManager();
   const audio = new AudioPlayer();
   let view: ReturnType<typeof player>;

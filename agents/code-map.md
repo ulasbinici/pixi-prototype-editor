@@ -92,3 +92,5 @@ Rope start, end and progress are normalized timeline fields. Keyed progress over
 ## Project dependencies
 
 Core `project/modules.ts` owns supported module IDs and usage inference. Project manifests store manually enabled modules separately from the resolved set across all scenes. Older projects infer requirements from assets.
+
+Runtime `plugins.ts` caches concurrent loads and allows retries. Only `providers.ts` selects package imports. Never resolve code from user-supplied module IDs or URLs.
