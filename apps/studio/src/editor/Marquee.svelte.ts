@@ -7,6 +7,9 @@ export function selectable(scene: Scene) {
       [i, ...ancestors(scene, i)].every((n) => n.visible && !n.locked),
   );
 }
+export function pickTarget(scene: Scene, item: Item, groups: boolean) {
+  return groups ? (ancestors(scene, item).at(-1) ?? item) : item;
+}
 export function createMarquee() {
   let box = $state<{
     left: number;
@@ -32,11 +35,25 @@ export function createMarquee() {
         i: Item,
       ) => { left: number; right: number; top: number; bottom: number },
       choose: (ids: string[]) => void,
+      options: {
+        selectGroups: boolean;
+        skipTiles: boolean;
+        contained: boolean;
+      },
     ) {
       const { left, top } = stage.getBoundingClientRect();
       const add = e.shiftKey || e.ctrlKey || e.metaKey;
       const initial = add ? ids : [];
-      const items = selectable(scene).map((i) => ({
+      const candidates = selectable(scene).filter(
+        (i) => !options.skipTiles || !i.tilemap,
+      );
+      const items = [
+        ...new Set(
+          candidates.map((i) =>
+            pickTarget(scene, i, options.selectGroups && !e.altKey),
+          ),
+        ),
+      ].map((i) => ({
         id: i.id,
         b: bounds(scene, i),
       }));
@@ -49,12 +66,16 @@ export function createMarquee() {
           y = Math.min(m.clientY, e.clientY) - top;
         box = { left: x, top: y, width, height };
         const hits = items
-          .filter(
-            ({ b }) =>
-              b.right * scale >= x &&
-              b.left * scale <= x + width &&
-              b.bottom * scale >= y &&
-              b.top * scale <= y + height,
+          .filter(({ b }) =>
+            options.contained
+              ? b.left * scale >= x &&
+                b.right * scale <= x + width &&
+                b.top * scale >= y &&
+                b.bottom * scale <= y + height
+              : b.right * scale >= x &&
+                b.left * scale <= x + width &&
+                b.bottom * scale >= y &&
+                b.top * scale <= y + height,
           )
           .map((i) => i.id);
         choose([...new Set([...initial, ...hits])]);

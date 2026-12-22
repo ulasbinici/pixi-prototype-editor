@@ -151,7 +151,25 @@ export function commands(
         run: () => (p.gizmos = !p.gizmos),
       },
     ],
-    Settings: [{ label: "Grid & Snapping…", run: settings }],
+    Settings: [
+      { label: "Grid & Snapping…", run: settings },
+      {
+        label: "Select Parent Groups",
+        checked: p.selectGroups,
+        run: () => (p.selectGroups = !p.selectGroups),
+        divider: true,
+      },
+      {
+        label: "Ignore Tile Layers",
+        checked: p.skipTiles,
+        run: () => (p.skipTiles = !p.skipTiles),
+      },
+      {
+        label: "Marquee Fully Inside",
+        checked: p.contained,
+        run: () => (p.contained = !p.contained),
+      },
+    ],
     Window: [
       { label: "Project Browser", run: () => (e.tab = "Assets") },
       { label: "Timeline", run: () => (e.tab = "Timeline") },

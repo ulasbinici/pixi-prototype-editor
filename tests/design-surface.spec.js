@@ -210,3 +210,23 @@ test("ruler guides support precise editing and clearing", async ({ page }) => {
   await menu(page, "View", "Clear Guides");
   await expect(guide).toHaveCount(0);
 });
+
+test("parent selection can drill through to a nested object with Alt", async ({
+  page,
+}) => {
+  await open(page, "infinite-runner");
+  await menu(page, "Settings", "Select Parent Groups");
+  const b = await page.locator(".stage").boundingBox();
+  const click = () =>
+    page.mouse.click(
+      b.x + (216 * b.width) / 1920,
+      b.y + (801 * b.height) / 1080,
+    );
+  await click();
+  const field = page.getByLabel("Object name");
+  const group = await field.inputValue();
+  await page.keyboard.down("Alt");
+  await click();
+  await page.keyboard.up("Alt");
+  await expect(field).not.toHaveValue(group);
+});

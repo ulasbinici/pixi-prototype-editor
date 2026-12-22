@@ -1,3 +1,4 @@
+import { pickTarget } from "./Marquee.svelte";
 import { Guides } from "./Guides.svelte";
 import { createPreferences } from "./WorkspacePreferences.svelte";
 import { sceneFrame, encompass } from "./ViewportState";
@@ -2217,11 +2218,27 @@ export function createSession() {
       startShape((x - box.left) / z, (y - box.top) / z);
       return;
     }
-    const target = hit(posed, (x - box.left) / z, (y - box.top) / z);
-    if (!target || (e.shiftKey && target.tilemap)) {
-      drag = marquee.start(e, stage, z, posed, selection, bounds, choose);
+    const options = preferences.prefs;
+    const child = hit(
+      posed,
+      (x - box.left) / z,
+      (y - box.top) / z,
+      options.skipTiles,
+    );
+    if (!child || (e.shiftKey && child.tilemap)) {
+      drag = marquee.start(
+        e,
+        stage,
+        z,
+        posed,
+        selection,
+        bounds,
+        choose,
+        options,
+      );
       return;
     }
+    const target = pickTarget(posed, child, options.selectGroups && !e.altKey);
     revealRevision++;
     if (e.ctrlKey || e.shiftKey || e.metaKey) {
       if (e.shiftKey && !e.ctrlKey && !e.metaKey)
@@ -2231,7 +2248,7 @@ export function createSession() {
     }
     if (
       !selection.includes(target.id) &&
-      !ancestors(s, target).some((i) => selection.includes(i.id))
+      (e.altKey || !ancestors(s, target).some((i) => selection.includes(i.id)))
     )
       choose([target.id]);
     gesture(e, tool === "r" && chosen.length === 1 ? "w" : tool);

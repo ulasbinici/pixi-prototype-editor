@@ -87,6 +87,7 @@
     };
     button.onpointercancel = button.onpointerup;
   }
+  const position = (line: Guide) => frame[line.axis] + line.value * z;
 </script>
 
 <div
@@ -127,14 +128,12 @@
   {/if}
   {#if p.guides}
     {#each guides.lines as line (line)}
-      {@const pos = frame[line.axis] + line.value * z}
       <button
-        class="guide"
-        class:column={line.axis === "x"}
+        class={["guide", { column: line.axis === "x" }]}
         title="Double-click to edit guide"
         aria-label={line.axis + " guide " + line.value}
-        style:left={line.axis === "x" ? pos + "px" : "0"}
-        style:top={line.axis === "y" ? pos + "px" : "0"}
+        style:left={line.axis === "x" ? position(line) + "px" : "0"}
+        style:top={line.axis === "y" ? position(line) + "px" : "0"}
         onpointerdown={(e) => start(e, line.axis, line)}
         ondblclick={(e) => {
           e.stopPropagation();
@@ -153,10 +152,12 @@
       {#if editing === line}
         <form
           style:left={line.axis === "x"
-            ? Math.max(20, Math.min(pos + 6, frame.width - 155)) + "px"
+            ? Math.max(20, Math.min(position(line) + 6, frame.width - 155)) +
+              "px"
             : "30px"}
           style:top={line.axis === "y"
-            ? Math.max(20, Math.min(pos + 6, frame.height - 42)) + "px"
+            ? Math.max(20, Math.min(position(line) + 6, frame.height - 42)) +
+              "px"
             : "30px"}
           onpointerdown={(e) => e.stopPropagation()}
           onsubmit={(e) => {

@@ -29,7 +29,10 @@ export function applyScriptFrame(
 ) {
   texts?.forEach((value, id) => {
     const node = view.nodes.get(id);
-    if ((node instanceof Text || node instanceof BitmapText) && node.text !== value)
+    if (
+      (node instanceof Text || node instanceof BitmapText) &&
+      node.text !== value
+    )
       node.text = value;
   });
   offsets?.forEach((offset, id) => {
@@ -98,7 +101,7 @@ export function createRenderer(
     view.applyCamera(camera, override);
     app.render();
   }
-  function hit(s: Scene, x: number, y: number) {
+  function hit(s: Scene, x: number, y: number, skipTiles = false) {
     if (view) {
       x = (x - view.container.x) / view.container.scale.x;
       y = (y - view.container.y) / view.container.scale.y;
@@ -106,6 +109,7 @@ export function createRenderer(
     return drawOrder(s)
       .reverse()
       .find((node) => {
+        if (skipTiles && node.tilemap) return false;
         if ([node, ...ancestors(s, node)].some((n) => !n.visible || n.locked))
           return false;
         const p = matrix(world(s, node.id)).applyInverse({ x, y });
