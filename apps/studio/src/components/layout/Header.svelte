@@ -8,6 +8,7 @@
     Redo2,
     FilePlus2,
   } from "lucide-svelte";
+  import PackageManager from "./PackageManager.svelte";
   import FileMenu from "$components/layout/FileMenu.svelte";
   import PlaybackControls from "$components/layout/PlaybackControls.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
@@ -18,6 +19,15 @@
 <header inert={editor.opening || !editor.ready}>
   <strong><Orbit size={23} /> Orbit</strong>
   <FileMenu />
+  <button
+    onclick={() => {
+      editor.fileMenu.open = false;
+      editor.packagesOpen = true;
+    }}
+  >
+    Package Manager
+  </button>
+  {#if editor.packagesOpen}<PackageManager />{/if}
   <button
     title="New scene"
     disabled={!editor.ready}

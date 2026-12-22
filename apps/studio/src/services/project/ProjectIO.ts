@@ -1,3 +1,4 @@
+import type { ModuleId } from "@orbit/core";
 import { remapReferences } from "@orbit/core";
 import {
   serializeScene,
@@ -59,6 +60,7 @@ export function createProjectIO({
     active: number,
     scripts: Record<string, string>,
     folder: boolean | { name: string; paths: string[] } = false,
+    enabled: ModuleId[] = [],
   ) {
     return buildProjectFiles(
       (s) => sceneFiles(s, true),
@@ -66,6 +68,7 @@ export function createProjectIO({
       active,
       scripts,
       folder,
+      enabled,
     );
   }
   function download(
@@ -73,9 +76,10 @@ export function createProjectIO({
     zip: boolean,
     scenes: Scene[] = [s],
     scripts: Record<string, string> = {},
+    enabled: ModuleId[] = [],
   ) {
     const files = zip
-      ? projectFiles(scenes, scenes.indexOf(s), scripts)
+      ? projectFiles(scenes, scenes.indexOf(s), scripts, false, enabled)
       : sceneFiles(s, false);
     saveBlob(
       zip ? s.name + ".zip" : "scene.json",

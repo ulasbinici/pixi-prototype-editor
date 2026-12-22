@@ -1,3 +1,10 @@
+import {
+  activeModules,
+  moduleIds,
+  usesModule,
+  type ModuleId,
+} from "@orbit/core";
+import { runtimePlugins } from "@orbit/runtime";
 import { defaultRope, newMotion } from "@orbit/core";
 import { assetManifest } from "@orbit/core";
 import { selectedResource, assetUsers, removeResource } from "./AssetRemoval";
@@ -407,6 +414,7 @@ export function createSession() {
       if (tab === "Scripts") tab = "Assets";
       if (self.MonacoEnvironment)
         (await import("../scripting/ide")).resetModels();
+      enabled = loaded.enabled;
       sources = loaded.scripts;
       scriptStatus = "";
       scriptTabs = [];
@@ -486,6 +494,7 @@ export function createSession() {
         name === "project.json"
           ? true
           : { name, paths: workspaces.map((w) => w.path) },
+        enabled,
       );
       const written = await writeFolder(dest, files);
       folder = dest;
@@ -533,6 +542,28 @@ export function createSession() {
   }
   let slots = $state.raw([workspace(blank())]);
   let activeScene = $state(0);
+  let enabled = $state.raw<ModuleId[]>([]);
+  let packagesOpen = $state(false);
+  const packageRows = $derived.by(() => {
+    const docs = workspaces.map((w) => w.doc);
+    const active = activeModules(docs, enabled);
+    return moduleIds.map((id) => ({
+      id,
+      active: active.includes(id),
+      users: docs.flatMap((doc) =>
+        usesModule(doc, id).map((name) => doc.name + " · " + name),
+      ),
+    }));
+  });
+  async function toggleModule(id: ModuleId) {
+    const row = packageRows.find((r) => r.id === id);
+    if (!row || row.users.length) return;
+    if (row.active) enabled = enabled.filter((k) => k !== id);
+    else {
+      await runtimePlugins.load(id);
+      if (!enabled.includes(id)) enabled = [...enabled, id];
+    }
+  }
   let opening = $state(false);
   const workspaces = $derived(
     slots.map((slot, i) =>
@@ -594,6 +625,7 @@ export function createSession() {
         true,
         workspaces.map((w) => w.doc),
         sources,
+        enabled,
       );
     } catch (e) {
       error(e);
@@ -2000,7 +2032,9 @@ export function createSession() {
       saving,
       drawingPath: tool === "path",
       question: !!question,
-      modal: !!(audioDraft || creating || editingCue || question || packOpen),
+      modal:
+        packagesOpen ||
+        !!(audioDraft || creating || editingCue || question || packOpen),
       playing,
       run,
     }),
@@ -2321,6 +2355,16 @@ export function createSession() {
     get opening() {
       return opening;
     },
+    get packagesOpen() {
+      return packagesOpen;
+    },
+    set packagesOpen(v) {
+      packagesOpen = v;
+    },
+    get packageRows() {
+      return packageRows;
+    },
+    toggleModule,
     get workspaces() {
       return workspaces;
     },
