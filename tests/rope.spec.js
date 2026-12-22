@@ -23,7 +23,9 @@ test("edit a mesh rope and add a new one", async ({ page }) => {
     .click();
 
   await page.getByRole("button", { name: "Project", exact: true }).click();
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Filter project files" }).click();
+  await page.getByRole("checkbox", { name: "Scripts", exact: true }).check();
+  await page.keyboard.press("Escape");
   await page.locator(".assets button[title^='Open ']").first().click();
   await expect(page.locator(".diagnostic")).toContainText("No errors", {
     timeout: 10000,

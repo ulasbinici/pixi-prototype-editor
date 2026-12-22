@@ -70,7 +70,9 @@ test("TypeScript playground bindings, click, compile and stop", async ({
   await openExample(page);
   await page.getByLabel("Active scene").selectOption("2");
   await page.getByRole("button", { name: "Project", exact: true }).click();
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Filter project files" }).click();
+  await page.getByRole("checkbox", { name: "Scripts", exact: true }).check();
+  await page.keyboard.press("Escape");
   await page.locator(".assets button[title^='Open ']").first().click();
   await expect(page.locator(".diagnostic")).toContainText("No errors", {
     timeout: 10000,
@@ -97,7 +99,9 @@ test("TypeScript playground bindings, click, compile and stop", async ({
   await page.getByTitle("Stop", { exact: true }).click();
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.getByRole("button", { name: "Project", exact: true }).click();
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Filter project files" }).click();
+  await page.getByRole("checkbox", { name: "Scripts", exact: true }).check();
+  await page.keyboard.press("Escape");
   await page.getByLabel("Script name").fill("Spin");
   await page.getByTitle("Create TypeScript file").click();
   await page.getByLabel("Add Component").selectOption("Spin.ts");

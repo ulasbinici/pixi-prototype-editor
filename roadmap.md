@@ -2,7 +2,7 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.16.9 · Build and distribution**
+**Current milestone: v0.16.10 · Project browser polish**
 
 **Next milestone: v0.17 · Developer integration**
 
@@ -72,6 +72,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.16.7 | Splash | Configurable loading message and launch prompt |
 | v0.16.8 | Build report | ZIP size, included files, modules and build errors |
 | v0.16.9 | Distribution tests | [Browser Lab, Infinite Runner, Gameplay Lab](tests/web-build.spec.js) |
+| v0.16.10 | Project browser | Multi-select type menu and consistent file thumbnails |
 
 Additional example: [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates.
 

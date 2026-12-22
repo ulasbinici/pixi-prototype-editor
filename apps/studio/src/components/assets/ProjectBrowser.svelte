@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
-    Folder,
+    ListFilter,
+    ChevronDown,
     FileCode2,
     Grid2X2,
     List,
@@ -12,7 +13,6 @@
   import AssetBrowser from "./AssetBrowser.svelte";
   const editor = useEditor();
   const types = [
-    "All",
     "Images",
     "Sheets",
     "Spine",
@@ -22,7 +22,7 @@
     "Scenes",
     "Scripts",
   ];
-  let group = $state("All"),
+  let selected = $state<string[]>([]),
     query = $state(""),
     list = $state(false),
     size = $state(92),
@@ -46,21 +46,41 @@
       ),
     ),
   ]);
-  const category = $derived(editor.tab === "Scripts" ? "Scripts" : group);
+  let filterButton: HTMLButtonElement;
+  let popup: HTMLDivElement;
+  function position() {
+    const box = filterButton.getBoundingClientRect();
+    const above = box.top > window.innerHeight - box.bottom;
+    popup.style.left =
+      Math.max(4, Math.min(box.left, window.innerWidth - 212)) + "px";
+    popup.style.top = above ? "auto" : box.bottom + 4 + "px";
+    popup.style.bottom = above
+      ? window.innerHeight - box.top + 4 + "px"
+      : "auto";
+    popup.style.maxHeight =
+      Math.max(box.top, window.innerHeight - box.bottom) - 10 + "px";
+  }
+  const scriptsOnly = $derived(
+    selected.length === 1 && selected[0] === "Scripts",
+  );
+  $effect(() => {
+    if (editor.tab === "Scripts") selected = ["Scripts"];
+  });
   function match(kind: string, label: string) {
     return (
-      (category === "All" || category === kind) &&
+      (!selected.length || selected.includes(kind)) &&
       label.toLowerCase().includes(query.trim().toLowerCase())
     );
   }
-  function go(kind: string, path = "") {
+  function filter(kind?: string) {
+    selected = !kind
+      ? []
+      : selected.includes(kind)
+        ? selected.filter((k) => k !== kind)
+        : [...selected, kind];
+
     editor.browseSheet("");
-    editor.tab = "Assets";
-    group = kind;
-    dir = path;
-    query = "";
-    menu = "";
-    issue = "";
+    dir = menu = issue = "";
     editor.pickedAsset = "";
   }
   function create(copy?: string, rename = false) {
@@ -88,45 +108,39 @@
 </script>
 
 <div class="browser">
-  <div class="tree">
-    {#each types as kind}
-      <button
-        class={{ active: kind === category && !(kind === "Scripts" && dir) }}
-        onclick={() => go(kind)}
-      >
-        <Folder size={14} />{kind}
-      </button>
-      {#if kind === "Scripts"}{#each folders as path}<button
-            title={path}
-            class={{ active: dir === path }}
-            style:padding-left={path.split("/").length * 12 + "px"}
-            onclick={() => go("Scripts", path)}
-          >
-            <Folder size={13} />{path.split("/").at(-1)}
-          </button>{/each}{/if}
-    {/each}
-  </div>
   <div class={["files", { list }]} style:--thumb={size + "px"}>
     <div class="tools">
-      <button onclick={() => go("All")}>Root</button> /
-      <button aria-label={"Browse " + category} onclick={() => go(category)}>
-        {category}
+      <button
+        class={["filter", { active: !!selected.length }]}
+        bind:this={filterButton}
+        popovertarget="project-types"
+        aria-label="Filter project files"
+        onclick={position}
+      >
+        <ListFilter size={15} />{selected.length === 0
+          ? "All types"
+          : selected.length === 1
+            ? selected[0]
+            : selected.length + " types"}<ChevronDown size={13} />
       </button>
-      {#if dir}
-        {#each dir.split("/") as part, index}
-          / <button
-            onclick={() =>
-              go(
-                "Scripts",
-                dir
-                  .split("/")
-                  .slice(0, index + 1)
-                  .join("/"),
-              )}
-          >
-            {part}
-          </button>
-        {/each}
+      <div popover="auto" id="project-types" bind:this={popup}>
+        <button onclick={() => filter()}>All types <span>Reset</span></button>
+        {#each types as kind}<label>
+            <input
+              type="checkbox"
+              checked={selected.includes(kind)}
+              onchange={() => filter(kind)}
+            />{kind}
+          </label>{/each}
+      </div>
+      {#if scriptsOnly && folders.length}
+        <select aria-label="Script folder" bind:value={dir}>
+          <option value="">All folders</option>{#each folders as path}<option
+              value={path}
+            >
+              {path}
+            </option>{/each}
+        </select>
       {/if}
       <input
         type="search"
@@ -156,7 +170,7 @@
         <List size={16} />
       </button>
     </div>
-    {#if category === "Scripts" || menu}
+    {#if scriptsOnly || menu}
       <form
         onsubmit={(e) => {
           e.preventDefault();
@@ -218,7 +232,7 @@
         {editor.scriptStatus}
       </small>{/if}
     <AssetBrowser {match}>
-      {#each files.filter((f) => match("Scripts", f) && (!dir || f.startsWith(dir + "/"))) as file}
+      {#each files.filter((f) => match("Scripts", f) && (!scriptsOnly || !dir || f.startsWith(dir + "/"))) as file}
         <button
           title={"Open " + file}
           disabled={!!editor.run || editor.compiling}
@@ -237,15 +251,19 @@
             issue = "";
           }}
         >
-          <FileCode2 color="#75bdff" size={29} /><span>{file}</span>
+          <div class="frameBox fileIcon">
+            <FileCode2 color="#75bdff" size={30} />
+          </div>
+          <span>{file}</span>
         </button>
       {/each}
-      {#if category === "Scenes"}{#each editor.workspaces as ws, i}
+      {#if !selected.length || selected.includes("Scenes")}{#each editor.workspaces as ws, i}
           {#if match("Scenes", ws.doc.name)}<button
               title={"Open scene " + ws.doc.name}
               onclick={() => editor.activate(editor.workspaces, i)}
             >
-              <Layers /><span>{ws.doc.name}</span>
+              <div class="frameBox fileIcon"><Layers /></div>
+              <span>{ws.doc.name}</span>
             </button>{/if}
         {/each}{/if}
     </AssetBrowser>
@@ -263,17 +281,68 @@
   .files {
     flex-direction: column;
   }
-  .tree {
-    width: 120px;
-    overflow: auto;
-    padding: 4px;
-    border-right: 1px solid var(--line);
+  .filter {
+    gap: 7px;
+    flex: none;
   }
-  .tree button {
+  #project-types {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 204px;
+    background: #20242d;
+    border: 1px solid #394050;
+    border-radius: 9px;
+    padding: 5px;
+    color: var(--text);
+    box-shadow: 0 8px 26px #0007;
+    overflow: auto;
+  }
+  #project-types label,
+  #project-types button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     width: 100%;
-    justify-content: start;
-    font-size: 12px;
-    gap: 6px;
+    padding: 6px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  #project-types label:hover,
+  #project-types label:focus-within {
+    background: #303846;
+  }
+  #project-types label:has(:checked) {
+    color: var(--mint);
+  }
+  #project-types button {
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+  #project-types span {
+    color: var(--dim);
+    font-size: 11px;
+  }
+  #project-types input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    flex: none;
+    accent-color: var(--mint);
+  }
+  .tools select {
+    max-width: 180px;
+  }
+  .files:not(.list) .fileIcon :global(svg),
+  .files:not(.list) :global(.assets .prefabIcon svg) {
+    width: calc(var(--thumb) * 0.36);
+    height: calc(var(--thumb) * 0.36);
+    stroke-width: 1.5;
+  }
+  .fileIcon {
+    display: grid;
+    place-items: center;
   }
   .tools,
   form {
@@ -287,7 +356,7 @@
     font-size: 12px;
     color: var(--dim);
   }
-  .tools input {
+  .tools > input {
     height: 25px;
     max-width: 210px;
     margin-left: auto;
@@ -315,9 +384,21 @@
     min-height: 56px;
     justify-content: center;
   }
-  .files :global(.assets > button > img) {
+  .files:not(.list) :global(.assets > button > :is(img, .frameBox, .waveBox)) {
     width: 100%;
     height: calc(var(--thumb) * 0.76);
+    flex: none;
+  }
+  .files:not(.list) :global(.assets .assetBadge) {
+    top: calc(var(--thumb) * 0.76 - 22px);
+  }
+  .files :global(.assets button > span:last-child) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .list :global(.assets .assetBadge) {
+    display: none;
   }
   .list :global(.assets) {
     display: grid;
@@ -335,7 +416,9 @@
     overflow: hidden;
   }
   .list :global(.assets > button > img),
+  .list :global(.waveBox),
   .list :global(.frameBox) {
+    flex: none;
     width: 34px;
     height: 32px;
     padding: 1px;

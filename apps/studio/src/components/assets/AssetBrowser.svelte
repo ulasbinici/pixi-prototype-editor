@@ -35,7 +35,13 @@
           onclick={() => (editor.pickedAsset = p.id)}
           ondragstart={(e) => e.dataTransfer?.setData("orbit-prefab", p.id)}
         >
-          <Box size={32} color="#85baff" /> <small>Prefab</small><span>
+          <div
+            class="frameBox prefabIcon"
+            style="display:grid;place-items:center"
+          >
+            <Box size={28} color="#85baff" />
+          </div>
+          <span>
             {p.items.find((n) => !n.parent)!.name}
           </span>
         </button>

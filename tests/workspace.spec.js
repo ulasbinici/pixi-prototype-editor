@@ -75,7 +75,9 @@ test("workspace resizes, wraps assets and switches between code and scene", asyn
   expect(visibleRows).toBeGreaterThanOrEqual(3);
   await page.screenshot({ path: "test-results/layout-assets.png" });
   await page.getByRole("button", { name: "Project", exact: true }).click();
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Filter project files" }).click();
+  await page.getByRole("checkbox", { name: "Scripts", exact: true }).check();
+  await page.keyboard.press("Escape");
   await page.locator(".assets button[title^='Open ']").first().click();
   const code = page.locator("section .monaco-editor").first();
   await expect(code).toBeVisible({ timeout: 10000 });
@@ -152,4 +154,52 @@ test("Project browser and new tab play a trusted in-memory scene", async ({
   await expect(page.getByTitle("Open Motion/Spin.ts")).toBeVisible();
   await page.getByTitle("Show scene").click();
   await expect(page.getByLabel("Enable Motion/Spin.ts")).toBeChecked();
+});
+
+test("Project combines filters and aligns Runner thumbnails", async ({
+  page,
+}) => {
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/infinite-runner");
+  await page
+    .getByRole("dialog")
+    .getByText("Open project", { exact: true })
+    .last()
+    .click();
+  const script = page.getByTitle("Open Runner.ts");
+  await expect(script).toBeVisible();
+  for (const size of ["64", "92", "144"]) {
+    await page.getByLabel("Thumbnail size").fill(size);
+    const boxes = await page
+      .locator(".assets > button > :is(img,.waveBox,.frameBox)")
+      .evaluateAll((nodes) =>
+        nodes.map((n) => [n.offsetWidth, n.offsetHeight]),
+      );
+    expect(boxes.length).toBeGreaterThan(5);
+    for (const box of boxes)
+      expect(box).toEqual([+size, Math.round(+size * 0.76)]);
+  }
+  await page.getByLabel("Thumbnail size").fill("92");
+  await page.getByLabel("Filter project files").click();
+  const menu = page.locator("#project-types");
+  await menu.getByLabel("Images").check();
+  await expect(script).toHaveCount(0);
+  await menu.getByLabel("Scripts").check();
+  await expect(script).toBeVisible();
+  await expect(page.locator(".assets img")).toHaveCount(2);
+  await expect(page.locator(".assets .waveBox")).toHaveCount(0);
+  await page.screenshot({ path: "logs/filter.png" });
+  await menu.getByRole("button").click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(page.locator(".assets .waveBox")).toBeVisible();
+  await page.locator(".bottom").screenshot({ path: "logs/cards.png" });
 });
