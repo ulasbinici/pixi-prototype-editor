@@ -123,7 +123,7 @@ export function createRenderer(
     if (i.tilemap)
       return [
         i.tilemap.columns * i.tilemap.size,
-        i.tilemap.rows * i.tilemap.size,
+        i.tilemap.rows * (i.tilemap.height ?? i.tilemap.size),
       ];
     if (i.text !== undefined) {
       const text = makeText(i);

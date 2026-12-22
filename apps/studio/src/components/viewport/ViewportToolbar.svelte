@@ -74,7 +74,9 @@
     >
       F
     </button>
-    {#if tiles}<small>Snap · {tiles.size}px</small>{:else}<button
+    {#if tiles}<small>
+        Snap · {tiles.size} × {tiles.height ?? tiles.size}px
+      </small>{:else}<button
         title="Snap to 64px grid"
         class={{ active: editor.snap }}
         onclick={() => {

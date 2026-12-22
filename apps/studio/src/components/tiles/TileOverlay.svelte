@@ -6,7 +6,7 @@
   const item = $derived(editor.obj!);
   const m = $derived(item.tilemap!);
   const w = $derived(m.columns * m.size),
-    h = $derived(m.rows * m.size);
+    h = $derived(m.rows * (m.height ?? m.size));
   const transform = $derived(matrix(world(editor.s, item.id)));
   const css = $derived.by(() => {
     const { a, b, c, d } = transform,
@@ -90,6 +90,7 @@
   style:transform={css}
   style:width={w * editor.z + "px"}
   style:height={h * editor.z + "px"}
+  preserveAspectRatio="none"
   viewBox={"0 0 " + m.columns + " " + m.rows}
   onpointerdown={start}
   onpointermove={move}

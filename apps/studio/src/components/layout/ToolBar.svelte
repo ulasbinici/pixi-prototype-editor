@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
     Waves,
+    Grid2x2,
+    Video,
     PenTool,
     FolderPlus,
     Scaling,
@@ -117,6 +119,16 @@
           {kind}
         </button>{/each}
     </div>{/if}
+  <button
+    title="Add Tilemap"
+    onclick={() => {
+      editor.stop();
+      editor.tiles.creating = true;
+    }}
+  >
+    <Grid2x2 />
+  </button>
+  <button title="Add Camera" onclick={editor.createCamera}><Video /></button>
   <button title="Add Mesh Rope" onclick={editor.addRope}><Waves /></button>
   <button title="Add text" onclick={() => editor.addText()}><Type /></button>
   <button title="Add bitmap text" onclick={editor.addBitmapText}>

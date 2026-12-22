@@ -1,16 +1,17 @@
 <script lang="ts">
   import { useEditor } from "$editor/EditorContext.svelte";
   import { Accordion } from "@orbit/editor-ui";
-  import type { Tilemap } from "@orbit/core";
+  import { validTileDimensions, type Tilemap } from "@orbit/core";
   const editor = useEditor();
   const item = $derived(editor.obj!);
   const map = $derived(item.tilemap!);
-  const fields = ["columns", "rows", "size"] as const;
+  const fields = ["columns", "rows", "size", "height"] as const;
   const slices = ["across", "down"] as const;
   const labels = {
     columns: "Map columns",
     rows: "Map rows",
-    size: "Tile size (px)",
+    size: "Tile width (px)",
+    height: "Tile height (px)",
     across: "Sheet columns",
     down: "Sheet rows",
   };
@@ -18,17 +19,11 @@
   async function configure(change: Partial<Tilemap>, asset = item.asset) {
     const id = item.id,
       prev = map,
-      next = { ...prev, ...change },
+      next = { ...prev, height: prev.height ?? prev.size, ...change },
       source = editor.s.assets.find((a) => a.id === asset)!;
     const texture = editor.services.assets.textures.get(asset)!;
     warning = "";
-    if (
-      ![next.columns, next.rows, next.size, next.across, next.down].every(
-        (n) => Number.isInteger(n) && n >= 1 && n <= 1024,
-      ) ||
-      next.columns * next.rows > 65536 ||
-      next.across * next.down > 4096
-    ) {
+    if (!validTileDimensions(next)) {
       warning =
         "Use positive integers up to 1024, at most 65,536 cells and 4,096 tiles.";
       return;
@@ -93,10 +88,10 @@
         type="number"
         min="1"
         max="1024"
-        value={map[key]}
+        value={map[key] ?? map.size}
         onchange={(e) => {
           const v = e.currentTarget.valueAsNumber;
-          e.currentTarget.value = String(map[key]);
+          e.currentTarget.value = String(map[key] ?? map.size);
           void configure({ [key]: v });
         }}
       />

@@ -24,9 +24,11 @@ export function renderTiles(
     const tile = root.addChild(new Sprite(texture));
     tile.position.set(
       ((index % map.columns) - item.anchorX * map.columns) * map.size,
-      (Math.floor(index / map.columns) - item.anchorY * map.rows) * map.size,
+      (Math.floor(index / map.columns) - item.anchorY * map.rows) *
+        (map.height ?? map.size),
     );
-    tile.width = tile.height = map.size;
+    tile.width = map.size;
+    tile.height = map.height ?? map.size;
   });
   return root;
 }

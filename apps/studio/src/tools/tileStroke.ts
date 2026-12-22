@@ -10,7 +10,7 @@ export type TileTool = (typeof tileTools)[number];
 /** Index a local pixel, returning -1 beyond the authored map. */
 export function cellAt(m: Tilemap, x: number, y: number) {
   const col = Math.floor(x / m.size),
-    row = Math.floor(y / m.size);
+    row = Math.floor(y / (m.height ?? m.size));
   return col >= 0 && col < m.columns && row >= 0 && row < m.rows
     ? row * m.columns + col
     : -1;

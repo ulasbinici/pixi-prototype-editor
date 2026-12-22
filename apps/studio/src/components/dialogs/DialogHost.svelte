@@ -1,5 +1,6 @@
 <script lang="ts">
   import { round } from "$editor/keyframes";
+  import TilemapModal from "./TilemapModal.svelte";
   import SoundClipModal from "$components/dialogs/SoundClipModal.svelte";
   import { playback } from "@orbit/core";
   import { Modal } from "@orbit/editor-ui";
@@ -31,7 +32,7 @@
     {editor.question.message}
     <p>{editor.question.detail}</p>
   </Modal>
-{:else if editor.packOpen}
+{:else if editor.tiles.creating}<TilemapModal />{:else if editor.packOpen}
   <Modal
     title="Create sprite atlas"
     action={editor.packing

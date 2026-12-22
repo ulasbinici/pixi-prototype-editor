@@ -1251,6 +1251,7 @@ export function createSession() {
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
   const tiles = $state({
+    creating: false,
     grid: true,
     hover: -1,
     selection: [] as number[],
@@ -2121,7 +2122,14 @@ export function createSession() {
       question: !!question,
       modal:
         packagesOpen ||
-        !!(audioDraft || creating || editingCue || question || packOpen),
+        !!(
+          audioDraft ||
+          creating ||
+          editingCue ||
+          question ||
+          tiles.creating ||
+          packOpen
+        ),
       playing,
       run,
     }),
@@ -2484,19 +2492,24 @@ export function createSession() {
         tileRegions[0]?.name
       );
     },
-    addTilemap() {
-      const list = s.assets.filter((a) => !a.spine);
-      const asset =
-        list.find((a) => a.id === pickedAsset) ??
-        list.find((a) => a.frames) ??
-        list[0];
-      if (!asset) {
-        tab = "Assets";
-        notify("Import a tileset image or atlas first");
-        return;
-      }
+    addTilemap(
+      assetId: string,
+      name: string,
+      dimensions: Omit<import("@orbit/core").Tilemap, "cells">,
+    ) {
+      const asset = s.assets.find((a) => a.id === assetId && !a.spine);
+      if (!asset) return;
       const item = createTilemap(s, asset);
+      item.name = name.trim();
+      item.tilemap = {
+        ...dimensions,
+        cells: Array(dimensions.columns * dimensions.rows).fill(null),
+      };
       update((d) => d.items.push(item));
+      if (!s.items.some((i) => i.id === item.id)) return;
+      tiles.creating = false;
+      tiles.tool = "Brush";
+      layerPanel = false;
       select(item.id);
       tiles.frame = "";
       openTiles();

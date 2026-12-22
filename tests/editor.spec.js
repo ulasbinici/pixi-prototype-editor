@@ -1950,18 +1950,36 @@ test("paint atlas tiles, select cells, undo and render the exported map", async 
   });
   await page.goto("http://localhost/");
   await openExample(page);
-  await page.getByText("+ Add Tilemap", { exact: true }).click();
+  await page.getByTitle("Add Tilemap", { exact: true }).click();
+  const modal = page.getByRole("dialog");
+  const create = modal.getByRole("button", { name: "Create", exact: true });
+  await expect(create).toBeDisabled();
+  await modal
+    .getByRole("combobox", { name: "Tileset", exact: true })
+    .selectOption({ label: "Space Kit" });
+  await expect(modal.locator("canvas")).toHaveCount(6);
+  await modal.getByLabel("Tilemap name").fill("Ground");
+  await modal.getByLabel("Tile height (px)").fill("24");
+  await create.click();
   const surface = page.getByLabel("Tile painting surface");
   await expect(surface).toBeVisible();
   await expect(page.locator(".palette canvas")).toHaveCount(6);
   const box = await surface.boundingBox();
   const unit = box.width / 40;
+  const vertical = unit * 0.75;
   async function drag(x, y, u, v) {
-    await page.mouse.move(box.x + (x + 0.5) * unit, box.y + (y + 0.5) * unit);
+    await page.mouse.move(
+      box.x + (x + 0.5) * unit,
+      box.y + (y + 0.5) * vertical,
+    );
     await page.mouse.down();
-    await page.mouse.move(box.x + (u + 0.5) * unit, box.y + (v + 0.5) * unit, {
-      steps: 3,
-    });
+    await page.mouse.move(
+      box.x + (u + 0.5) * unit,
+      box.y + (v + 0.5) * vertical,
+      {
+        steps: 3,
+      },
+    );
     await page.mouse.up();
   }
   const tool = (name) =>
@@ -1982,6 +2000,7 @@ test("paint atlas tiles, select cells, undo and render the exported map", async 
   await page.getByTitle("Save project ZIP").click();
   const data = unzipSync(await readFile(await (await pending).path()));
   const item = JSON.parse(strFromU8(data["scene.json"])).items.at(-1);
+  expect(item.name).toBe("Ground");
   expect(item.tilemap.cells.flatMap((x, i) => (x === null ? [] : [i]))).toEqual(
     [44, 45, 46],
   );
@@ -1995,9 +2014,9 @@ test("paint atlas tiles, select cells, undo and render the exported map", async 
     return result;
   }, entry.fileName);
   expect(tiles).toEqual([
-    [128, 32, 32, 32],
-    [160, 32, 32, 32],
-    [192, 32, 32, 32],
+    [128, 24, 32, 24],
+    [160, 24, 32, 24],
+    [192, 24, 32, 24],
   ]);
   expect(errors).toEqual([]);
 });

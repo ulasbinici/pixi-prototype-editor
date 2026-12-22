@@ -127,8 +127,8 @@ Select a camera by its hierarchy row or viewport icon. Drag its center to move i
 
 ## v0.10.0–3 · Tilemap drawing
 
-1. Open [Space Example](example-projects/space-example/) and choose **+ Add Tilemap** in Hierarchy. With no image selected, the first atlas (Space Kit here) becomes the tileset. For a blank project, import a PNG, WebP or atlas first.
-2. Set the tileset, map columns, rows and square tile size in Inspector. For a uniform PNG or WebP sheet, set Sheet columns and Sheet rows to the number of source tiles. Both dimensions must divide evenly. Changing a painted tileset or shrinking the map asks before discarding cells.
+1. Select **Add Tilemap** on the left toolbar. In [Space Example](example-projects/space-example/), choose Space Kit to preview its frames. In a blank project import a PNG, WebP or atlas first.
+2. Name the map, set its columns, rows and cell width and height, then choose Create. Studio selects the map and opens Tile Palette. You can change these settings in Inspector. For a uniform PNG or WebP sheet, set Sheet columns and Sheet rows to the number of source tiles. Both dimensions must divide evenly. Changing a painted tileset or shrinking the map asks before discarding cells.
 3. Pick a tile in Tile Palette. Use Brush for strokes, Eraser to clear, Rectangle for a filled box, or Fill for four-connected cells of the same type. One pointer gesture is one undo step.
 4. Use Select and drag across cells. Choose a tile and click Paint, or clear the selection with Clear cells or Delete. Deselect releases the selection. Grid visibility is independent of cell snapping.
 5. Switch to Assets to manipulate the map as an object. Reopen Tile Palette to resume painting. Play hides the editing overlay. Save the project to retain textures and atlas metadata.

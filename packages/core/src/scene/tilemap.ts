@@ -4,11 +4,27 @@ import type { Item, Scene, Asset, Region } from "./model";
 export type Tilemap = {
   columns: number;
   rows: number;
+  /** Cell width in pixels. Older maps also use this as their height. */
   size: number;
+  height?: number;
   across: number;
   down: number;
   cells: (string | null)[];
 };
+export function validTileDimensions(m: Omit<Tilemap, "cells">) {
+  return (
+    [
+      m.columns,
+      m.rows,
+      m.size,
+      m.height === undefined ? m.size : m.height,
+      m.across,
+      m.down,
+    ].every((n) => Number.isInteger(n) && n >= 1 && n <= 1024) &&
+    m.columns * m.rows <= 65536 &&
+    m.across * m.down <= 4096
+  );
+}
 export function createTilemap(scene: Scene, asset: Asset, size = 32): Item {
   const columns = Math.min(128, Math.ceil(scene.width / size)),
     rows = Math.min(128, Math.ceil(scene.height / size));
@@ -39,11 +55,7 @@ export function validateTilemap(i: Item, s: Scene) {
     i.playback ||
     i.shape ||
     i.rope ||
-    ![m.columns, m.rows, m.size, m.across, m.down].every(
-      (n) => Number.isInteger(n) && n > 0 && n <= 1024,
-    ) ||
-    m.columns * m.rows > 65536 ||
-    m.across * m.down > 4096 ||
+    !validTileDimensions(m) ||
     !Array.isArray(m.cells) ||
     m.cells.length !== m.columns * m.rows
   )

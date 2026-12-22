@@ -48,6 +48,10 @@ test("slice an image, fill the map and undo the entire fill", async ({
     });
   });
   await page.goto("http://localhost/");
+  await page.getByTitle("Add Tilemap", { exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Import a PNG");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.locator(".row")).toHaveCount(0);
   await page
     .locator("input[webkitdirectory]")
     .setInputFiles("example-projects/motion-lab");
@@ -55,7 +59,21 @@ test("slice an image, fill the map and undo the entire fill", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Open project", exact: true })
     .click();
-  await page.getByText("+ Add Tilemap", { exact: true }).click();
+  await page.getByTitle("Add Tilemap", { exact: true }).click();
+  const modal = page.getByRole("dialog");
+  const create = modal.getByRole("button", { name: "Create", exact: true });
+  await expect(create).toBeDisabled();
+  await modal
+    .getByRole("combobox", { name: "Tileset", exact: true })
+    .selectOption({ label: "nebula.png" });
+  await expect(modal.locator("img")).toBeVisible();
+  await modal.getByLabel("Tile height (px)").fill("");
+  await expect(create).toBeDisabled();
+  await modal.getByLabel("Tile height (px)").fill("32");
+  await modal.getByLabel("Map columns").fill("0");
+  await expect(create).toBeDisabled();
+  await modal.getByLabel("Map columns").fill("20");
+  await create.click();
   const field = page.getByLabel("Sheet columns");
   await field.fill("2");
   await field.press("Tab");
