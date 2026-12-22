@@ -67,12 +67,8 @@
 .componentBox label {
   gap: 8px;
 }
-.propfield,
-.alphaField {
+.propfield {
   position: relative;
-}
-.alphaField {
-  padding-right: 22px;
 }
 .keyadd {
   position: absolute;

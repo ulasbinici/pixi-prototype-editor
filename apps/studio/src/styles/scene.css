@@ -249,7 +249,7 @@ input[type="color"] {
   margin: 0;
   justify-self: start;
 }
-.props .propfield .keyadd {
+:is(.props, .propertyRows) .propfield .keyadd {
   top: 50%;
   transform: translateY(-50%);
   right: calc(100% - var(--property-label));

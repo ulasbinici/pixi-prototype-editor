@@ -35,11 +35,19 @@ test("draw and export motion paths", async ({ page }) => {
   await expect(page.getByTitle("-1 = infinite")).toBeVisible();
   const starts = await page
     .locator(
-      ".pathPanel .propertyRows :is(input, select), .extraTransform input, .propfield input",
+      ".pathPanel .propertyRows :is(input, select), .extraTransform input, .propfield input, .appearance :is(input, select)",
     )
     .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left));
   expect(starts.length).toBeGreaterThan(9);
   expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(1);
+  const alpha = await page
+    .getByTitle("Keyframe Alpha", { exact: true })
+    .boundingBox();
+  const rotation = await page
+    .getByTitle("Keyframe Rotation", { exact: true })
+    .boundingBox();
+  expect(alpha.x).toBeCloseTo(rotation.x, 0);
+  expect(alpha.x + alpha.width).toBeLessThan(starts[0]);
   await page.getByTitle("-1 = infinite").fill("-1");
   await page.getByTitle("-1 = infinite").press("Tab");
   await expect(page.getByLabel("Infinite")).toBeChecked();
