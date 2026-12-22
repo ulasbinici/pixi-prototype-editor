@@ -23,6 +23,9 @@ class Component {
       .filter((n) => n.prefabId === prefabId)
       .map(({ id, x, y }) => ({ id, x, y }));
   }
+  setText(id, value) {
+    commands.push(["text", id, value]);
+  }
   display(id, x, y, alpha = 1, flipX = false) {
     commands.push(["display", id, x, y, alpha, flipX]);
   }

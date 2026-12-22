@@ -175,7 +175,7 @@ test("Runner reveals nested selections and re-scrolls without moving the viewpor
   await expect(selected).toHaveCount(1);
   await expect(selected).toBeInViewport({ ratio: 0.95 });
   await page.getByTitle("Expand all groups").click();
-  await expect(list.locator(".row")).toHaveCount(226);
+  await expect(list.locator(".row")).toHaveCount(172);
   await list.evaluate((el) => (el.scrollTop = 0));
   await expect(selected).not.toBeInViewport();
   await click();

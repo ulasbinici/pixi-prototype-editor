@@ -158,7 +158,7 @@ async function boot() {
       view.seek(time);
       if (game) {
         game.syncPhysics(view);
-        applyScriptFrame(view, time, game.poses, game.actions);
+        applyScriptFrame(view, time, game.poses, game.actions, game.texts);
         view.applyCamera(true, game.camera);
         game.tick(dt);
       }

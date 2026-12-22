@@ -77,6 +77,7 @@ declare module "orbit" {
     readonly body: Readonly<BodyState> | undefined;
     isKeyDown(key: string): boolean;
     instances(prefabId: string): { id: string; x: number; y: number }[];
+    setText(id: string, value: string): void;
     display(
       id: string,
       x: number,

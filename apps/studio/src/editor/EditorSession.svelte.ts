@@ -1157,6 +1157,7 @@ export function createSession() {
         run?.camera,
         continuous,
         run?.syncPhysics,
+        run?.texts,
       );
   });
   function update(fn: (d: Scene) => void, record = true) {

@@ -19,6 +19,7 @@ class Run {
   started = false;
   lost = false;
   distance = 0;
+  lastMetres = -1;
   height = 0;
   velocity = 0;
   gates = [1400, 2900, 4400];
@@ -135,18 +136,11 @@ export default defineComponent({
         );
       }
     ctx.display("Saturn", -250 * Math.sin(run.distance / 8400), 0);
-    const digits = String(Math.floor(run.distance / 100) % 100000).padStart(
-      5,
-      "0",
-    );
-    for (let j = 0; j < 5; j++)
-      for (let d = 0; d < 10; d++)
-        ctx.display(
-          "N" + j + "x" + d,
-          0,
-          d ? 200 + (d - 1) * 62 : 0,
-          Number(digits[j]) === d ? 1 : 0,
-        );
+    const metres = Math.floor(run.distance / 100) % 100000;
+    if (metres !== run.lastMetres) {
+      run.lastMetres = metres;
+      ctx.setText("ScoreText", String(metres).padStart(5, "0"));
+    }
     const prompt = !run.started || run.lost;
     ctx.display("Prompt", 0, 0, prompt ? 0.95 : 0);
     ctx.display("Intro", 0, 0, run.started ? 0 : 1);

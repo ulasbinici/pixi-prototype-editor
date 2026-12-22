@@ -1,6 +1,6 @@
 import { world, drawOrder, ancestors, subtree, matrix } from "$editor/scene";
 import type { Item } from "@orbit/core";
-import { Application, MeshRope, Point } from "pixi.js";
+import { Application, BitmapText, MeshRope, Point, Text } from "pixi.js";
 import { makeText, player } from "@orbit/runtime";
 import { geometry, sequenceAt, type Scene } from "@orbit/core";
 import { playback } from "@orbit/core";
@@ -25,7 +25,13 @@ export function applyScriptFrame(
   time: number,
   offsets?: Map<string, ScriptPose>,
   actions?: Map<string, ScriptAnimation>,
+  texts?: Map<string, string>,
 ) {
+  texts?.forEach((value, id) => {
+    const node = view.nodes.get(id);
+    if ((node instanceof Text || node instanceof BitmapText) && node.text !== value)
+      node.text = value;
+  });
   offsets?.forEach((offset, id) => {
     const node = view?.nodes.get(id);
     if (!node) return;
@@ -45,8 +51,14 @@ export function createRenderer(
   { textures, rigs }: AssetStore,
 ) {
   let view: ReturnType<typeof player> | undefined;
+  const authoredTexts = new Map<string, string>();
+  let restoreText = false;
   function refresh(s: Scene, debug?: string) {
     view?.destroy();
+    authoredTexts.clear();
+    for (const item of s.items) {
+      if (item.text !== undefined) authoredTexts.set(item.id, item.text);
+    }
 
     // The DOM frame paints the game background. Off-frame pixels stay transparent.
     app.renderer.background.alpha = 0;
@@ -70,6 +82,7 @@ export function createRenderer(
     override?: { id?: string; zooms: Map<string, number> },
     physics = false,
     syncPhysics?: (view: ReturnType<typeof player>) => void,
+    texts?: Map<string, string>,
   ) {
     if (!view) return;
     if (app.screen.width !== frame.width || app.screen.height !== frame.height)
@@ -77,7 +90,9 @@ export function createRenderer(
     app.stage.position.set(frame.x, frame.y);
     app.stage.scale.set(frame.scale);
     view.seek(time, solo, soloTime);
-    applyScriptFrame(view, time, offsets, actions);
+    const labels = texts ?? (restoreText ? authoredTexts : undefined);
+    applyScriptFrame(view, time, offsets, actions, labels);
+    restoreText = !!texts?.size;
     view.simulate(camera && physics ? time : 0);
     if (camera && physics) syncPhysics?.(view);
     view.applyCamera(camera, override);

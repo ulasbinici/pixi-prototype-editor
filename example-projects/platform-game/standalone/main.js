@@ -71,7 +71,7 @@ async function boot() {
       time += dt;
       view.seek(time);
       game.syncPhysics(view);
-      applyScriptFrame(view, time, game.poses, game.actions);
+      applyScriptFrame(view, time, game.poses, game.actions, game.texts);
       game.tick(dt);
     });
     app.start();

@@ -32,6 +32,7 @@ export function runScripts(
     { moveX?: number; jump?: number; teleport?: [number, number] }
   >();
   const scripted = new Set(build.bindings.map((b) => b.id));
+  const texts = new Map<string, string>();
   const poses = new Map<string, ScriptPose>(),
     actions = new Map<string, ScriptAnimation>();
   const audio = new AudioPlayer();
@@ -78,6 +79,17 @@ export function runScripts(
         }
         const item = scene.items.find((i) => i.id === id);
         if (!item) throw Error("Missing scene target");
+        if (op === "text") {
+          const [value] = args;
+          if (
+            typeof item.text !== "string" ||
+            args.length !== 1 ||
+            typeof value !== "string" ||
+            value.length > 4096
+          ) throw Error("Invalid text on " + item.name);
+          texts.set(id, value);
+          continue;
+        }
         if (op === "teleport") {
           if (
             !scripted.has(id) ||
@@ -198,6 +210,7 @@ export function runScripts(
     ...worker,
     camera,
     poses,
+    texts,
     actions,
 
     syncPhysics(view: ReturnType<typeof player>) {

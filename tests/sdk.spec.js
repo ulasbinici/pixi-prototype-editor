@@ -406,18 +406,34 @@ test("Night Relay starts, jumps, collides and retries", async ({ page }) => {
     .click();
 
   await page.getByRole("button", { name: "Console", exact: true }).click();
+  // Crop only the digits on the opaque counter, excluding scrolling scenery.
+  const score = async () => {
+    const b = await page.locator(".stage").boundingBox();
+    return page.screenshot({
+      clip: {
+        x: b.x + (1470 * b.width) / 1920,
+        y: b.y + (70 * b.height) / 1080,
+        width: (250 * b.width) / 1920,
+        height: (80 * b.height) / 1080,
+      },
+    });
+  };
+  const initial = await score();
   await page.getByTitle("Play continuously / Pause").click();
   await page.getByRole("dialog").getByText("Trust and run").click();
   const log = page.locator(".console");
   await expect(log).toContainText("Run · Night Relay", { timeout: 12000 });
+  const zero = await score();
   await page.keyboard.press("Space");
   await expect(log).toContainText("Running");
   await page.keyboard.press("ArrowUp");
   await expect(log).toContainText("Jump");
   await expect(log).toContainText("Signal lost", { timeout: 7000 });
+  expect((await score()).equals(zero)).toBe(false);
   await page.keyboard.press("Space");
   await expect(log).toContainText(/Running[\s\S]*Signal lost[\s\S]*Running/);
   await page.getByTitle("Stop", { exact: true }).click();
+  await expect.poll(async () => (await score()).equals(initial)).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -429,7 +445,8 @@ test("Night Relay prefab edits propagate across slots and respect overrides", as
     ),
   );
   const node = (id) => scene.items.find((i) => i.id === id);
-  expect(scene.prefabs).toHaveLength(6);
+  expect(scene.prefabs).toHaveLength(5);
+  expect(node("ScoreText")).toMatchObject({ parent: "Score", text: "00000" });
   for (const template of scene.prefabs) {
     const members = scene.items.filter((i) => i.prefab?.id === template.id);
     const first = members.find((i) => !i.group);
