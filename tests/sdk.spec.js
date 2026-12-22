@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { ComponentRegistry, inspectSDK } from "@orbit/sdk";
 import ts from "typescript";
-import { validConfig, remapReferences } from "@orbit/core";
+import { editPrefab, validConfig, remapReferences } from "@orbit/core";
 test.use({
   launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
 });
@@ -419,4 +419,28 @@ test("Night Relay starts, jumps, collides and retries", async ({ page }) => {
   await expect(log).toContainText(/Running[\s\S]*Signal lost[\s\S]*Running/);
   await page.getByTitle("Stop", { exact: true }).click();
   expect(errors).toEqual([]);
+});
+
+test("Night Relay prefab edits propagate across slots and respect overrides", async () => {
+  const scene = JSON.parse(
+    await readFile(
+      "example-projects/infinite-runner/scenes/night.scene.orbit",
+      "utf8",
+    ),
+  );
+  const node = (id) => scene.items.find((i) => i.id === id);
+  expect(scene.prefabs).toHaveLength(6);
+  for (const template of scene.prefabs) {
+    const members = scene.items.filter((i) => i.prefab?.id === template.id);
+    const first = members.find((i) => !i.group);
+    const copies = members.filter((i) => i.prefab.key === first.prefab.key);
+    expect(copies).toHaveLength(template.id.startsWith("obstacle-") ? 3 : 5);
+    first.alpha = 0.4;
+    copies[1].alpha = 0.6;
+    editPrefab(scene, first.id, "apply");
+    expect(node(copies[1].id).alpha).toBe(0.6);
+    expect(node(copies[2].id).alpha).toBe(0.4);
+    editPrefab(scene, copies[1].id, "revert");
+    expect(node(copies[1].id).alpha).toBe(0.4);
+  }
 });

@@ -157,3 +157,38 @@ test("Tile grid aligns movement and survives a project ZIP", async ({
     .click();
   await expect(page.getByTitle("Snap to grid · 32 × 16")).toBeVisible();
 });
+
+test("Runner reveals nested selections and re-scrolls without moving the viewport", async ({
+  page,
+}) => {
+  await open(page, "infinite-runner");
+  const list = page.locator(".hierarchyRows");
+  await expect(list.locator(".row")).toHaveCount(6);
+  const b = await page.locator(".stage").boundingBox();
+  const click = () =>
+    page.mouse.click(
+      b.x + (216 * b.width) / 1920,
+      b.y + (801 * b.height) / 1080,
+    );
+  await click();
+  const selected = list.locator(".row.active");
+  await expect(selected).toHaveCount(1);
+  await expect(selected).toBeInViewport({ ratio: 0.95 });
+  await page.getByTitle("Expand all groups").click();
+  await expect(list.locator(".row")).toHaveCount(226);
+  await list.evaluate((el) => (el.scrollTop = 0));
+  await expect(selected).not.toBeInViewport();
+  await click();
+  await expect(selected).toBeInViewport({ ratio: 0.95 });
+  await expect(page.locator(".stage")).toBeVisible();
+  expect(await page.locator(".stage").boundingBox()).toEqual(b);
+  await page.getByTitle("Collapse all groups").click();
+  await expect(list.locator(".row")).toHaveCount(6);
+  await page.mouse.click(
+    b.x + (1400 * b.width) / 1920,
+    b.y + (787 * b.height) / 1080,
+  );
+  await expect(list.locator("[data-object=Gate0Block]")).toBeVisible();
+  await expect(selected).toBeInViewport({ ratio: 0.95 });
+  await expect(page.getByText("Prefab · Block", { exact: true })).toBeVisible();
+});

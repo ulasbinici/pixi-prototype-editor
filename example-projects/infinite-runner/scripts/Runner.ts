@@ -1,10 +1,11 @@
 import { defineComponent, spine, audio } from "orbit";
 
+// Alternate artwork is laid out below the track for editing.
 const patterns = [
-  { name: "Block", half: 60, top: 138 },
-  { name: "Twin", half: 135, top: 112 },
-  { name: "Mine", half: 76, top: 164 },
-  { name: "Laser", half: 37, top: 216 },
+  { name: "Block", shelfX: 0, half: 60, top: 138 },
+  { name: "Twin", shelfX: -280, half: 135, top: 112 },
+  { name: "Mine", shelfX: 0, half: 76, top: 164 },
+  { name: "Laser", shelfX: 280, half: 37, top: 216 },
 ];
 class Run {
   types = [0, 1, 2];
@@ -105,8 +106,8 @@ export default defineComponent({
       for (let k = 0; k < 3; k++)
         ctx.display(
           "Tiles" + i + "x" + k,
-          k ? 4000 : 0,
           0,
+          -300 * k,
           k === run.tiles[i] ? 1 : 0,
         );
     });
@@ -116,8 +117,8 @@ export default defineComponent({
       patterns.forEach((pattern, k) =>
         ctx.display(
           id + pattern.name,
-          0,
-          k ? -600 : 0,
+          -pattern.shelfX,
+          k ? -1140 : 0,
           run.types[i] === k ? 1 : 0,
         ),
       );
@@ -143,7 +144,7 @@ export default defineComponent({
         ctx.display(
           "N" + j + "x" + d,
           0,
-          d ? 200 : 0,
+          d ? 200 + (d - 1) * 62 : 0,
           Number(digits[j]) === d ? 1 : 0,
         );
     const prompt = !run.started || run.lost;

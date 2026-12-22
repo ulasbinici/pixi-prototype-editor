@@ -755,7 +755,7 @@ export function createSession() {
       future: [] as Scene[],
       length: 3,
       tab: "Assets",
-      selected: doc.items.at(-1)?.id ?? "",
+      selected: doc.items.length >= 100 ? "" : (doc.items.at(-1)?.id ?? ""),
     };
   }
   let slots = $state.raw([workspace(blank())]);
@@ -804,7 +804,10 @@ export function createSession() {
     sheetId = "";
     search = "";
     clearClipboard();
-    collapsed = [];
+    collapsed =
+      current.doc.items.length >= 100
+        ? current.doc.items.filter((i) => i.group).map((i) => i.id)
+        : [];
     layerPanel = false;
     debugRig = "";
     drag = undefined;
@@ -1202,6 +1205,7 @@ export function createSession() {
   }
   let selection = $state.raw<string[]>([]);
   let collapsed = $state.raw<string[]>([]);
+  let revealRevision = $state(0);
   let layerPanel = $state(false);
   let tool = $state("v");
   const preferences = createPreferences();
@@ -2206,6 +2210,7 @@ export function createSession() {
       drag = marquee.start(e, stage, z, posed, selection, bounds, choose);
       return;
     }
+    revealRevision++;
     if (e.ctrlKey || e.shiftKey || e.metaKey) {
       if (e.shiftKey && !e.ctrlKey && !e.metaKey)
         choose([...new Set([...selection, target.id])]);
@@ -2969,6 +2974,9 @@ export function createSession() {
     edit,
     get selection() {
       return selection;
+    },
+    get revealRevision() {
+      return revealRevision;
     },
     get collapsed() {
       return collapsed;

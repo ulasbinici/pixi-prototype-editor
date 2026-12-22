@@ -79,7 +79,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.16.14 | Preferences | Local appearance and project grid metadata |
 | v0.16.15 | World editing | Off-frame rendering and selection, framing, marquee, grid, rulers and snapping |
 
-Additional example: [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates.
+Hierarchy follow-up: Canvas selection reveals nested rows. [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates, demonstrates linked obstacle, road and digit prefabs.
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 

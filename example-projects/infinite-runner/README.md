@@ -7,3 +7,19 @@ The 1920 × 1080 scene recycles five 480 px road chunks, choosing among three ti
 The rig and art are local copies from Space Example and Platform Game. Runner.ts uses a single Spine track and a ballistic jump without Rapier. Keep the scene IDs when editing. The counter wraps after 99999 metres.
 
 From the repository root run npm run build:runner after building Studio. Serve dist/infinite-runner over HTTP. The two game examples share the isolated worker host under platform-game/standalone.
+
+## Editing Night Relay
+
+The six top-level rows follow draw order. Backdrop contains the sky and Saturn. Skyline groups the towers into three strips. Road contains the five recycling sections. Obstacles contains three slots. Hero owns Runner.ts. Interface groups the title, distance counter and prompts.
+
+Open **Obstacles → Slot 1 → Block** and select the cap. Change its fill and use **Prefab → Apply** to update that part of all three blocks. Revert restores the selected part. Unpack disconnects that instance. The twin obstacle has separate left and right crate containers.
+
+| Prefab | Linked instances | Purpose |
+| --- | ---: | --- |
+| Block, Twin, Mine, Laser | 3 each | One of each type per obstacle slot |
+| Road section | 5 | Surface variants, edge and light |
+| Score digit | 5 | One place in the five-digit distance display |
+
+Use **Frame All** to see alternate artwork. Spare surfaces and obstacles sit below the road. Alternate digits sit above the game frame. Runner.ts offsets them into position and switches their opacity during play. Keep the slot IDs, root placements and staging offsets synchronized with the script. Edit the artwork inside each container. Changing the art does not change collision bounds. Adjust the corresponding half and top values in the patterns table if the silhouette changes.
+
+Dragging a prefab onto the scene creates a visual instance. The runner recycles its existing slots and does not automatically register extra obstacles.

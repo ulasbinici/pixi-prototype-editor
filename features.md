@@ -196,3 +196,5 @@ File → Build Web Game… previews or exports one selected scene. Project ZIP r
 - Drag empty space to select visible unlocked objects. Shift adds to the selection. Ctrl or Cmd toggles individual items. Playback returns to the game frame and Stop restores the editing view.
 - Settings → Grid & Snapping configures cell dimensions, aspect lock, offset, subdivisions, major lines, colors, opacity and angle increments. Match selected tilemap uses axis-aligned tile dimensions. Alt bypasses movement snapping. View toggles grid, snapping and rulers independently.
 - Use Project for package management, Web builds and developer exports. New and Close Project return to a blank workspace after confirmation when there are unsaved edits.
+
+The hierarchy reveals a selected object through collapsed ancestors and scrolls only the list. Scenes with at least 100 items start with groups collapsed. The group control beside the scene name expands or collapses the tree.
