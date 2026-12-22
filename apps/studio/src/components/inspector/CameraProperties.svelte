@@ -19,7 +19,9 @@
 
 <Accordion title="Camera 2D">
   {#if !editor.obj}
-    <button onclick={editor.createCamera}><Camera /> Add camera</button>
+    <button class="add-camera" onclick={editor.createCamera}>
+      <Camera /> Add camera
+    </button>
     {#if owner}
       <label>
         Active camera<select
@@ -133,6 +135,11 @@
     padding: 6px 10px;
     background: #303640;
     border-radius: 5px;
+  }
+  .add-camera {
+    width: 100%;
+    min-height: 34px;
+    justify-content: center;
   }
   button:hover {
     color: #65e6c1;
