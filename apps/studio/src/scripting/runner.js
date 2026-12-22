@@ -7,6 +7,7 @@ const console = {
     commands.push(["log", args.map(String).join(" ").slice(0, 400)]),
 };
 const roots = [];
+const sceneItems = new Map();
 const nativeById = new Map();
 
 const held = new Set();
@@ -24,7 +25,7 @@ class Component {
       .map(({ id, x, y }) => ({ id, x, y }));
   }
   setText(id, value) {
-    commands.push(["text", id, value]);
+    setText(id, value);
   }
   display(id, x, y, alpha = 1, flipX = false) {
     commands.push(["display", id, x, y, alpha, flipX]);
@@ -86,7 +87,9 @@ function attachContext(obj) {
     Object.defineProperty(target, key, {
       enumerable: true,
       get: () => obj[key],
-      set: (value) => { obj[key] = value; },
+      set: (value) => {
+        obj[key] = value;
+      },
     });
   }
   obj.self = target;
@@ -97,7 +100,9 @@ function attachContext(obj) {
   };
   obj.input = { isKeyDown: bind("isKeyDown") };
   obj.physics = {
-    get body() { return obj.body; },
+    get body() {
+      return obj.body;
+    },
     moveX: bind("moveX"),
     jump: bind("jump"),
     teleport: bind("teleport"),
@@ -139,6 +144,26 @@ const signals = [];
 function emit(signal, id) {
   if (signal) signals.push({ signal, id });
 }
+function setText(id, value) {
+  const item = sceneItems.get(id);
+  if (typeof item?.text === "string") item.text = value;
+  commands.push(["text", id, value]);
+}
+function textTarget(id) {
+  const item = sceneItems.get(id);
+  if (typeof item?.text !== "string") return undefined;
+  return {
+    id,
+    name: item.name,
+    emit: (signal) => emit(signal, id),
+    get text() {
+      return item.text;
+    },
+    set text(value) {
+      setText(id, value);
+    },
+  };
+}
 function hydrate(field, value, resources) {
   const id = value?.id ?? value;
   switch (field.kind) {
@@ -157,7 +182,8 @@ function hydrate(field, value, resources) {
     case "Asset":
       return resources.assets.find((a) => a.id === id);
     case "SceneObject": {
-      const item = resources.items.find((i) => i.id === id);
+      if (field.target === "text") return textTarget(id);
+      const item = sceneItems.get(id);
       return item ? { ...item, emit: (signal) => emit(signal, id) } : undefined;
     }
     default:
@@ -188,10 +214,11 @@ self.onmessage = ({ data }) => {
       return;
     }
     if (data.init) {
-      for (const item of data.resources?.items ?? [])
+      for (const item of data.resources?.items ?? []) {
+        sceneItems.set(item.id, item);
         if (item.prefabId) roots.push(item);
-      for (const item of data.resources?.items ?? [])
         nativeById.set(item.id, item.nativeComponents ?? []);
+      }
       for (const binding of data.init) {
         const mod = modules[binding.script];
         if (binding.component) {

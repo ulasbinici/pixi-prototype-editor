@@ -10,7 +10,7 @@ From the repository root run npm run build:runner after building Studio. Serve d
 
 ## Editing Night Relay
 
-**Interface → Distance → Score** is one text object. Runner.ts calls ctx.scene.setText("ScoreText", value) when the whole metre count changes. Every 100 pixels adds one metre. The five-digit counter wraps at 100,000 metres.
+**Interface → Distance → Score** is one text object. Drag Score from the hierarchy onto Hero’s scoreText field to rebind it. Runner.ts updates ctx.props.scoreText.text when the whole metre count changes. Every 100 pixels adds one metre. The five-digit counter wraps at 100,000 metres.
 
 The six top-level rows follow draw order. Backdrop contains the sky and Saturn. Skyline groups the towers into three strips. Road contains the five recycling sections. Obstacles contains three slots. Hero owns Runner.ts. Interface groups the title, distance counter and prompts.
 

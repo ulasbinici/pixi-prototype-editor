@@ -4,7 +4,13 @@ import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { ComponentRegistry, inspectSDK } from "@orbit/sdk";
 import ts from "typescript";
-import { editPrefab, validConfig, remapReferences } from "@orbit/core";
+import {
+  createPrefab,
+  placePrefab,
+  editPrefab,
+  validConfig,
+  remapReferences,
+} from "@orbit/core";
 test.use({
   launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
 });
@@ -510,4 +516,73 @@ test("grouped SDK shares live state and commands with flat calls", async () => {
     ["moveX", "p", 7],
     ["pose", "p", 7, 3, 0, 1],
   ]);
+});
+
+async function scriptProbe(component, items, fields = [], resources = {}) {
+  const replies = [];
+  const self = { postMessage: (data) => replies.push(data) };
+  runInNewContext(
+    await readFile("apps/studio/src/scripting/runner.js", "utf8"),
+    {
+      self,
+      authoring: {},
+      modules: { "Probe.ts": { name: "Probe", ...component } },
+    },
+  );
+  function step(data) {
+    self.onmessage({ data });
+    const result = replies.at(-1);
+    if (typeof result === "string" && result !== "disposed")
+      throw Error(result);
+    return result;
+  }
+  const initial = step({
+    resources: { items, ...resources },
+    init: [{ id: "p", script: "Probe.ts", component: "Probe", fields }],
+  });
+  return { initial, step };
+}
+
+test("typed text fields reject non-text targets and follow prefab copies", async () => {
+  const scene = JSON.parse(
+    await readFile(
+      "example-projects/infinite-runner/scenes/night.scene.orbit",
+      "utf8",
+    ),
+  );
+  const binding = scene.items.find((i) => i.id === "Hero").components[0];
+  const score = scene.items.find((i) => i.id === "Score");
+  score.components = [structuredClone(binding)];
+  const copy = placePrefab(scene, createPrefab(scene, "Score").id, 0, 0);
+  const ref = scene.items.find((i) => i.id === copy).components[0].values
+    .scoreText;
+  expect(ref.id).not.toBe("ScoreText");
+  expect(scene.items.find((i) => i.id === ref.id).parent).toBe(copy);
+  const source = await readFile(
+    "example-projects/infinite-runner/scripts/Runner.ts",
+    "utf8",
+  );
+  const fields = inspectSDK(
+    ts,
+    ts.createSourceFile("Runner.ts", source, ts.ScriptTarget.Latest, true),
+  ).components[0].fields;
+  const field = fields.find((f) => f.name === "scoreText");
+  expect(field.target).toBe("text");
+  let props;
+  const { initial } = await scriptProbe(
+    {
+      onStart(ctx) {
+        props = ctx.props;
+        props.scoreText.text = "12345";
+      },
+    },
+    scene.items,
+    [
+      { ...field, value: ref },
+      { ...field, name: "invalid", value: "Hero" },
+    ],
+  );
+  expect(props.invalid).toBeUndefined();
+  expect(props.scoreText.text).toBe("12345");
+  expect(initial).toContainEqual(["text", ref.id, "12345"]);
 });

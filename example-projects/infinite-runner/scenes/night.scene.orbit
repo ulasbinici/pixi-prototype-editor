@@ -4673,6 +4673,7 @@
           "enabled": true,
           "values": {
             "actor": "Hero",
+            "scoreText": { "$ref": "SceneObject", "id": "ScoreText" },
             "jumpSound": {
               "$ref": "AudioClip",
               "id": "orbit/Launch"

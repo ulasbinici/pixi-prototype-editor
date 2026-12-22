@@ -50,12 +50,13 @@ export async function prepare(
     bindings,
     resources: {
       items: scene.items.map(
-        ({ id, name, nativeComponents, x, y, prefab, parent }) => ({
+        ({ id, name, text, nativeComponents, x, y, prefab, parent }) => ({
           x,
           y,
           prefabId: !parent ? prefab?.id : undefined,
           id,
           name,
+          text,
           nativeComponents,
         }),
       ),

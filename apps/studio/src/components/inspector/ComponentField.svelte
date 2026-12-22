@@ -28,6 +28,8 @@
         })),
       );
     if (spec.kind === "Asset") return editor.s.assets;
+    if (spec.target === "text")
+      return editor.s.items.filter((item) => typeof item.text === "string");
     if (spec.kind === "SceneObject") return editor.s.items;
     if (spec.kind === "Spine")
       return editor.s.items.filter((i) =>
@@ -143,7 +145,7 @@
       />
     {/if}
   </label>
-  {#if invalid}<small>Drop a matching {spec.kind} reference.</small>{/if}
+  {#if invalid}<small>Drop a matching {spec.target ?? spec.kind} reference.</small>{/if}
 {/if}
 
 <style>

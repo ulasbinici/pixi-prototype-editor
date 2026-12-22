@@ -1,4 +1,4 @@
-import { defineComponent, spine, audio } from "orbit";
+import { defineComponent, spine, audio, textObject } from "orbit";
 
 // Alternate artwork is laid out below the track for editing.
 const patterns = [
@@ -30,7 +30,7 @@ class Run {
 export default defineComponent({
   name: "Runner",
   category: "Gameplay",
-  properties: { actor: spine(), jumpSound: audio() },
+  properties: { actor: spine(), jumpSound: audio(), scoreText: textObject() },
   onStart(ctx) {
     ctx.state.run = new Run();
   },
@@ -139,7 +139,8 @@ export default defineComponent({
     const metres = Math.floor(run.distance / 100) % 100000;
     if (metres !== run.lastMetres) {
       run.lastMetres = metres;
-      ctx.scene.setText("ScoreText", String(metres).padStart(5, "0"));
+      if (ctx.props.scoreText)
+        ctx.props.scoreText.text = String(metres).padStart(5, "0");
     }
     const prompt = !run.started || run.lost;
     ctx.scene.display("Prompt", 0, 0, prompt ? 0.95 : 0);

@@ -59,6 +59,7 @@ The TypeScript worker reads literal metadata from the syntax tree. Use inline de
 | `string("Play")`, `boolean(true)` | Text or checkbox value |
 | `group({ speed: number(2) })` | Nested object with typed fields |
 | `array(group({ x: number(), y: number() }))` | Editable list, initially empty |
+| `textObject()` | Drag a Text or Bitmap Text object into the Inspector. Guard missing references before assigning `ctx.props.scoreText.text`. Uses SceneObject IDs for prefab remapping. |
 | `sceneObject()` | Optional target with `id`, `name` and `emit(signal)` |
 | `asset()` | Optional visual asset metadata with `id`, `name` and `path` |
 | `audio()` | Optional clip with `play()` |

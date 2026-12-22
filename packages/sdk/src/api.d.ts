@@ -16,6 +16,9 @@ declare module "orbit" {
     readonly id: string;
     emit(signal: string): void;
   }
+  export interface TextObject extends SceneObject {
+    text: string;
+  }
   export interface AssetRef {
     readonly id: string;
     readonly name: string;
@@ -35,6 +38,7 @@ declare module "orbit" {
     value?: number,
     options?: { min?: number; max?: number; step?: number },
   ): Property<number>;
+  export function textObject(): Property<TextObject | undefined>;
   export function sceneObject(): Property<SceneObject | undefined>;
   export function asset(): Property<AssetRef | undefined>;
   export function spine(): Property<

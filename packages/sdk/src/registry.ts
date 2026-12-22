@@ -3,6 +3,7 @@ import type { Binding, ConfigValue } from "@orbit/core";
 export interface FieldSpec {
   name: string;
   kind: string;
+  target?: "text";
   value: ConfigValue;
   min?: number;
   max?: number;

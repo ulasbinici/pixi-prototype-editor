@@ -12,6 +12,11 @@ export const authoring = {
     step: options.step,
   }),
   event: (value = "") => ({ kind: "Event", value }),
+  textObject: () => ({
+    kind: "SceneObject",
+    target: "text",
+    value: { $ref: "SceneObject", id: "" },
+  }),
   sceneObject: () => ({
     kind: "SceneObject",
     value: { $ref: "SceneObject", id: "" },
