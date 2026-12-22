@@ -18,6 +18,9 @@ class Game {
   score = 0;
   hit = false;
   lives = 3;
+  won = false;
+  restart = false;
+  firePressed = false;
   invulnerable = 0;
   checkpoint = 80;
   death = 0;
@@ -50,6 +53,26 @@ export default defineComponent({
     const direction = Number(right) - Number(left);
     ctx.moveX(direction * ctx.props.speed);
     if (!ctx.body) return;
+    if (g.restart) {
+      ctx.teleport(80, 226);
+      ctx.moveX(0);
+      const next = new Game(ctx.instances("Sentry"));
+      next.coins = ctx.instances("Gold").map((p) => ({ ...p, taken: false }));
+      ctx.state.game = next;
+      ctx.state.clip = "";
+      console.log("Level restarted");
+      return;
+    }
+    if (!g.won && g.lives && !g.death && ctx.body.x >= 2460) {
+      g.won = true;
+      ctx.props.actor?.play("idle", { loop: true });
+      console.log("Creek cleared", g.score);
+    }
+    const finished = g.won || (!g.lives && !g.death);
+    ctx.display("Result", 0, 286, finished ? 0.94 : 0);
+    ctx.display("Won", 0, 286, g.won ? 1 : 0);
+    ctx.display("Lost", 0, 286, finished && !g.won ? 1 : 0);
+    ctx.display("Retry", 0, 286, finished ? 1 : 0);
     g.flash.time = Math.max(0, g.flash.time - dt);
     ctx.display("Flash", g.flash.x, g.flash.y + 100, g.flash.time / 0.3);
     for (const coin of g.coins) {
@@ -73,7 +96,7 @@ export default defineComponent({
     for (let j = 0; j <= 10; j++)
       ctx.display("Points" + j, 0, j ? 58 : 0, j * 100 === g.score ? 1 : 0);
     g.invulnerable = Math.max(0, g.invulnerable - dt);
-    if (g.death || !g.lives) {
+    if (g.death || finished) {
       for (const bot of g.guards)
         ctx.display(bot.id, bot.dx, 0, bot.alive ? 1 : 0, bot.dir > 0);
       g.hit = false;
@@ -89,7 +112,7 @@ export default defineComponent({
       }
       return;
     }
-    if (!g.lives) {
+    if (finished) {
       ctx.moveX(0);
       return;
     }
@@ -108,7 +131,10 @@ export default defineComponent({
     );
     const { x, y } = ctx.body;
     g.cooldown -= dt;
-    if ((ctx.isKeyDown("j") || ctx.isKeyDown("f")) && g.cooldown <= 0) {
+    if (
+      (g.firePressed || ctx.isKeyDown("j") || ctx.isKeyDown("f")) &&
+      g.cooldown <= 0
+    ) {
       const slot = g.shots.indexOf(null);
       if (slot >= 0) {
         g.shots[slot] = { x: x + g.facing * 22, y: y + 6, vx: g.facing * 560 };
@@ -117,6 +143,7 @@ export default defineComponent({
         console.log("Bolt fired");
       }
     }
+    g.firePressed = false;
     g.shots.forEach((shot, i) => {
       if (shot) {
         shot.x += shot.vx * dt;
@@ -160,6 +187,7 @@ export default defineComponent({
     const fell = y > 272;
     if (fell || (g.hit && !g.invulnerable)) {
       g.lives--;
+      if (!g.lives) console.log("Game over");
       g.death = 0.85;
       g.shots.fill(null);
       ctx.moveX(0);
@@ -184,7 +212,12 @@ export default defineComponent({
   },
   onKeyDown(ctx, key) {
     const game = ctx.state.game as Game;
-    if (!game.lives || game.death) return;
+    if (key.toLowerCase() === "r") {
+      game.restart = true;
+      return;
+    }
+    if (!game.lives || game.death || game.won) return;
+    if (["j", "f"].includes(key.toLowerCase())) game.firePressed = true;
     if ((key === " " || key === "ArrowUp") && ctx.body?.grounded) {
       ctx.jump(ctx.props.jumpSpeed);
       ctx.props.launch?.play();

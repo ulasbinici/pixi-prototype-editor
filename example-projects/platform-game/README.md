@@ -19,3 +19,5 @@ Sentry prefab roots patrol 54 pixels either side of their authored position and 
 Each gold token is worth 100 points. The fixed HUD shows remaining lives and the score. Ten tokens are available across both routes. Collected tokens persist after a fall.
 
 Fire, jump and pickup cues use the local Orbit audio sprite. The Flash group moves a looping spark emitter to the latest hit or pickup and fades it over 300 ms.
+
+Reach the GOAL flag at the right edge to win. Losing all three lives ends the run. Press R to reset the level including guards, collectibles and score at any time.
