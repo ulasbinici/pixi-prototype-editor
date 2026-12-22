@@ -8,6 +8,8 @@ const console = {
 };
 const roots = [];
 const sceneItems = new Map();
+const targets = new Map();
+const namedTargets = new Map();
 const nativeById = new Map();
 
 const held = new Set();
@@ -94,6 +96,9 @@ function attachContext(obj) {
   }
   obj.self = target;
   obj.scene = {
+    find: (id) => targets.get(id),
+    findText: textTarget,
+    findAllByName: (name) => [...(namedTargets.get(name) ?? [])],
     display: bind("display"),
     setText: bind("setText"),
     instances: bind("instances"),
@@ -148,6 +153,22 @@ function setText(id, value) {
   const item = sceneItems.get(id);
   if (typeof item?.text === "string") item.text = value;
   commands.push(["text", id, value]);
+}
+function indexTarget(item) {
+  const { id, name, x, y, parentId } = item;
+  const target = Object.freeze({
+    id,
+    name,
+    x,
+    y,
+    parentId,
+    emit: (signal) => emit(signal, id),
+    display: (dx, dy, alpha = 1, flipX = false) =>
+      commands.push(["display", id, dx, dy, alpha, flipX]),
+  });
+  targets.set(id, target);
+  if (!namedTargets.has(name)) namedTargets.set(name, []);
+  namedTargets.get(name).push(target);
 }
 function textTarget(id) {
   const item = sceneItems.get(id);
@@ -216,6 +237,7 @@ self.onmessage = ({ data }) => {
     if (data.init) {
       for (const item of data.resources?.items ?? []) {
         sceneItems.set(item.id, item);
+        indexTarget(item);
         if (item.prefabId) roots.push(item);
         nativeById.set(item.id, item.nativeComponents ?? []);
       }

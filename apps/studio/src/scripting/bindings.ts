@@ -53,6 +53,7 @@ export async function prepare(
         ({ id, name, text, nativeComponents, x, y, prefab, parent }) => ({
           x,
           y,
+          parentId: parent,
           prefabId: !parent ? prefab?.id : undefined,
           id,
           name,

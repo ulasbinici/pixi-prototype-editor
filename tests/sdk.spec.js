@@ -586,3 +586,30 @@ test("typed text fields reject non-text targets and follow prefab copies", async
   expect(props.scoreText.text).toBe("12345");
   expect(initial).toContainEqual(["text", ref.id, "12345"]);
 });
+
+test("scene queries distinguish IDs, repeated names and text targets", async () => {
+  let scene;
+  const { initial } = await scriptProbe(
+    {
+      onStart(ctx) {
+        scene = ctx.scene;
+        scene.find("b").display(10, 2);
+        scene.findText("a").text = "new";
+      },
+    },
+    [
+      { id: "a", name: "Label", text: "old" },
+      { id: "b", name: "Label", parentId: "a", x: 12 },
+    ],
+  );
+  expect(scene.find("Label")).toBeUndefined();
+  expect(scene.findText("b")).toBeUndefined();
+  expect(scene.findText("a").text).toBe("new");
+  expect(scene.find("b")).toMatchObject({ x: 12, parentId: "a" });
+  expect(scene.findAllByName("Label").map((item) => item.id)).toEqual([
+    "a",
+    "b",
+  ]);
+  expect(scene.findAllByName("missing")).toEqual([]);
+  expect(initial).toContainEqual(["display", "b", 10, 2, 1, false]);
+});

@@ -90,7 +90,7 @@ declare module "orbit" {
   export interface InputContext {
     isKeyDown(key: string): boolean;
   }
-  export interface SceneContext {
+  export interface SceneCommands {
     instances(prefabId: string): { id: string; x: number; y: number }[];
     setText(id: string, value: string): void;
     display(
@@ -101,6 +101,17 @@ declare module "orbit" {
       flipX?: boolean,
     ): void;
   }
+  export interface SceneTarget extends SceneObject {
+    readonly x: number;
+    readonly y: number;
+    readonly parentId?: string;
+    display(dx: number, dy: number, alpha?: number, flipX?: boolean): void;
+  }
+  export interface SceneContext extends SceneCommands {
+    find(id: string): SceneTarget | undefined;
+    findText(id: string): TextObject | undefined;
+    findAllByName(name: string): SceneTarget[];
+  }
   export interface CameraContext {
     setActive(id?: string): void;
     setZoom(zoom: number, id?: string): void;
@@ -109,7 +120,7 @@ declare module "orbit" {
     emit(signal: string): void;
   }
   export interface Context<P extends Fields>
-    extends SelfContext, PhysicsContext, InputContext, SceneContext, EventContext {
+    extends SelfContext, PhysicsContext, InputContext, SceneCommands, EventContext {
     readonly self: SelfContext;
     readonly scene: SceneContext;
     readonly physics: PhysicsContext;

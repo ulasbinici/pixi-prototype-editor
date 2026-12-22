@@ -2,12 +2,13 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.17.1 · Typed Inspector references**
+**Current milestone: v0.17.2 · Scene queries**
 
-**Next milestone: v0.17.2 · Scene queries**
+**Next milestone: v0.17.3 · Script lifecycle**
 
 ## Completed
 
+- v0.17.2 · Scene queries by ID, typed text lookup and duplicate-safe name searches.
 - v0.17.1 · Night Relay binds its score through textObject(). Inspector and worker filter text targets and reuse SceneObject prefab remapping.
 - v0.17.0 · [Gameplay SDK](packages/sdk/README.md) groups per-attachment APIs and retains flat calls. [Night Relay](example-projects/infinite-runner/README.md) uses the grouped context.
 
@@ -90,7 +91,6 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.17.2 | Scene queries | Typed lookups and clear missing-target handling |
 | v0.17.3 | Script lifecycle | Simulation time, audio and event bindings, example migration and parity checks |
 | v0.16.16 | Guides | Drag from rulers, edit coordinates and snap to guides |
 | v0.16.17 | Selection refinement | More selection modes for nested groups and tile layers |

@@ -17,6 +17,16 @@ Each defineComponent attachment receives its own context. Grouped and flat calls
 
 Keep Inspector bindings under ctx.props and transient values under ctx.state. The scene group does not expose Pixi objects. Calls cross the same validated worker bridge in Studio and Player. For example, ctx.scene.setText replaces ctx.setText and ctx.camera.setActive replaces ctx.activateCamera.
 
+## Scene queries
+
+Use `ctx.scene.find(id)` for a stable ID and `ctx.scene.findText(id)` for Text or Bitmap Text. Both return undefined on a missing or incompatible target. Use `ctx.scene.findAllByName(name)` for exact, case-sensitive names. Duplicate names return all matches in scene order. Coordinates are authored local values at startup. Call display each update for temporary offsets.
+
+```ts
+const label = ctx.scene.findText("ScoreText");
+if (label) label.text = "00042";
+ctx.scene.find("Prompt")?.display(0, 0, 0.5);
+```
+
 ## A single component
 
 ```ts
