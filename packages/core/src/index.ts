@@ -16,3 +16,4 @@ export * from "./assets/manifest";
 export * from "./mesh/rope";
 export * from "./project/modules";
 export * from "./project/dependencies";
+export * from "./scene/camera";

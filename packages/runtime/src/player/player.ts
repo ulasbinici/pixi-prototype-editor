@@ -1,3 +1,4 @@
+import { cameraPose } from "@orbit/core";
 import { createRope } from "../components/rope";
 import { motionPose } from "../animation/path";
 import { rigNode, type Resource } from "../components/spine";
@@ -27,6 +28,7 @@ export function player(
   textures: Map<string, Texture>,
   rigs = new Map<string, Resource>(),
   debug?: string,
+  autoCamera = true,
 ) {
   check(s);
   const regions = new Map<string, Map<string, Texture>>();
@@ -132,6 +134,14 @@ export function player(
   }
   for (const layer of layers.values()) container.addChild(layer);
   const timeline = createTimeline(s, states);
+  function applyCamera(enabled = true) {
+    if (!s.camera) return;
+    const target = s.camera.target ? nodes.get(s.camera.target) : undefined;
+    const point = target ? container.toLocal(target.pivot, target) : undefined;
+    const pose = enabled ? cameraPose(s, point) : { x: 0, y: 0, zoom: 1 };
+    container.position.set(pose.x, pose.y);
+    container.scale.set(pose.zoom);
+  }
   function sync(t = timeline.time()) {
     for (const show of animations.values()) show(t);
     states.forEach((v, id) => pose(nodes.get(id)!, motionPose(v, t)));
@@ -147,11 +157,13 @@ export function player(
       }
       rope.update(item, source?.motion ?? item.motion, t);
     }
+    if (autoCamera) applyCamera();
   }
   sync(0);
   timeline.eventCallback("onUpdate", sync);
   return {
     container,
+    applyCamera,
     sprites,
     nodes,
     overrides,

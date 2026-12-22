@@ -1811,3 +1811,73 @@ test("infinite yoyo motion continues past finite tracks", async ({ page }) => {
   }, entry.fileName);
   expect(samples).toEqual([1055, 135, 1055, 135, 1055]);
 });
+
+test("Camera Lab follows the target within bounds on forward and backward seeks", async ({
+  page,
+}) => {
+  const root = "example-projects/camera-lab/";
+  const name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const path of JSON.parse(data[name].toString()).files)
+    data[path] = await readFile(root + path);
+  const entry = await openRuntime(page, data);
+  const frames = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const view = await loadProjectScene("demo.project.orbit");
+    const result = [0, 4, 8, 4].map((t) => {
+      view.seek(t);
+      return [
+        Math.round(view.container.x) + 0,
+        view.container.scale.x,
+        Math.round(view.sprites.get("Scout").x),
+      ];
+    });
+    view.destroy();
+    return result;
+  }, entry.fileName);
+  expect(frames).toEqual([
+    [0, 2, 135],
+    [-1280, 2, 1055],
+    [0, 2, 135],
+    [-1280, 2, 1055],
+  ]);
+});
+test("Studio camera frame, undo and scene JSON", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/camera-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+  await page.getByTitle("Show scene", { exact: true }).click();
+  const frame = page.locator(".cameraFrame");
+  await expect(frame).toContainText("2×");
+  const zoom = page.getByRole("spinbutton", { name: "Zoom", exact: true });
+  await zoom.fill("3");
+  await zoom.press("Tab");
+  await expect(frame).toContainText("3×");
+  await page.getByTitle("Play / Pause timeline").click();
+  await expect(frame).toHaveCount(0);
+  await page.getByTitle("Stop", { exact: true }).click();
+  await page.getByText("Remove camera", { exact: true }).click();
+  await expect(frame).toHaveCount(0);
+  await page.getByTitle("Undo", { exact: true }).click();
+  await expect(frame).toContainText("3×");
+  const download = page.waitForEvent("download");
+  await page.getByText("Export JSON").click();
+  const saved = JSON.parse(
+    await readFile(await (await download).path(), "utf8"),
+  );
+  expect(saved.camera).toMatchObject({ target: "Scout", zoom: 3, offsetX: 60 });
+  expect(errors).toEqual([]);
+});

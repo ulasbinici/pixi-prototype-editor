@@ -98,3 +98,7 @@ Runtime `plugins.ts` caches concurrent loads and allows retries. Only `providers
 Studio `components/layout/PackageManager.svelte` shows the project catalog, filters and required resources. EditorSession owns manual choices across scene switches.
 
 - `apps/studio/src/services/project/DeveloperExport.ts` generates the standalone Vite workspace and selects providers for the project.
+
+## Camera 2D
+
+Core owns camera validation and framing in `packages/core/src/scene/camera.ts`. Runtime applies it in `player/player.ts`. Studio edits the scene via `CameraProperties.svelte`, previews the frame via `CameraFrame.svelte` and applies camera transforms after script offsets in `EditorRenderer.ts`.

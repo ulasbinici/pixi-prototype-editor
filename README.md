@@ -1,5 +1,7 @@
 # Pixi Prototype Editor
 
+[Roadmap](roadmap.md) · [Camera Lab](example-projects/camera-lab/README.md)
+
 Yerel görselleri, sprite sheet’leri ve Spine animasyonlarını tarayıcıda aynı sahnede birleştirip PixiJS ile denemek için tasarlanan modüler bir 2D editör.
 
 Studio’da oluşturduğun sahneleri JSON olarak dışa aktarabilir ve başka bir PixiJS uygulamasında oynatabilirsin.

@@ -895,6 +895,7 @@ export function createSession() {
         soloTime,
         run?.poses,
         run?.actions,
+        preview && !timelineEdit && !solo,
       );
   });
   function update(fn: (d: Scene) => void, record = true) {
@@ -907,6 +908,11 @@ export function createSession() {
     }
   }
   function commitScene(next: Scene, record: boolean) {
+    if (
+      next.camera?.target &&
+      !next.items.some((i) => i.id === next.camera?.target)
+    )
+      delete next.camera.target;
     check(next);
     if (record) {
       ({ past, future } = recordChange(past, s));
@@ -2407,6 +2413,9 @@ export function createSession() {
     },
     set autoKey(value) {
       autoKey = value;
+    },
+    get cameraScene() {
+      return posed;
     },
     get timelineEdit() {
       return timelineEdit;

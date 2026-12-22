@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import {
+  cameraPose,
   syncPackage,
   loadFolderFiles,
   readProjectFiles,
@@ -84,3 +85,31 @@ for (const [folder, file, modules] of [
     );
   });
 }
+
+test("camera offsets, small worlds and invalid settings", async () => {
+  const files = await loadFolderFiles(
+    (path) => readFile("example-projects/camera-lab/" + path),
+    [],
+    "demo.project.orbit",
+  );
+  const {
+    scenes: [scene],
+  } = await readProjectFiles(files);
+  expect(cameraPose(scene, { x: 520, y: 360 })).toEqual({
+    x: -520,
+    y: -360,
+    zoom: 2,
+  });
+  scene.camera.zoom = 0.5;
+  expect(cameraPose(scene, { x: 520, y: 360 })).toEqual({
+    x: 320,
+    y: 180,
+    zoom: 0.5,
+  });
+  for (const patch of [{ zoom: 0 }, { target: "missing" }, { bounds: {} }])
+    expect(() =>
+      check({ ...scene, camera: { ...scene.camera, ...patch } }),
+    ).toThrow(/camera/);
+  delete scene.camera;
+  expect(cameraPose(scene)).toEqual({ x: 0, y: 0, zoom: 1 });
+});

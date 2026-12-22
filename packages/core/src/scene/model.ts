@@ -186,6 +186,7 @@ export type Clip = {
   ease: string;
 };
 export type Scene = {
+  camera?: import("./camera").Camera2D;
   prefabs?: Prefab[];
   sounds?: SoundAsset[];
   audioClips?: SoundClip[];

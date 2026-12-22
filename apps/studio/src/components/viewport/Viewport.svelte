@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CameraFrame from "./CameraFrame.svelte";
   import PathToolbar from "./PathToolbar.svelte";
   import PathOverlay from "./PathOverlay.svelte";
   import ScriptEditor from "$components/scripts/ScriptEditor.svelte";
@@ -45,6 +46,8 @@
           class="grid"
           style:background-size={64 * editor.z + "px " + 64 * editor.z + "px"}
         ></div>{/if}
+      {#if editor.s.camera && (!editor.preview || editor.timelineEdit) && !editor.obj}<CameraFrame
+        />{/if}
       <SoundOverlay />
       {#if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathOverlay
         />{:else}<TransformGizmos />{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CameraProperties from "./CameraProperties.svelte";
   import { Accordion } from "@orbit/editor-ui";
   import { Trash2 } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
@@ -37,4 +38,5 @@
       />
     </label>
   </Accordion>
+  <CameraProperties />
 </div>

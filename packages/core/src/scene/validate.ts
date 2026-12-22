@@ -1,3 +1,4 @@
+import { validateCamera } from "./camera";
 import { validateRope } from "../mesh/rope";
 import { assetManifest } from "../assets/manifest";
 import { validateMotion } from "../animation/path";
@@ -10,6 +11,7 @@ import { validateAnimations, validateRegions } from "../assets/atlas";
 export const safePath = (path: string) =>
   /^spine\/[\w-]+\/[\w .-]+\.(json|skel)$/i.test(path);
 export function check(s: Scene) {
+  validateCamera(s);
   checkSounds(s);
   assetManifest(s);
   const idsByPrefab = new Map<string, Set<string>>();
@@ -25,7 +27,13 @@ export function check(s: Scene) {
     )
       throw Error("Invalid prefab");
     idsByPrefab.set(p.id, new Set(p.items.map((i) => i.id)));
-    check({ ...s, prefabs: undefined, items: p.items, clips: p.clips });
+    check({
+      ...s,
+      camera: undefined,
+      prefabs: undefined,
+      items: p.items,
+      clips: p.clips,
+    });
   }
   const linked = new Set<string>();
   for (const { prefab: p } of s.items)

@@ -1,0 +1,39 @@
+# Orbit roadmap
+
+Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
+
+**Current milestone: v0.9.0 · Camera System**
+
+**Next milestone: v0.10 · Tilemap Editor**
+
+## Completed
+
+| Version | Delivered | Example or reference |
+| --- | --- | --- |
+| Foundation | PixiJS scene editing, GSAP property keys, timeline and JSON/ZIP export | [Studio](README.md) |
+| v0.2 | Hierarchy, transforms, groups, render layers and sprite atlases | [Space Example](example-projects/space-example/) |
+| v0.3 | Vector shapes, editable text, local fonts and bitmap fonts | [Features](features.md) |
+| v0.4 | Animated sprites, sequence and frame keys, timeline and continuous playback | [Space Example](example-projects/space-example/) |
+| v0.5 | Spine 4.2, animation and skin tracks, stage key editing and auto-key | [Space Example](example-projects/space-example/) |
+| v0.6 | Audio sprites, sound instances and timeline cues | [Component Lab](example-projects/component-lab/README.md) |
+| v0.7 | Multi-scene project folders, TypeScript, separate Core and Runtime, Studio panels, SDK and prefabs | [SDK](packages/sdk/README.md) |
+| v0.8.0–5 | Bézier path drawing, path playback, presets and reusable exports | [Motion Lab](example-projects/motion-lab/README.md) |
+| v0.8.6–10 | Path sampling, mesh ropes, animated trails and reveals | [Particle Tail](example-projects/particle-tail/README.md) |
+| v0.8.11–17 | Module manifests, optional providers, Package Manager, npm dependency sync and developer ZIP | [Project workflow](README.md) |
+| v0.9.0 | Fixed or tracking camera, offsets, zoom, world bounds, editor framing and standalone playback | [Camera Lab](example-projects/camera-lab/README.md) |
+
+## Planned
+
+| Version | Milestone | First use case |
+| --- | --- | --- |
+| v0.10 | Tilemap Editor | Paint a scrolling level from a tile palette and save the map with the scene. |
+| v0.11 | Physics — Rapier2D | Enable an optional physics provider for bodies, colliders and platform contacts. Keep it out of other builds. |
+| v0.12 | Gameplay SDK | Give trusted components input, movement and collision APIs. |
+| v0.13 | Particle Editor | Author emitter effects, preview playback and reuse presets. |
+| v0.14 | Platform Game | Build a playable Spine Boy example with jumping, shooting, enemies and scrolling scenery. |
+
+## Longer-term ideas
+
+Shareable browser previews, VS Code and Cursor integration, and optional slot prototyping frameworks are unassigned. Keep game-specific frameworks outside Core.
+
+Update this file when a milestone ships or priorities change. Move verified work to Completed, link its example, and adjust the current and next milestones.

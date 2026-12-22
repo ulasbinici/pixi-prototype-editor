@@ -114,3 +114,7 @@ Sonraki geliştirmeler
 - v0.8.15 loads Audio and Spine on demand.
 - v0.8.16 exports a Vite developer ZIP with selected providers.
 - v0.8.17 compares [Motion Lab](example-projects/motion-lab/README.md) and [Component Lab](example-projects/component-lab/README.md).
+
+## v0.9.0 · Camera System
+
+Choose Scene → Camera 2D → Add camera. Set a fixed center or follow a target pivot with offsets in world pixels. Zoom ranges from 0.1 to 10. Optional world bounds limit travel. The gold frame previews the view while editing. Play applies it and Stop restores the editing view. Deleting a target restores fixed positioning. See [Camera Lab](example-projects/camera-lab/README.md).
