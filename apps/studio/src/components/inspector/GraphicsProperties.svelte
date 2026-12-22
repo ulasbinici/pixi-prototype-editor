@@ -5,12 +5,12 @@
   const editor = useEditor();
 </script>
 
-{#if editor.obj}
-  {#if editor.obj.shape}
+{#if editor.obj?.shape}
+  <div class="propertyRows graphics">
     {#each editor.fields.slice(5) as k}
-      <div class="propfield detail">
+      <div class="propfield">
         <KeyButton field={k} /><label>
-          {names[k]}<input
+          <span>{names[k]}</span><input
             type="number"
             step={k === "fillAlpha" ? 0.05 : 1}
             value={editor.value(k)}
@@ -36,7 +36,10 @@
           type="checkbox"
           checked={editor.obj.filled}
           onchange={(e) => editor.edit({ filled: e.currentTarget.checked })}
-        /><input
+        />
+      </label>
+      <label>
+        Fill color<input
           aria-label="Fill color"
           type="color"
           value={editor.obj.fill}
@@ -60,4 +63,16 @@
         </option><option value={1}>Outside</option>
       </select>
     </label>
-  {/if}{/if}
+  </div>
+{/if}
+
+<style>
+  .propfield span {
+    padding-right: 22px;
+    white-space: normal;
+    line-height: 14px;
+  }
+  .propfield input {
+    grid-column: 2 / -1;
+  }
+</style>

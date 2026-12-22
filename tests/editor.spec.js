@@ -772,6 +772,15 @@ test("draw and animate vector shapes", async ({ page }) => {
   await page.mouse.move(b.x + 134, b.y + 130);
   await page.mouse.up();
   await expect(page.getByLabel("Object name")).toHaveValue("Star");
+  const fields = await page
+    .locator(".graphics :is(input, select)")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().left),
+    );
+  expect(fields.length).toBeGreaterThan(5);
+  expect(Math.max(...fields) - Math.min(...fields)).toBeLessThan(1);
+  const key = await page.getByTitle("Keyframe Width").boundingBox();
+  expect(key.x + key.width).toBeLessThan(fields[0]);
   await page.getByTitle("Keyframe Width").click();
   await page.getByLabel("Playhead seconds").fill("1");
   await page.getByLabel("Playhead seconds").press("Tab");
