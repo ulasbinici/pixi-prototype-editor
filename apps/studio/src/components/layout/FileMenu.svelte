@@ -1,6 +1,8 @@
 <script lang="ts">
   import { folderPicker } from "../../services/project/folder";
   import { useEditor } from "$editor/EditorContext.svelte";
+  import BuildSettings from "../dialogs/BuildSettings.svelte";
+  let building = $state(false);
   const editor = useEditor();
 </script>
 
@@ -41,5 +43,15 @@
     <button onclick={editor.exportDeveloperProject}>
       Export Developer ZIP
     </button>
+    <button
+      onclick={() => {
+        editor.fileMenu.open = false;
+        building = true;
+      }}
+    >
+      Build Web Game…
+    </button>
   </div>
 </details>
+
+{#if building}<BuildSettings close={() => (building = false)} />{/if}

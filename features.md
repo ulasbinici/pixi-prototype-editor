@@ -185,3 +185,7 @@ The behavior picker offers 16 variants across spawning, movement, rotation, colo
 ### v0.14 · Skybridge Creek
 
 [Platform Game](example-projects/platform-game/README.md) combines Spine locomotion and shooting, bounded camera follow, Rapier collisions, linked patrols, checkpoints, HUD, audio, particles, victory and restart. Studio and the standalone host share the same game script.
+
+## v0.16 · Build and distribution
+
+File → Build Web Game… previews or exports one selected scene. Project ZIP retains editable source. Web ZIP packages only playback data and compiled bindings with the standalone player. Hosting and storage are user-managed.

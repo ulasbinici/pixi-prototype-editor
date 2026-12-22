@@ -238,3 +238,11 @@ Open Package Manager beside File to see the core libraries and optional provider
 Save a project folder to synchronize package.json. Use File → Export Developer ZIP for a Vite player with a local copy of Core and Runtime. Review package.json, then run `npm install`, `npm run dev` and `npm run build` in the extracted directory. The player loads the active scene and plays its visual timeline and audio. Project scripts remain data. Add custom application logic in src/main.ts. Re-export to regenerate providers when module selection changes.
 
 For custom players, load the scene before initializing the Pixi application so Spine can register its render pipe. If a renderer already exists, call `attachSpinePipe(app.renderer)` after loading a Spine scene and before rendering it.
+
+## Web builds
+
+Open **File → Build Web Game…** and choose a scene. Use **Preview** to check the framing, then **Build Web ZIP**. Extract the archive and serve the directory containing `index.html` over HTTP or HTTPS. A subdirectory works. Opening via file:// does not support resource fetching. No backend is required. Keep a separate project ZIP for editing.
+
+Build settings apply to one export. Fit preserves the full scene. Fill crops the edges. Canvas resolution changes the pixel buffer without changing scene coordinates. Trimming is optional and preserves visual assets for scripted scenes. Fonts and sound banks remain intact. Only approve scripts you trust.
+
+Try [Browser Lab](example-projects/browser-lab/README.md) for script binding, [Infinite Runner](example-projects/infinite-runner/) for Spine and [Gameplay Lab](example-projects/gameplay-lab/) for physics. Run `npm run build:player` after player changes during development. Studio rebuilds it automatically before dev and production builds.

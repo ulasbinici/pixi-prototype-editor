@@ -85,9 +85,13 @@ export function createAssetManager() {
         : undefined)
     );
   }
-  async function load(scene: Scene, base: string) {
+  async function load(
+    scene: Scene,
+    base: string,
+    local?: (path: string) => URL,
+  ) {
     const read = async (path: string) => {
-      const res = await fetch(new URL(path, base));
+      const res = await fetch(local?.(path) ?? new URL(path, base));
       if (!res.ok) throw Error("Missing " + path);
       return new Uint8Array(await res.arrayBuffer());
     };
@@ -111,7 +115,8 @@ export function createAssetManager() {
           const r = await readRig(a.path, a.spine.atlas, read);
           rigs.set(a.id, r);
           a.spine = r.rig;
-        } else await loadTexture(a.id, new URL(a.path, base));
+        } else
+          await loadTexture(a.id, local?.(a.path) ?? new URL(a.path, base));
       }),
       ...(scene.sounds ?? []).map(async (a) => {
         audioBank.set(a.id, await decodeAudio(await read(a.path)));

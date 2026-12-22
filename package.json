@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:player": "vite build --config apps/player/vite.config.mjs",
+    "predev": "npm run build:player",
+    "prebuild": "npm run build:player",
     "dev": "vite --config apps/studio/vite.config.ts",
     "build": "svelte-check --tsconfig ./tsconfig.json && vite build --config apps/studio/vite.config.ts",
     "build:runner": "node example-projects/platform-game/standalone/build.mjs runner",

@@ -1,3 +1,9 @@
+import {
+  buildScene,
+  defaults,
+  webFiles,
+  type Settings,
+} from "@orbit/project-builder";
 import { makeNative } from "@orbit/core";
 import { cameraOf, setCamera } from "@orbit/core";
 import type { CollisionKind } from "@orbit/core";
@@ -567,15 +573,55 @@ export function createSession() {
       saving = false;
     }
   }
-  const demo = location.hash === "#play" && !!window.opener;
-  function openPreview() {
-    const target = window.open(location.pathname + "#play", "_blank");
+
+  const playerBase = new URL("/player/", location.origin);
+  async function snapshot(scene: Scene, settings: Settings) {
+    const doc = buildScene(scene, settings);
+    const files = projectIO.sceneFiles(doc, true);
+    const modules = activeModules([doc], enabled);
+    const build = await prepare(doc, sources, async (...args) =>
+      (await import("../scripting/ide")).inspect(...args),
+    );
+    return {
+      files,
+      config: {
+        ...settings,
+        title: settings.title.trim() || doc.name,
+        modules,
+        build,
+      },
+    };
+  }
+  async function buildWeb(index: number, settings: Settings) {
+    const { files, config } = await snapshot(workspaces[index].doc, settings);
+    const output = await webFiles(files, config, playerBase);
+    const { zipSync } = await import("fflate");
+    const { saveBlob } = await import("../services/project/files");
+    const zip = zipSync(output, { level: 6 });
+    saveBlob(
+      config.title.replace(/[^a-z0-9_-]/gi, "_") + "-web.zip",
+      new Blob([new Uint8Array(zip)], { type: "application/zip" }),
+    );
+    return {
+      bytes: zip.length,
+      modules: config.modules,
+      files: Object.entries(output)
+        .map(([name, data]) => ({ name, size: data.length }))
+        .sort((a, b) => b.size - a.size),
+    };
+  }
+  function openPreview(index = activeScene, settings: Settings = defaults) {
+    const target = window.open(
+      new URL("index.html#preview", playerBase),
+      "_blank",
+    );
     if (!target) return notify("Allow popups to open the player");
+    const doc = workspaces[index].doc;
     function clean() {
       window.removeEventListener("message", receive);
       clearTimeout(timer);
     }
-    function receive(e: MessageEvent) {
+    async function receive(e: MessageEvent) {
       if (
         e.origin !== location.origin ||
         e.source !== target ||
@@ -584,43 +630,19 @@ export function createSession() {
         return;
       clean();
       try {
-        const files = projectFiles([s], 0, sources, true, enabled, packageJson);
-        target?.postMessage({ files }, location.origin);
-      } catch (err) {
-        target?.close();
-        folderError(err);
+        target?.postMessage(
+          { type: "orbit-game", ...(await snapshot(doc, settings)) },
+          location.origin,
+        );
+      } catch (error) {
+        target?.postMessage(
+          { type: "orbit-game", error: String(error) },
+          location.origin,
+        );
       }
     }
     const timer = setTimeout(clean, 60000);
     window.addEventListener("message", receive);
-  }
-  function receivePreview() {
-    const source = window.opener;
-    const receive = async (e: MessageEvent) => {
-      if (e.source !== source || e.origin !== location.origin || !e.data?.files)
-        return;
-      window.removeEventListener("message", receive);
-      window.opener = null;
-      try {
-        const loaded = await readProjectFiles(e.data.files);
-        trusted = false;
-        enabled = loaded.enabled;
-        packageJson = loaded.packageJson;
-        sources = loaded.scripts;
-        loaded.scenes.forEach(upgradeCamera);
-        activate(
-          loaded.scenes.map((doc) => workspace(doc)),
-          loaded.active,
-        );
-        document.title = s.name + " · Orbit Play";
-        message = "";
-        await toggle(true);
-      } catch (err) {
-        error(err);
-      }
-    };
-    window.addEventListener("message", receive);
-    source.postMessage("orbit-ready", location.origin);
   }
   async function exportDeveloperProject() {
     fileMenu.open = false;
@@ -819,7 +841,7 @@ export function createSession() {
       activate([workspace(blank())], 0);
       ready = true;
       message = "";
-      if (demo) receivePreview();
+
       loop(performance.now());
     }
     init().catch((e) => (message = "Renderer: " + String(e)));
@@ -832,9 +854,7 @@ export function createSession() {
       if (initialized) services.dispose();
     };
   });
-  const z = $derived(
-    demo ? Math.min(vw / s.width, vh / s.height) : fitScale(s, vw, vh) * zoom,
-  );
+  const z = $derived(fitScale(s, vw, vh) * zoom);
   const end = $derived(duration(s));
   let autoKey = $state(false);
   const timelineEdit = $derived(tab === "Timeline" && !playing && !solo);
@@ -2641,7 +2661,7 @@ export function createSession() {
     importDirectory,
     saveFolder,
     exportDeveloperProject,
-    demo,
+    buildWeb,
     openPreview,
     saveCurrent,
     stop,

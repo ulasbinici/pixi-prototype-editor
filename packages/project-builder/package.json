@@ -1,0 +1,12 @@
+{
+  "name": "@orbit/project-builder",
+  "version": "0.16.9",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@orbit/core": "0.7.2"
+  }
+}

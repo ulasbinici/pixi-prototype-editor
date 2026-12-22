@@ -42,13 +42,13 @@
     bind:clientWidth={editor.vw}
     bind:clientHeight={editor.vh}
     onpointerdown={(e) => {
-      if (!editor.demo || editor.playing) editor.pointer(e);
+      editor.pointer(e);
     }}
     onpointermove={(e) => {
       if (editor.run && editor.playing) editor.hover(editor.scriptHit(e));
     }}
     onpointerleave={() => editor.hover("")}
-    ondblclick={editor.demo ? undefined : editor.startWriting}
+    ondblclick={editor.startWriting}
     onwheel={(e) =>
       (editor.zoom = Math.max(
         0.1,

@@ -16,63 +16,16 @@
 </script>
 
 <EditorEvents />
-{#if editor.demo}
-  <div class="player">
-    <Viewport />
-    {#if !editor.playing}<button onclick={() => editor.toggle(true)}>
-        {editor.message || "Play"}
-      </button>{/if}
-    <button
-      class="expand"
-      title="Fullscreen"
-      onclick={() =>
-        document.fullscreenElement
-          ? document.exitFullscreen()
-          : document.documentElement.requestFullscreen()}
-    >
-      ⛶
-    </button>
-  </div>
-{:else}
-  <Header />
-  <FileInputs />
-  <WorkspaceLayout>
-    <ToolBar />
-    <Hierarchy />
-    <Viewport />
-    <Inspector />
-    <BottomPanel
-    />{#if editor.panel && !editor.editingScript}{#key editor.panel}<ToolWindow
-        />{/key}{/if}
-  </WorkspaceLayout>
-  <Footer />{/if}
+<Header />
+<FileInputs />
+<WorkspaceLayout>
+  <ToolBar />
+  <Hierarchy />
+  <Viewport />
+  <Inspector />
+  <BottomPanel
+  />{#if editor.panel && !editor.editingScript}{#key editor.panel}<ToolWindow
+      />{/key}{/if}
+</WorkspaceLayout>
+<Footer />
 <DialogHost />
-
-<style>
-  .player {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: #090b13;
-  }
-  .player :global(section),
-  .player :global(.viewport) {
-    position: absolute;
-    inset: 0;
-    background: #090b13;
-  }
-  .player :global(.bar) {
-    display: none;
-  }
-  .player button {
-    z-index: 10;
-    background: #202734;
-    padding: 10px;
-  }
-  .expand {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-  }
-</style>

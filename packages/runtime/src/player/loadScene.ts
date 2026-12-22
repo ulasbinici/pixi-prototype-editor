@@ -6,12 +6,18 @@ import { resolveSheets, type Scene } from "@orbit/core";
 import { player } from "../player/player";
 
 /** Load one scene and its resources. Call destroy() on the result when leaving the scene. */
-export async function loadScene(url: string, assetBase?: string) {
+export async function loadScene(
+  url: string,
+  assetBase?: string,
+  local?: (path: string) => URL,
+) {
   const response = await fetch(url);
   if (!response.ok) throw Error("Cannot load scene");
   const scene: Scene = await response.json();
   await resolveSheets(scene, async (path) => {
-    const res = await fetch(new URL(path, assetBase ?? response.url));
+    const res = await fetch(
+      local?.(path) ?? new URL(path, assetBase ?? response.url),
+    );
     if (!res.ok) throw Error("Missing " + path);
     return res.text();
   });
@@ -22,7 +28,7 @@ export async function loadScene(url: string, assetBase?: string) {
   const audio = new AudioPlayer();
   let view: ReturnType<typeof player>;
   try {
-    await assets.load(scene, assetBase ?? response.url);
+    await assets.load(scene, assetBase ?? response.url, local);
     view = player(
       {
         ...scene,

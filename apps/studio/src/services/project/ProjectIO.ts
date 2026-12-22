@@ -180,5 +180,5 @@ export function createProjectIO({
     }
   }
 
-  return { projectFiles, download, openProject, readProjectFiles };
+  return { sceneFiles, projectFiles, download, openProject, readProjectFiles };
 }

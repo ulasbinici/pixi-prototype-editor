@@ -31,7 +31,7 @@
       />{/if}<Infinite />
   </button><button title="Stop" onclick={editor.stop}>
     <Square />
-  </button><button title="Play in new tab" onclick={editor.openPreview}>
+  </button><button title="Play in new tab" onclick={() => editor.openPreview()}>
     <ExternalLink />
   </button><code>
     {editor.time.toFixed(2)} s

@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.15.9 · Project browser and local play**
+**Current milestone: v0.16.9 · Build and distribution**
 
-**Next milestone: v0.16 · Web preview and sharing**
+**Next milestone: v0.17 · Developer integration**
 
 ## Completed
 
@@ -62,6 +62,16 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.15.7 | Script binding | Drag a single component onto a hierarchy row |
 | v0.15.8 | Script folders | Nested paths and confirmed disk removals |
 | v0.15.9 | Local play | [Browser Lab](example-projects/browser-lab/README.md) and new-tab tests |
+| v0.16.0 | Standalone Player | [Player entry](apps/player/main.js) |
+| v0.16.1 | Project Builder | [Package](packages/project-builder/src/index.ts) |
+| v0.16.2 | Build settings | Select one scene, title, canvas resolution and fit mode |
+| v0.16.3 | Local preview | Same player receives unsaved scene data |
+| v0.16.4 | Web ZIP | Relative URLs for static HTTP hosting |
+| v0.16.5 | Optional modules | Include only required or enabled Spine, audio and Rapier chunks |
+| v0.16.6 | Media check | Optional trimming of unreferenced visual assets in scenes without active scripts |
+| v0.16.7 | Splash | Configurable loading message and launch prompt |
+| v0.16.8 | Build report | ZIP size, included files, modules and build errors |
+| v0.16.9 | Distribution tests | [Browser Lab, Infinite Runner, Gameplay Lab](tests/web-build.spec.js) |
 
 Additional example: [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates.
 
@@ -72,7 +82,7 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 | Version | Milestone | First use case |
 | --- | --- | --- |
 | Backlog | Editor productivity | Physical media folders, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
-| v0.16 | Web preview and sharing | Publish versioned read-only previews with shareable URLs |
+| Backlog | Optional hosting integration | Hosted projects and share links remain out of scope for local builds |
 | v0.17 | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
 | v0.18 | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |
 
