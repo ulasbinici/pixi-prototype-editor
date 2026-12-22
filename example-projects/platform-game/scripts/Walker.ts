@@ -13,6 +13,8 @@ class Game {
     dir: number;
     alive: boolean;
   }[];
+  coins: { id: string; x: number; y: number; taken: boolean }[] = [];
+  score = 0;
   hit = false;
   lives = 3;
   invulnerable = 0;
@@ -32,7 +34,9 @@ export default defineComponent({
     jumpSpeed: number(510, { min: 100, max: 800 }),
   },
   onStart(ctx) {
-    ctx.state.game = new Game(ctx.instances("Sentry"));
+    const game = new Game(ctx.instances("Sentry"));
+    game.coins = ctx.instances("Gold").map((p) => ({ ...p, taken: false }));
+    ctx.state.game = game;
   },
   onUpdate(ctx, dt) {
     const g = ctx.state.game as Game;
@@ -42,6 +46,24 @@ export default defineComponent({
     const direction = Number(right) - Number(left);
     ctx.moveX(direction * ctx.props.speed);
     if (!ctx.body) return;
+    for (const coin of g.coins) {
+      if (
+        g.lives &&
+        !g.death &&
+        !coin.taken &&
+        Math.abs(coin.x - ctx.body.x) < 23 &&
+        Math.abs(coin.y - ctx.body.y) < 36
+      ) {
+        coin.taken = true;
+        g.score += 100;
+        console.log("Score", g.score);
+      }
+      ctx.display(coin.id, 0, 0, coin.taken ? 0 : 1);
+    }
+    for (let j = 0; j < 3; j++)
+      ctx.display("Life" + j, 0, 0, j < g.lives ? 1 : 0.18);
+    for (let j = 0; j <= 10; j++)
+      ctx.display("Points" + j, 0, j ? 58 : 0, j * 100 === g.score ? 1 : 0);
     g.invulnerable = Math.max(0, g.invulnerable - dt);
     if (g.death || !g.lives) {
       for (const bot of g.guards)

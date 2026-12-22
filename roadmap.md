@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.14.5 · Damage and checkpoint respawn**
+**Current milestone: v0.14.6 · Collectible gold and fixed score HUD**
 
-**Next milestone: v0.14.6 · Platform Game**
+**Next milestone: v0.14.7 · Platform Game**
 
 ## Completed
 
@@ -48,6 +48,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.14.3 | Shooting | Projectiles and hits |
 | v0.14.4 | Enemies | Patrol and attack prefabs |
 | v0.14.5 | Health | Damage, death and respawn |
+| v0.14.6 | Collectibles | Coins, score and HUD |
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
@@ -55,7 +56,6 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.14.6 | Collectibles | Coins, score and HUD |
 | v0.14.7 | Feedback | Particles and sound |
 | v0.14.8 | Game flow | Finish, game over and restart |
 | v0.14.9 | Distribution | Verify export and standalone build |

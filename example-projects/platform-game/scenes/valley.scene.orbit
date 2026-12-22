@@ -4196,6 +4196,847 @@
         "key": "fin",
         "instance": "guard6"
       }
+    },
+    {
+      "id": "Gold0",
+      "name": "Gold",
+      "x": 155,
+      "y": 225,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold0"
+      }
+    },
+    {
+      "id": "Gold1",
+      "name": "Gold",
+      "x": 283,
+      "y": 156,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold1"
+      }
+    },
+    {
+      "id": "Gold2",
+      "name": "Gold",
+      "x": 557,
+      "y": 224,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold2"
+      }
+    },
+    {
+      "id": "Gold3",
+      "name": "Gold",
+      "x": 735,
+      "y": 66,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold3"
+      }
+    },
+    {
+      "id": "Gold4",
+      "name": "Gold",
+      "x": 996,
+      "y": 158,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold4"
+      }
+    },
+    {
+      "id": "Gold5",
+      "name": "Gold",
+      "x": 1320,
+      "y": 222,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold5"
+      }
+    },
+    {
+      "id": "Gold6",
+      "name": "Gold",
+      "x": 1740,
+      "y": 155,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold6"
+      }
+    },
+    {
+      "id": "Gold7",
+      "name": "Gold",
+      "x": 1950,
+      "y": 94,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold7"
+      }
+    },
+    {
+      "id": "Gold8",
+      "name": "Gold",
+      "x": 2230,
+      "y": 223,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold8"
+      }
+    },
+    {
+      "id": "Gold9",
+      "name": "Gold",
+      "x": 2380,
+      "y": 126,
+      "scale": 0.8,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "prefab": {
+        "id": "Gold",
+        "key": "Gold",
+        "instance": "gold9"
+      }
+    },
+    {
+      "id": "HUD",
+      "name": "HUD",
+      "x": 110,
+      "y": 26,
+      "width": 194,
+      "height": 32,
+      "asset": "",
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 0.94,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "shape": "Rounded rectangle",
+      "fill": "#121b38",
+      "filled": true,
+      "fillAlpha": 1,
+      "radius": 12,
+      "strokeWidth": 0,
+      "stroke": "#15213b",
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "LifeLabel",
+      "name": "LifeLabel",
+      "x": 40,
+      "y": 26,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "HP",
+      "font": "Arial",
+      "fontSize": 12,
+      "fill": "#a1dafe",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Life0",
+      "name": "Life0",
+      "x": 64,
+      "y": 26,
+      "width": 12,
+      "height": 13,
+      "asset": "",
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "shape": "Rounded rectangle",
+      "fill": "#ff5b78",
+      "filled": true,
+      "fillAlpha": 1,
+      "radius": 4,
+      "strokeWidth": 0,
+      "stroke": "#15213b",
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Life1",
+      "name": "Life1",
+      "x": 80,
+      "y": 26,
+      "width": 12,
+      "height": 13,
+      "asset": "",
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "shape": "Rounded rectangle",
+      "fill": "#ff5b78",
+      "filled": true,
+      "fillAlpha": 1,
+      "radius": 4,
+      "strokeWidth": 0,
+      "stroke": "#15213b",
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Life2",
+      "name": "Life2",
+      "x": 96,
+      "y": 26,
+      "width": 12,
+      "height": 13,
+      "asset": "",
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "shape": "Rounded rectangle",
+      "fill": "#ff5b78",
+      "filled": true,
+      "fillAlpha": 1,
+      "radius": 4,
+      "strokeWidth": 0,
+      "stroke": "#15213b",
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "ScoreCoin",
+      "name": "Gold",
+      "x": 127,
+      "y": 26,
+      "scale": 0.72,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "meadow",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "frame": "coin",
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points0",
+      "name": "Points0",
+      "x": 168,
+      "y": 26,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0000",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points1",
+      "name": "Points1",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0100",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points2",
+      "name": "Points2",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0200",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points3",
+      "name": "Points3",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0300",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points4",
+      "name": "Points4",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0400",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points5",
+      "name": "Points5",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0500",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points6",
+      "name": "Points6",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0600",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points7",
+      "name": "Points7",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0700",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points8",
+      "name": "Points8",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0800",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points9",
+      "name": "Points9",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "0900",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Points10",
+      "name": "Points10",
+      "x": 168,
+      "y": -32,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "text": "1000",
+      "font": "Arial",
+      "fontSize": 15,
+      "fill": "#ffe287",
+      "bold": true,
+      "letterSpacing": 1,
+      "align": "center",
+      "stroke": "#141e38",
+      "strokeWidth": 0,
+      "nativeComponents": [
+        {
+          "type": "orbit.parallax",
+          "enabled": true,
+          "properties": {
+            "factorX": 0,
+            "factorY": 0,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      ]
     }
   ],
   "clips": [],
@@ -4376,6 +5217,29 @@
           "strokeWidth": 0,
           "stroke": "#15213b",
           "parent": "bot"
+        }
+      ],
+      "clips": []
+    },
+    {
+      "id": "Gold",
+      "items": [
+        {
+          "id": "Gold",
+          "name": "Gold",
+          "x": 0,
+          "y": 0,
+          "scale": 0.8,
+          "rotation": 0,
+          "alpha": 1,
+          "asset": "meadow",
+          "anchorX": 0.5,
+          "anchorY": 0.5,
+          "tint": "#ffffff",
+          "blend": "normal",
+          "visible": true,
+          "locked": false,
+          "frame": "coin"
         }
       ],
       "clips": []

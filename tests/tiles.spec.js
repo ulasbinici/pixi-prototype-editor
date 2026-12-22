@@ -170,10 +170,26 @@ test("collision painting changes only metadata and supports undo", async ({
 });
 
 test("Skybridge Creek keeps the three crossings and a traversable upper route", async () => {
-  const scene = JSON.parse(await readFile("example-projects/platform-game/scenes/valley.scene.orbit", "utf8"));
-  const terrain = scene.items.find(i => i.id === "Terrain").tilemap;
-  const row = terrain.collisions.slice(8 * terrain.columns, 9 * terrain.columns);
-  expect(row.filter((cell, i) => cell === "Hazard" && row[i - 1] === "Solid")).toHaveLength(3);
+  const scene = JSON.parse(
+    await readFile(
+      "example-projects/platform-game/scenes/valley.scene.orbit",
+      "utf8",
+    ),
+  );
+  const terrain = scene.items.find((i) => i.id === "Terrain").tilemap;
+  const row = terrain.collisions.slice(
+    8 * terrain.columns,
+    9 * terrain.columns,
+  );
+  expect(
+    row.filter((cell, i) => cell === "Hazard" && row[i - 1] === "Solid"),
+  ).toHaveLength(3);
   expect(terrain.collisions[4 * terrain.columns + 60]).toBe("One-way");
-  expect(scene.items.filter(i => i.nativeComponents?.some(c => c.type === "orbit.parallax"))).toHaveLength(5);
+  expect(
+    scene.items.filter(
+      (i) =>
+        i.tilemap &&
+        i.nativeComponents?.some((c) => c.type === "orbit.parallax"),
+    ),
+  ).toHaveLength(5);
 });
