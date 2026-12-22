@@ -113,3 +113,24 @@ test("camera offsets, small worlds and invalid settings", async () => {
   delete scene.camera;
   expect(cameraPose(scene)).toEqual({ x: 0, y: 0, zoom: 1 });
 });
+
+test("Collision Lab export reopens with all layers, camera, atlas and collision cells", async () => {
+  const files = await loadFolderFiles(
+    (p) => readFile("example-projects/tilemap-lab_collision/" + p),
+    [],
+    "demo.project.orbit",
+  );
+  const original = (await readProjectFiles(files)).scenes[0];
+  const path = "scenes/valley.scene.orbit";
+  const exported = {
+    ...files,
+    [path]: new TextEncoder().encode(serializeScene(original).json),
+  };
+  const scene = (await readProjectFiles(exported)).scenes[0];
+  expect(scene).toEqual(original);
+  expect(scene.items.filter((i) => i.tilemap)).toHaveLength(6);
+  expect(scene.assets[0].frames).toHaveLength(16);
+  expect(
+    scene.items.find((i) => i.id === "Terrain").tilemap.collisions,
+  ).toContain("Hazard");
+});
