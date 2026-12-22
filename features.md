@@ -178,3 +178,7 @@ Use the particle time slider to scrub the scene. Presets keep the current textur
 Particle Editor and Tile Palette share a movable, collapsible window. Open Particles from the toolbar or the Inspector. Open Tile Palette from a selected tilemap. The bottom tabs remain available. Drag the purple marker to move a standalone emitter or edit the local offset of an attached effect. Play hides the handles.
 
 The behavior picker offers 16 variants across spawning, movement, rotation, color, opacity, size and blending. Combine categories freely. Only one variant per category is allowed. Switch variants in the card, disable a card to preserve its values or remove it. Lifetime curves support 2–32 points with fixed times at 0 and 1 and editable intermediate times. Random color picks from a palette per birth.
+
+### v0.14 · Skybridge Creek
+
+[Platform Game](example-projects/platform-game/README.md) combines Spine locomotion and shooting, bounded camera follow, Rapier collisions, linked patrols, checkpoints, HUD, audio, particles, victory and restart. Studio and the standalone host share the same game script.

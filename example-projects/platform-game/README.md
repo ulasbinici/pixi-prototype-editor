@@ -21,3 +21,9 @@ Each gold token is worth 100 points. The fixed HUD shows remaining lives and the
 Fire, jump and pickup cues use the local Orbit audio sprite. The Flash group moves a looping spark emitter to the latest hit or pickup and fades it over 300 ms.
 
 Reach the GOAL flag at the right edge to win. Losing all three lives ends the run. Press R to reset the level including guards, collectibles and score at any time.
+
+## Standalone browser build
+
+From the repository root run `npm run build:platform` after the Studio build. Serve `dist/platform-game/` over HTTP, for example with `npx vite preview --outDir dist/platform-game`. Open the served page and press Play. Deploy the complete folder, including project assets and lazy chunks. The regular Studio build cleans dist.
+
+The host precompiles the local Walker.ts example and runs it in the same isolated worker as Studio after a click. It shares binding resolution, body commands and animation playback with Studio. The ordinary project ZIP contains editable data and scripts. It does not bundle this HTML host. Rebuild after changing scripts or scene bindings.

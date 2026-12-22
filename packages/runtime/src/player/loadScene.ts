@@ -42,6 +42,7 @@ export async function loadScene(url: string, assetBase?: string) {
   view.timeline.eventCallback("onComplete", () => audio.stop());
   return {
     ...view,
+    audioBank: assets.audioBank,
     scene,
     getAsset: (alias: string) => assets.resolve(scene, alias),
     play() {

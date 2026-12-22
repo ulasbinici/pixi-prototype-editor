@@ -20,6 +20,26 @@ export type ScriptAnimation = {
   loop: boolean;
 };
 
+export function applyScriptFrame(
+  view: ReturnType<typeof player>,
+  time: number,
+  offsets?: Map<string, ScriptPose>,
+  actions?: Map<string, ScriptAnimation>,
+) {
+  offsets?.forEach((offset, id) => {
+    const node = view?.nodes.get(id);
+    if (!node) return;
+    node.x += offset.x;
+    node.y += offset.y;
+    node.angle += offset.rotation;
+    node.alpha *= offset.alpha;
+    if (offset.flip) node.scale.x *= -1;
+  });
+  actions?.forEach((a, id) => {
+    const t = (time - a.start) * a.speed;
+    if (a.loop || t < a.duration) view?.overrides.get(id)?.(t, a.name, a.loop);
+  });
+}
 export function createRenderer(
   app: Application,
   { textures, rigs }: AssetStore,
@@ -45,20 +65,7 @@ export function createRenderer(
   ) {
     if (!view) return;
     view.seek(time, solo, soloTime);
-    offsets?.forEach((offset, id) => {
-      const node = view?.nodes.get(id);
-      if (!node) return;
-      node.x += offset.x;
-      node.y += offset.y;
-      node.angle += offset.rotation;
-      node.alpha *= offset.alpha;
-      if (offset.flip) node.scale.x *= -1;
-    });
-    actions?.forEach((a, id) => {
-      const t = (time - a.start) * a.speed;
-      if (a.loop || t < a.duration)
-        view?.overrides.get(id)?.(t, a.name, a.loop);
-    });
+    applyScriptFrame(view, time, offsets, actions);
     view.simulate(camera && physics ? time : 0);
     if (camera && physics) syncPhysics?.(view);
     view.applyCamera(camera, override);
@@ -108,7 +115,9 @@ export function createRenderer(
       });
     if (!points.length)
       points.push(
-        relative ? new Point() : matrix(world(s, item.id)).apply({ x: 0, y: 0 }),
+        relative
+          ? new Point()
+          : matrix(world(s, item.id)).apply({ x: 0, y: 0 }),
       );
     const xs = points.map((p) => p.x),
       ys = points.map((p) => p.y);

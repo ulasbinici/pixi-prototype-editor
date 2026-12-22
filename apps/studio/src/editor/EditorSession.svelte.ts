@@ -73,7 +73,8 @@ import { AudioPlayer } from "@orbit/runtime";
 import { audioFormat, type SoundClip, type SoundAsset } from "@orbit/core";
 
 import { type Sources, type Binding } from "../scripting/model";
-import { prepare, runScripts } from "../scripting/play";
+import { runScripts } from "../scripting/play";
+import { prepare } from "../scripting/bindings";
 import { loadFolderFiles } from "@orbit/core";
 
 import {
@@ -2147,7 +2148,11 @@ export function createSession() {
         tab = "Scripts";
       };
       try {
-        const build = await prepare(s, sources);
+        const build = await prepare(
+          s,
+          sources,
+          (await import("../scripting/ide")).inspect,
+        );
         if (version !== generation) return;
         run = runScripts(audioBank, s, build, () => time, logLine, failed);
         logLine("Run · " + s.name);

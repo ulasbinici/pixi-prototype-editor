@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.14.8 · Finish gate game over and restart**
+**Current milestone: v0.14.9 · Standalone game and project export**
 
-**Next milestone: v0.14.9 · Platform Game**
+**Next milestone: v0.15 · Editor productivity**
 
 ## Completed
 
@@ -51,6 +51,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.14.6 | Collectibles | Coins, score and HUD |
 | v0.14.7 | Feedback | Particles and sound |
 | v0.14.8 | Game flow | Finish, game over and restart |
+| v0.14.9 | Distribution | [Studio ZIP and standalone browser build](example-projects/platform-game/README.md#standalone-browser-build) |
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
@@ -58,7 +59,6 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.14.9 | Distribution | Verify export and standalone build |
 | v0.15 | Editor productivity | Asset folders and search, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
 | v0.16 | Web preview and sharing | Publish versioned read-only previews with shareable URLs |
 | v0.17 | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |

@@ -371,5 +371,17 @@ test("Skybridge Creek drives Spine animation from player input", async ({
   await expect(log).toContainText("Level restarted");
   await page.keyboard.up("ArrowRight");
   await page.getByTitle("Stop", { exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByTitle("Save project ZIP").click();
+  const files = unzipSync(await readFile(await (await download).path()));
+  const sceneFile = Object.keys(files).find(
+    (path) => path === "scene.json" || path.endsWith(".scene.orbit"),
+  );
+  const scene = JSON.parse(strFromU8(files[sceneFile]));
+  expect(scene.prefabs.map((p) => p.id)).toContain("Sentry");
+  expect(files["scripts/Walker.ts"]).toBeDefined();
+  for (const asset of [...scene.assets, ...scene.sounds])
+    expect(files[asset.path]).toBeDefined();
+  expect(scene.items.find((i) => i.id === "Hero").x).toBe(80);
   expect(errors).toEqual([]);
 });

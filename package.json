@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --config apps/studio/vite.config.ts",
     "build": "svelte-check --tsconfig ./tsconfig.json && vite build --config apps/studio/vite.config.ts",
+    "build:platform": "node example-projects/platform-game/standalone/build.mjs",
     "test": "playwright test",
     "build:runtime": "vite build --config packages/runtime/vite.config.js"
   },
