@@ -1,17 +1,32 @@
 <script lang="ts">
+  import { tileTools } from "../../tools/tileStroke";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const { thumbnail } = editor.services.atlas;
 </script>
 
 {#if editor.obj?.tilemap}
+  <div class="tools">
+    {#each tileTools as tool}<button
+        aria-pressed={editor.tiles.tool === tool}
+        onclick={() => {
+          editor.openTiles();
+          editor.tiles.tool = tool;
+        }}
+      >
+        {tool}
+      </button>{/each}
+  </div>
   <div class="palette">
     {#each editor.tileRegions as region (region.name)}
       <button
         title={region.name}
         aria-label={"Tile " + region.name}
         aria-pressed={editor.tileFrame === region.name}
-        onclick={() => (editor.tiles.frame = region.name)}
+        onclick={() => {
+          editor.tiles.frame = region.name;
+          if (editor.tiles.tool === "Eraser") editor.tiles.tool = "Brush";
+        }}
       >
         <canvas {@attach thumbnail(editor.obj.asset, region)}></canvas><span>
           {region.name}
@@ -22,6 +37,14 @@
 {:else}<p>Select a tilemap in Hierarchy or use Add Tilemap.</p>{/if}
 
 <style>
+  .tools {
+    display: flex;
+    gap: 5px;
+    padding: 7px 12px 0;
+  }
+  .tools button {
+    padding: 5px 10px;
+  }
   .palette {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));

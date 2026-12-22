@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TileOverlay from "../tiles/TileOverlay.svelte";
   import CameraFrame from "./CameraFrame.svelte";
   import PathToolbar from "./PathToolbar.svelte";
   import PathOverlay from "./PathOverlay.svelte";
@@ -9,6 +10,15 @@
   import TextOverlay from "$components/viewport/TextOverlay.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
+  const painting = $derived(
+    editor.tab === "Tiles" &&
+      editor.obj?.tilemap &&
+      editor.obj.visible &&
+      !editor.blocked(editor.obj) &&
+      !editor.preview &&
+      !editor.hand &&
+      editor.tool === "v",
+  );
 </script>
 
 <section>
@@ -50,7 +60,8 @@
             {item}
           />{/each}{/if}
       <SoundOverlay />
-      {#if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathOverlay
+      {#if painting}{#key editor.obj?.id}<TileOverlay
+          />{/key}{:else if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathOverlay
         />{:else if !editor.obj?.camera || !editor.obj.group}<TransformGizmos
         />{/if}
       <TextOverlay />

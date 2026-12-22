@@ -1,3 +1,4 @@
+import type { TileTool } from "../tools/tileStroke";
 import { createTilemap, tileRegions as getRegions } from "@orbit/core";
 import { upgradeCamera, addCamera } from "@orbit/core";
 import {
@@ -1219,7 +1220,7 @@ export function createSession() {
   const bitmap = $derived(s.fonts?.find((f) => f.page && f.id === sheetId));
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
-  const tiles = $state({ frame: "" });
+  const tiles = $state({ frame: "", tool: "Brush" as TileTool });
   const tileRegions = $derived.by(() => {
     if (!obj?.tilemap || !sourceAsset) return [];
     const t = assets.textures.get(obj.asset);
