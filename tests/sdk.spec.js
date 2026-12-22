@@ -461,3 +461,53 @@ test("Night Relay prefab edits propagate across slots and respect overrides", as
     expect(node(copies[1].id).alpha).toBe(0.4);
   }
 });
+
+test("grouped SDK shares live state and commands with flat calls", async () => {
+  const replies = [];
+  const self = { postMessage: (data) => replies.push(data) };
+  const probe = {
+    name: "Probe",
+    onStart(ctx) {
+      ctx.x = 4;
+      ctx.scene.setText("label", ctx.self.id);
+      ctx.camera.setActive("cam");
+      ctx.camera.setZoom(2, "cam");
+      ctx.events.emit("ready");
+    },
+    onEvent(ctx, signal) {
+      if (signal === "ready") ctx.self.y = 3;
+    },
+    onUpdate(ctx) {
+      ctx.self.x += ctx.physics.body.velocityX;
+      ctx.physics.moveX(ctx.input.isKeyDown("a") ? ctx.x : 0);
+    },
+  };
+  runInNewContext(
+    await readFile("apps/studio/src/scripting/runner.js", "utf8"),
+    { self, authoring: {}, modules: { "Probe.ts": probe } },
+  );
+  self.onmessage({
+    data: {
+      init: [{ id: "p", script: "Probe.ts", component: "Probe", fields: [] }],
+    },
+  });
+  expect(replies[0]).toEqual([
+    ["text", "label", "p"],
+    ["camera", "cam"],
+    ["cameraZoom", "cam", 2],
+    ["pose", "p", 4, 3, 0, 1],
+  ]);
+  for (const velocityX of [1, 2]) {
+    self.onmessage({
+      data: {
+        bodies: new Map([["p", { velocityX }]]),
+        events: [["onKeyDown", "", "A"]],
+        dt: 1 / 60,
+      },
+    });
+  }
+  expect(replies[2]).toEqual([
+    ["moveX", "p", 7],
+    ["pose", "p", 7, 3, 0, 1],
+  ]);
+});

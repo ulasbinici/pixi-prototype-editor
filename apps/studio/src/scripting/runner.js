@@ -72,6 +72,42 @@ class Component {
   rotation = 0;
   alpha = 1;
 }
+// Create once per attachment. Flat calls and grouped calls share the same
+// pose, body snapshots and command queue. Legacy subclasses keep their fields.
+function attachContext(obj) {
+  const bind = (key) => obj[key].bind(obj);
+  const target = {
+    id: obj.id,
+    name: obj.name,
+    getComponent: bind("getComponent"),
+    setParallax: bind("setParallax"),
+  };
+  for (const key of ["x", "y", "rotation", "alpha"]) {
+    Object.defineProperty(target, key, {
+      enumerable: true,
+      get: () => obj[key],
+      set: (value) => { obj[key] = value; },
+    });
+  }
+  obj.self = target;
+  obj.scene = {
+    display: bind("display"),
+    setText: bind("setText"),
+    instances: bind("instances"),
+  };
+  obj.input = { isKeyDown: bind("isKeyDown") };
+  obj.physics = {
+    get body() { return obj.body; },
+    moveX: bind("moveX"),
+    jump: bind("jump"),
+    teleport: bind("teleport"),
+  };
+  obj.camera = {
+    setActive: bind("activateCamera"),
+    setZoom: bind("setCameraZoom"),
+  };
+  obj.events = { emit: bind("emit") };
+}
 class Spine {
   constructor(id) {
     this.id = id;
@@ -176,6 +212,7 @@ self.onmessage = ({ data }) => {
               ]),
             ),
           });
+          attachContext(obj);
           instances.push({ ...binding, obj, definition });
           continue;
         }

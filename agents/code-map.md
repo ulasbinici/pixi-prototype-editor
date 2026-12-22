@@ -132,7 +132,7 @@ Core defines physics components in `components/native.ts` and detects package us
 
 ### Gameplay
 
-EditorEvents and Shortcuts forward keyboard changes. The sandbox worker tracks held keys in `scripting/runner.js`. Studio validates commands in `scripting/play.ts` and exchanges snapshots and contacts through EditorRenderer after simulation. Runtime owns movement and support detection in `components/physics.ts`. Keep game rules in project scripts. See Gameplay Lab, tests/sdk.spec.js and tests/editor.spec.js.
+EditorEvents and Shortcuts forward keyboard changes. The worker builds grouped SDK accessors in `attachContext` for each defineComponent attachment. Keep grouped and flat calls on the same command path. The sandbox worker tracks held keys in `scripting/runner.js`. Studio validates commands in `scripting/play.ts` and exchanges snapshots and contacts through EditorRenderer after simulation. Runtime owns movement and support detection in `components/physics.ts`. Keep game rules in project scripts. See Gameplay Lab, tests/sdk.spec.js and tests/editor.spec.js.
 
 ### Particles
 

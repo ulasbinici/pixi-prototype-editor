@@ -2,11 +2,13 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.16.15 · Studio navigation and world editing**
+**Current milestone: v0.17.0 · Gameplay SDK namespaces**
 
-**Next milestone: v0.16.16 · Guides**
+**Next milestone: v0.17.1 · Typed Inspector references**
 
 ## Completed
+
+- v0.17.0 · [Gameplay SDK](packages/sdk/README.md) groups per-attachment APIs and retains flat calls. [Night Relay](example-projects/infinite-runner/README.md) uses the grouped context.
 
 | Version | Delivered | Example or reference |
 | --- | --- | --- |
@@ -87,6 +89,9 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
+| v0.17.1 | Typed Inspector references | Bind text targets, validate references and remap prefab copies |
+| v0.17.2 | Scene queries | Typed lookups and clear missing-target handling |
+| v0.17.3 | Script lifecycle | Simulation time, audio and event bindings, example migration and parity checks |
 | v0.16.16 | Guides | Drag from rulers, edit coordinates and snap to guides |
 | v0.16.17 | Selection refinement | More selection modes for nested groups and tile layers |
 | v0.16.18 | Multi-edit | Shared inspector values and distribution tools |
@@ -94,8 +99,10 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 | v0.16.20 | Workspace | Command palette, keyboard customization and named layouts |
 | Backlog | Editor productivity | Physical media folders, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
 | Backlog | Optional hosting integration | Hosted projects and share links remain out of scope for local builds |
-| v0.17 | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
-| v0.18 | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |
+| Later | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
+| Later | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |
+
+Debugger work is deferred. Keep script source identities and the worker boundary available for future source maps and pause controls.
 
 Keep game-specific frameworks outside Core.
 

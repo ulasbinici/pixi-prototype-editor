@@ -166,6 +166,8 @@ The first version uses root objects, axis-aligned boxes, locked rotation and fix
 
 ## v0.12.0 · Gameplay SDK
 
+The v0.17.0 script context groups host transforms, scene commands, input, physics, cameras and events. Existing flat calls still work. [Night Relay](example-projects/infinite-runner/scripts/Runner.ts) demonstrates grouped commands.
+
 [Gameplay Lab](example-projects/gameplay-lab/README.md) combines keyboard movement, grounded jumps, a tracking camera and contact callbacks. Select Hero to edit speed and jumpSpeed. Use Play continuously for scripts. The [SDK guide](packages/sdk/README.md) covers both script and standalone APIs.
 
 ## v0.13.0 · Particle Editor

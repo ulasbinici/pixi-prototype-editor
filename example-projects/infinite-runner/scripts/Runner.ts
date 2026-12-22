@@ -101,11 +101,11 @@ export default defineComponent({
       });
     }
     // The Spine jump clip already lifts the rig above its origin.
-    ctx.y = -run.height * 0.36;
+    ctx.self.y = -run.height * 0.36;
     run.roads.forEach((x, i) => {
-      ctx.display("Road" + i, x - i * 480, 0);
+      ctx.scene.display("Road" + i, x - i * 480, 0);
       for (let k = 0; k < 3; k++)
-        ctx.display(
+        ctx.scene.display(
           "Tiles" + i + "x" + k,
           0,
           -300 * k,
@@ -114,9 +114,9 @@ export default defineComponent({
     });
     run.gates.forEach((x, i) => {
       const id = "Gate" + i;
-      ctx.display(id, x - 1400 - i * 1500, 0);
+      ctx.scene.display(id, x - 1400 - i * 1500, 0);
       patterns.forEach((pattern, k) =>
-        ctx.display(
+        ctx.scene.display(
           id + pattern.name,
           -pattern.shelfX,
           k ? -1140 : 0,
@@ -127,7 +127,7 @@ export default defineComponent({
     for (let j = 0; j < 3; j++)
       for (let i = 0; i < 8; i++) {
         const origin = j * 960 + i * 120;
-        ctx.display(
+        ctx.scene.display(
           "Tower" + j + "x" + i,
           ((origin + 2880 - ((run.distance * 0.22) % 2880) + 120) % 2880) -
             120 -
@@ -135,16 +135,16 @@ export default defineComponent({
           0,
         );
       }
-    ctx.display("Saturn", -250 * Math.sin(run.distance / 8400), 0);
+    ctx.scene.display("Saturn", -250 * Math.sin(run.distance / 8400), 0);
     const metres = Math.floor(run.distance / 100) % 100000;
     if (metres !== run.lastMetres) {
       run.lastMetres = metres;
-      ctx.setText("ScoreText", String(metres).padStart(5, "0"));
+      ctx.scene.setText("ScoreText", String(metres).padStart(5, "0"));
     }
     const prompt = !run.started || run.lost;
-    ctx.display("Prompt", 0, 0, prompt ? 0.95 : 0);
-    ctx.display("Intro", 0, 0, run.started ? 0 : 1);
-    ctx.display("Lost", 0, 530, run.lost ? 1 : 0);
-    ctx.display("Hint", 0, 0, prompt ? 1 : 0);
+    ctx.scene.display("Prompt", 0, 0, prompt ? 0.95 : 0);
+    ctx.scene.display("Intro", 0, 0, run.started ? 0 : 1);
+    ctx.scene.display("Lost", 0, 530, run.lost ? 1 : 0);
+    ctx.scene.display("Hint", 0, 0, prompt ? 1 : 0);
   },
 });

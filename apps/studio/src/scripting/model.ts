@@ -9,7 +9,7 @@ export default defineComponent({
   category: "Motion",
   properties: { speed: number(90) },
   onUpdate(ctx, dt) {
-    ctx.rotation += ctx.props.speed * dt;
+    ctx.self.rotation += ctx.props.speed * dt;
   },
 });`;
 }

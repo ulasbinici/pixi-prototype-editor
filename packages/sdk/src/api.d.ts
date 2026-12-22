@@ -45,7 +45,9 @@ declare module "orbit" {
   export function event(name?: string): Property<() => void>;
   export function group<P extends Fields>(fields: P): Property<Values<P>>;
   export function array<T>(element: Property<T>): Property<T[]>;
-  export interface Context<P extends Fields> {
+  export interface SelfContext {
+    rotation: number;
+    alpha: number;
     readonly name: string;
     readonly id: string;
     x: number;
@@ -74,8 +76,17 @@ declare module "orbit" {
         offsetY: number;
       }>,
     ): void;
+  }
+  export interface PhysicsContext {
+    teleport(x: number, y: number): void;
+    moveX(speed: number): void;
+    jump(speed: number): void;
     readonly body: Readonly<BodyState> | undefined;
+  }
+  export interface InputContext {
     isKeyDown(key: string): boolean;
+  }
+  export interface SceneContext {
     instances(prefabId: string): { id: string; x: number; y: number }[];
     setText(id: string, value: string): void;
     display(
@@ -85,16 +96,26 @@ declare module "orbit" {
       alpha?: number,
       flipX?: boolean,
     ): void;
-    teleport(x: number, y: number): void;
-    moveX(speed: number): void;
-    jump(speed: number): void;
+  }
+  export interface CameraContext {
+    setActive(id?: string): void;
+    setZoom(zoom: number, id?: string): void;
+  }
+  export interface EventContext {
+    emit(signal: string): void;
+  }
+  export interface Context<P extends Fields>
+    extends SelfContext, PhysicsContext, InputContext, SceneContext, EventContext {
+    readonly self: SelfContext;
+    readonly scene: SceneContext;
+    readonly physics: PhysicsContext;
+    readonly input: InputContext;
+    readonly camera: CameraContext;
+    readonly events: EventContext;
     activateCamera(id?: string): void;
     setCameraZoom(zoom: number, id?: string): void;
-    rotation: number;
-    alpha: number;
     readonly props: Values<P>;
     readonly state: Record<string, unknown>;
-    emit(signal: string): void;
   }
   export interface Definition<P extends Fields> {
     name: string;
