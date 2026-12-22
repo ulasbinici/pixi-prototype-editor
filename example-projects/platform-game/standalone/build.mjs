@@ -4,8 +4,14 @@ import { resolve, dirname } from "node:path";
 import ts from "typescript";
 
 const root = import.meta.dirname;
-const project = resolve(root, "..");
-const outDir = resolve(root, "../../../dist/platform-game");
+const runner = process.argv[2] === "runner";
+const project = resolve(root, runner ? "../../infinite-runner" : "..");
+const script = runner ? "Runner.ts" : "Walker.ts";
+const outDir = resolve(
+  root,
+  "../../../dist",
+  runner ? "infinite-runner" : "platform-game",
+);
 const read = (path) => readFile(resolve(project, path), "utf8");
 const {
   module: { loadFolderFiles },
@@ -25,10 +31,10 @@ const {
 const {
   module: { inspectSDK },
 } = await runnerImport("./packages/sdk/src/index.ts", { configFile: false });
-const source = await read("scripts/Walker.ts");
+const source = await read("scripts/" + script);
 const bindings = await prepare(
   scene,
-  { "Walker.ts": source },
+  { [script]: source },
   async (name, code) => {
     const ast = ts.createSourceFile(name, code, ts.ScriptTarget.Latest, true);
     const plugin = inspectSDK(ts, ast);
@@ -52,6 +58,16 @@ await build({
   root,
   base: "./",
   publicDir: false,
+  plugins: [
+    {
+      name: "example-title",
+      transformIndexHtml: (html) =>
+        html
+          .replace("Skybridge Creek", scene.name)
+          .replace("Walker.ts", script)
+          .replace("Walker script", script + " script"),
+    },
+  ],
   define: { __ORBIT_GAME__: JSON.stringify(bindings) },
   build: { outDir, emptyOutDir: true },
 });

@@ -385,3 +385,37 @@ test("Skybridge Creek drives Spine animation from player input", async ({
   expect(scene.items.find((i) => i.id === "Hero").x).toBe(80);
   expect(errors).toEqual([]);
 });
+
+test("Night Relay starts, jumps, collides and retries", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/infinite-runner");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByTitle("Play continuously / Pause").click();
+  await page.getByRole("dialog").getByText("Trust and run").click();
+  const log = page.locator(".console");
+  await expect(log).toContainText("Run · Night Relay", { timeout: 12000 });
+  await page.keyboard.press("Space");
+  await expect(log).toContainText("Running");
+  await page.keyboard.press("ArrowUp");
+  await expect(log).toContainText("Jump");
+  await expect(log).toContainText("Signal lost", { timeout: 7000 });
+  await page.keyboard.press("Space");
+  await expect(log).toContainText(/Running[\s\S]*Signal lost[\s\S]*Running/);
+  await page.getByTitle("Stop", { exact: true }).click();
+  expect(errors).toEqual([]);
+});

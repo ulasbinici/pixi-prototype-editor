@@ -14,10 +14,12 @@ async function boot() {
   app.stage.addChild(view.container);
   app.render();
   start.disabled = false;
-  start.textContent = "Play Skybridge Creek";
+  start.textContent = "Play " + view.scene.name;
   start.onclick = () => {
     start.remove();
-    info.textContent = "A / D · Move   Space · Jump   J · Fire   R · Restart";
+    info.textContent = __ORBIT_GAME__.code["Runner.ts"]
+      ? "Space / ↑ / Tap · Jump or retry"
+      : "A / D · Move   Space · Jump   J · Fire   R · Restart";
     let time = 0;
     const game = runScripts(
       view.audioBank,
@@ -37,6 +39,10 @@ async function boot() {
         e.preventDefault();
       game.event(e.type === "keydown" ? "onKeyDown" : "onKeyUp", "", e.key);
     }
+    app.canvas.addEventListener("pointerdown", () => {
+      game.event("onKeyDown", "", " ");
+      game.event("onKeyUp", "", " ");
+    });
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     window.addEventListener("blur", () => game.pause());

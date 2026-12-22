@@ -53,6 +53,8 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.14.8 | Game flow | Finish, game over and restart |
 | v0.14.9 | Distribution | [Studio ZIP and standalone browser build](example-projects/platform-game/README.md#standalone-browser-build) |
 
+Additional example: [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates.
+
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
 ## Planned

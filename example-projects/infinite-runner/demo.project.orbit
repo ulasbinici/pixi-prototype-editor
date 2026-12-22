@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "active": 0,
+  "count": 1,
+  "root": 0,
+  "scenes": [
+    "scenes/night.scene.orbit"
+  ],
+  "files": [
+    "assets/meadow.json",
+    "assets/meadow.png",
+    "spine/boy/spineboy-pro.atlas",
+    "spine/boy/spineboy-pro.png",
+    "spine/boy/spineboy-pro.skel",
+    "audio/orbit.wav",
+    "audio/orbit.json",
+    "assets/nebula.png",
+    "assets/saturn.png",
+    "scenes/night.scene.orbit",
+    "scripts/Runner.ts",
+    "package.json"
+  ],
+  "modules": [
+    "spine",
+    "audio"
+  ],
+  "enabled": []
+}
