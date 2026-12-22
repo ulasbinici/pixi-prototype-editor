@@ -13,6 +13,33 @@ const namedTargets = new Map();
 const nativeById = new Map();
 
 const held = new Set();
+const cues = new Set();
+let elapsed = 0,
+  delta = 0,
+  frame = 0;
+const clock = Object.freeze({
+  get elapsed() {
+    return elapsed;
+  },
+  get delta() {
+    return delta;
+  },
+  get frame() {
+    return frame;
+  },
+});
+function playCue(cue) {
+  const id = typeof cue === "string" ? cue : cue?.id;
+  if (!cues.has(id)) return false;
+  commands.push(["sound", id]);
+  return true;
+}
+function sendSignal(target, signal) {
+  const id = typeof target === "string" ? target : target?.id;
+  if (!id || !targets.has(id) || !signal) return false;
+  emit(signal, id);
+  return true;
+}
 let bodies = new Map();
 class Component {
   isKeyDown(key) {
@@ -116,7 +143,9 @@ function attachContext(obj) {
     setActive: bind("activateCamera"),
     setZoom: bind("setCameraZoom"),
   };
-  obj.events = { emit: bind("emit") };
+  obj.events = { emit: bind("emit"), send: sendSignal };
+  obj.audio = { play: playCue };
+  obj.time = clock;
 }
 class Spine {
   constructor(id) {
@@ -235,6 +264,7 @@ self.onmessage = ({ data }) => {
       return;
     }
     if (data.init) {
+      for (const id of data.resources?.cues ?? []) cues.add(id);
       for (const item of data.resources?.items ?? []) {
         sceneItems.set(item.id, item);
         indexTarget(item);
@@ -281,6 +311,11 @@ self.onmessage = ({ data }) => {
       }
       for (const event of ["onAwake", "onEnable", "onStart"])
         for (const i of instances) invoke(i, event);
+    }
+    if (data.dt !== undefined) {
+      delta = data.dt;
+      elapsed += delta;
+      frame++;
     }
     if (data.bodies) bodies = data.bodies;
     for (const [event, id, arg] of data.events ?? []) {

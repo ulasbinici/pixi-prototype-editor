@@ -45,7 +45,11 @@ declare module "orbit" {
     | { play(name: string, options?: { speed?: number; loop?: boolean }): void }
     | undefined
   >;
-  export function audio(): Property<{ play(): void } | undefined>;
+  export interface AudioRef {
+    readonly id: string;
+    play(): void;
+  }
+  export function audio(): Property<AudioRef | undefined>;
   export function event(name?: string): Property<() => void>;
   export function group<P extends Fields>(fields: P): Property<Values<P>>;
   export function array<T>(element: Property<T>): Property<T[]>;
@@ -116,17 +120,35 @@ declare module "orbit" {
     setActive(id?: string): void;
     setZoom(zoom: number, id?: string): void;
   }
-  export interface EventContext {
+  export interface BroadcastContext {
     emit(signal: string): void;
   }
+  export interface EventContext extends BroadcastContext {
+    send(target: string | SceneObject | undefined, signal: string): boolean;
+  }
+  export interface TimeContext {
+    readonly elapsed: number;
+    readonly delta: number;
+    readonly frame: number;
+  }
+  export interface AudioContext {
+    play(cue: string | AudioRef | undefined): boolean;
+  }
   export interface Context<P extends Fields>
-    extends SelfContext, PhysicsContext, InputContext, SceneCommands, EventContext {
+    extends
+      SelfContext,
+      PhysicsContext,
+      InputContext,
+      SceneCommands,
+      BroadcastContext {
     readonly self: SelfContext;
     readonly scene: SceneContext;
     readonly physics: PhysicsContext;
     readonly input: InputContext;
     readonly camera: CameraContext;
     readonly events: EventContext;
+    readonly time: TimeContext;
+    readonly audio: AudioContext;
     activateCamera(id?: string): void;
     setCameraZoom(zoom: number, id?: string): void;
     readonly props: Values<P>;

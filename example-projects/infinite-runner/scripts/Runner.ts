@@ -49,7 +49,7 @@ export default defineComponent({
     } else if (!run.height) {
       run.velocity = 1490;
       ctx.props.actor?.play("jump", { speed: 1.38, loop: false });
-      ctx.props.jumpSound?.play();
+      ctx.audio.play(ctx.props.jumpSound);
       console.log("Jump");
     }
   },

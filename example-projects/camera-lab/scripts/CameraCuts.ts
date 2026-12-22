@@ -4,18 +4,16 @@ export default defineComponent({
   name: "CameraCuts",
   properties: {},
   onStart(ctx) {
-    ctx.state.elapsed = 0;
-    ctx.activateCamera("tracking");
+    ctx.camera.setActive("tracking");
   },
   onUpdate(ctx, dt) {
-    const time = Number(ctx.state.elapsed) + dt;
-    ctx.state.elapsed = time;
+    const time = ctx.time.elapsed;
     if (time >= 2 && time - dt < 2) {
-      ctx.activateCamera();
-      ctx.setCameraZoom(2.5);
+      ctx.camera.setActive();
+      ctx.camera.setZoom(2.5);
       console.log("Dolly active");
     }
-    if (time >= 5 && time - dt < 5) ctx.activateCamera("tracking");
-    ctx.y = Math.sin(time * 2) * 24;
+    if (time >= 5 && time - dt < 5) ctx.camera.setActive("tracking");
+    ctx.self.y = Math.sin(time * 2) * 24;
   },
 });

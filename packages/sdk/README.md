@@ -2,20 +2,30 @@
 
 Studio discovers project-local TypeScript files under `scripts/`. Include the file in the project's manifest when adding it outside Studio. Scripts import the virtual module `"orbit"`. The workspace library `@orbit/sdk` supplies the registry, schema reader and authoring helpers used by Studio.
 
-## Gameplay context (v0.17.0)
+## Gameplay context (v0.17.x)
 
 Each defineComponent attachment receives its own context. Grouped and flat calls share the same state and command queue. Existing scripts need no conversion. Class-based Component scripts keep their original API.
 
 | Group | Members | Scope |
 | --- | --- | --- |
 | ctx.self | id, name, x, y, rotation, alpha, getComponent, setParallax | Host identity, local offsets and opacity multiplier |
-| ctx.scene | display, setText, instances | Commands by object ID and prefab root lookup |
+| ctx.scene | find, findText, findAllByName, display, setText, instances | Commands by object ID and prefab root lookup |
 | ctx.input | isKeyDown | Held keys |
 | ctx.physics | body, moveX, jump, teleport | Latest body snapshot and movement requests |
 | ctx.camera | setActive, setZoom | Camera owner ID defaults to the host |
-| ctx.events | emit | Broadcast signals |
+| ctx.events | emit, send | Broadcast or target one object |
+| ctx.time | elapsed, delta, frame | Seconds and worker updates since Run |
+| ctx.audio | play | Inspector clip or sound ID and region |
 
 Keep Inspector bindings under ctx.props and transient values under ctx.state. The scene group does not expose Pixi objects. Calls cross the same validated worker bridge in Studio and Player. For example, ctx.scene.setText replaces ctx.setText and ctx.camera.setActive replaces ctx.activateCamera.
+
+## Time, audio and signals
+
+The clock starts at zero on Run. Before input and update callbacks for each script step, delta receives the same seconds as onUpdate, elapsed accumulates those seconds and frame increments once. The host may combine render frames into one worker update. Event-only messages leave the clock unchanged. Camera Lab uses elapsed for camera cuts.
+
+Use `ctx.audio.play(ctx.props.jumpSound)` or `ctx.audio.play("soundId/regionName")`. A true result means the known cue was queued. Actual playback remains subject to the host audio player. Unknown or unassigned cues return false.
+
+Use `ctx.events.emit("start")` to broadcast. Use `ctx.events.send(ctx.props.target, "start")` to queue a signal for one scene object by reference or ID. Invalid targets and empty signals return false. A queued signal does not guarantee a listener. See Component Lab for both reference types.
 
 ## Scene queries
 

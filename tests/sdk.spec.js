@@ -613,3 +613,54 @@ test("scene queries distinguish IDs, repeated names and text targets", async () 
   expect(scene.findAllByName("missing")).toEqual([]);
   expect(initial).toContainEqual(["display", "b", 10, 2, 1, false]);
 });
+
+test("script clock, audio and targeted events share the worker lifecycle", async () => {
+  const observed = [];
+  const { initial, step } = await scriptProbe(
+    {
+      onStart(ctx) {
+        observed.push(
+          ctx.time.frame,
+          ctx.time.elapsed,
+          ctx.audio.play("missing"),
+          ctx.events.send(undefined, "oops"),
+        );
+        ctx.audio.play("bank/jump");
+        ctx.events.send(ctx.scene.find("p"), "ready");
+      },
+      onEvent(ctx, signal) {
+        observed.push(signal);
+      },
+      onUpdate(ctx) {
+        observed.push(ctx.time.frame, ctx.time.delta, ctx.time.elapsed);
+      },
+      onDestroy(ctx) {
+        observed.push(ctx.time.elapsed);
+      },
+    },
+    [{ id: "p" }],
+    [],
+    { cues: ["bank/jump"] },
+  );
+  expect(initial.filter(([op]) => op === "sound")).toEqual([
+    ["sound", "bank/jump"],
+  ]);
+  step({ dt: 0.25 });
+  step({ events: [] });
+  step({ dt: 0.5 });
+  step({ dispose: true });
+  expect(observed).toEqual([
+    0,
+    0,
+    false,
+    false,
+    "ready",
+    1,
+    0.25,
+    0.25,
+    2,
+    0.5,
+    0.75,
+    0.75,
+  ]);
+});

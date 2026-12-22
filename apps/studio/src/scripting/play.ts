@@ -39,7 +39,13 @@ export function runScripts(
   const worker = sandbox(
     build.code,
     build.bindings,
-    build.resources,
+    {
+      ...build.resources,
+      // Standalone builds resolve external audio maps when the scene loads.
+      cues: (scene.sounds ?? []).flatMap((sound) =>
+        sound.regions.map((region) => sound.id + "/" + region.name),
+      ),
+    },
     (commands) => {
       poses.clear();
       for (const [op, id, ...args] of commands) {

@@ -27,8 +27,8 @@ export default definePlugin({
       },
       actions: {
         "Test launch"(ctx) {
-          ctx.props.target?.emit(ctx.props.controls.command);
-          ctx.props.sound?.play();
+          ctx.events.send(ctx.props.target, ctx.props.controls.command);
+          ctx.audio.play(ctx.props.sound);
           ctx.props.broadcast();
           console.log("Launch", ctx.props.target?.name, ctx.props.icon?.name);
         },
@@ -41,10 +41,10 @@ export default definePlugin({
           this.actions!["Test launch"](ctx);
       },
       onPointerOver(ctx) {
-        ctx.alpha = 0.6;
+        ctx.self.alpha = 0.6;
       },
       onPointerOut(ctx) {
-        ctx.alpha = 1;
+        ctx.self.alpha = 1;
       },
     }),
     defineComponent({
@@ -77,8 +77,8 @@ export default definePlugin({
         const i = Math.min(route.length - 1, Math.floor(pos));
         const a = route[i - 1] ?? { dx: 0, dy: 0 };
         const b = route[i];
-        ctx.x = a.dx + (b.dx - a.dx) * (pos - i);
-        ctx.y = a.dy + (b.dy - a.dy) * (pos - i);
+        ctx.self.x = a.dx + (b.dx - a.dx) * (pos - i);
+        ctx.self.y = a.dy + (b.dy - a.dy) * (pos - i);
         if (t === 1) delete ctx.state.elapsed;
       },
     }),

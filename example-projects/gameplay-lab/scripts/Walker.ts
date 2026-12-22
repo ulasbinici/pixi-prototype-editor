@@ -8,13 +8,13 @@ export default defineComponent({
     jumpSpeed: number(510, { min: 100, max: 800 }),
   },
   onUpdate(ctx) {
-    const right = ctx.isKeyDown("d") || ctx.isKeyDown("ArrowRight");
-    const left = ctx.isKeyDown("a") || ctx.isKeyDown("ArrowLeft");
-    ctx.moveX((Number(right) - Number(left)) * ctx.props.speed);
+    const right = ctx.input.isKeyDown("d") || ctx.input.isKeyDown("ArrowRight");
+    const left = ctx.input.isKeyDown("a") || ctx.input.isKeyDown("ArrowLeft");
+    ctx.physics.moveX((Number(right) - Number(left)) * ctx.props.speed);
   },
   onKeyDown(ctx, key) {
-    if ((key === " " || key === "ArrowUp") && ctx.body?.grounded) {
-      ctx.jump(ctx.props.jumpSpeed);
+    if ((key === " " || key === "ArrowUp") && ctx.physics.body?.grounded) {
+      ctx.physics.jump(ctx.props.jumpSpeed);
       console.log("Jump requested");
     }
   },
