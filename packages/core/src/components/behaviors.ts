@@ -52,6 +52,14 @@ export const behaviorCatalog = {
       height: n("Height", 50, 0),
     },
   },
+  spawnTorus: {
+    group: "Spawn",
+    label: "Torus",
+    fields: {
+      minRadius: n("Inner radius", 40, 0),
+      maxRadius: n("Outer radius", 80, 0),
+    },
+  },
   spawnBurst: {
     group: "Spawn",
     label: "Radial burst",
@@ -229,7 +237,7 @@ export function checkBehaviors(list: Behavior[]) {
         if (v[0].time !== 0 || last !== 1) invalid();
       } else if (!valid(v, spec.initial)) invalid();
     }
-    for (const suffix of ["", "Start", "Speed"])
+    for (const suffix of ["", "Start", "Speed", "Radius"])
       if (b.config["min" + suffix] > b.config["max" + suffix]) invalid();
   }
 }

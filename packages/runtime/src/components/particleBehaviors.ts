@@ -81,6 +81,18 @@ export function compileBehaviors(
           }
         });
         break;
+      case "spawnTorus": {
+        const inner2 = n("minRadius") ** 2;
+        const outer2 = n("maxRadius") ** 2;
+        actions.unshift((p, u, t, s) => {
+          // Sample area uniformly across the annulus.
+          const radius = Math.sqrt(mix(inner2, outer2, random(s ^ 422)));
+          const angle = random(s ^ 721) * Math.PI * 2;
+          p.x += radius * Math.cos(angle);
+          p.y += radius * Math.sin(angle);
+        });
+        break;
+      }
       case "spawnBurst":
         actions.unshift((p, u, t, s, i) => {
           dir = (n("start") + i * n("spacing")) * radians;

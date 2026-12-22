@@ -1,3 +1,4 @@
+import { compileBehaviors } from "../packages/runtime/src/components/particleBehaviors.ts";
 import {
   makeBehavior,
   behaviorTypes,
@@ -262,6 +263,11 @@ test("emission windows, pool limits and invalid particle settings", () => {
 });
 
 test("behavior registry validates curves and migrates old particle settings", async () => {
+  expect(() =>
+    checkBehaviors([
+      makeBehavior("spawnTorus", { minRadius: 90, maxRadius: 10 }),
+    ]),
+  ).toThrow();
   for (const type of behaviorTypes) checkBehaviors([makeBehavior(type)]);
   const raw = JSON.parse(
     await readFile(
@@ -317,4 +323,16 @@ test("behavior registry validates curves and migrates old particle settings", as
   expect(() =>
     checkBehaviors([makeBehavior("moveSpeedStatic", { min: 300, max: 15 })]),
   ).toThrow();
+});
+
+test("torus births fill the annulus without entering the hole", () => {
+  const sample = compileBehaviors([makeBehavior("spawnTorus")], {});
+  const radii = Array.from({ length: 256 }, (_, seed) => {
+    const p = { x: 0, y: 0, texture: { width: 1, height: 1 } };
+    sample(p, 0, 0, seed, seed, 0, 0);
+    return Math.hypot(p.x, p.y);
+  });
+  expect(Math.min(...radii)).toBeGreaterThanOrEqual(40);
+  expect(Math.max(...radii)).toBeLessThanOrEqual(80);
+  expect(Math.max(...radii) - Math.min(...radii)).toBeGreaterThan(35);
 });

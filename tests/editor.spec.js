@@ -2358,6 +2358,17 @@ test("Floating emitter edits independent behaviors and origin with undo", async 
   expect((await marker.boundingBox()).x).toBeCloseTo(before.x - 90, 0);
   await page.getByTitle("Undo", { exact: true }).click();
   expect((await marker.boundingBox()).x).toBeCloseTo(before.x, 0);
+  const shape = panel.getByLabel("Spawn shape", { exact: true });
+  await expect(shape).toHaveValue("Point");
+  await shape.selectOption("Rectangle");
+  await expect(page.locator(".spawn-guide rect")).toHaveAttribute("width", "100");
+  await shape.selectOption("Torus");
+  await panel.getByLabel("Inner radius").fill("25");
+  await panel.getByLabel("Inner radius").press("Tab");
+  await expect(page.locator(".spawn-guide circle")).toHaveAttribute("r", "25");
+  await expect(page.locator(".spawn-guide ellipse")).toHaveAttribute("rx", "80");
+  await shape.selectOption("Point");
+  await expect(page.locator(".spawn-guide")).toHaveCount(0);
   const picker = panel.getByLabel("Add behavior");
   for (const kind of ["color", "alphaStatic", "moveAcceleration", "rotation"])
     await picker.selectOption(kind);

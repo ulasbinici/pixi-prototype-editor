@@ -22,6 +22,23 @@
   const groups = [
     ...new Set(behaviorTypes.map((t) => behaviorCatalog[t].group)),
   ];
+  const spawn = $derived(
+    list.find((b) => behaviorCatalog[b.type].group === "Spawn"),
+  );
+  function chooseSpawn(shape: string) {
+    const rest = list.filter((b) => b !== spawn);
+    if (shape === "Point") return change(rest);
+    const next =
+      shape === "Torus"
+        ? makeBehavior("spawnTorus")
+        : shape === "Radial burst"
+          ? makeBehavior("spawnBurst")
+          : makeBehavior("spawnShape", {
+              ...(spawn?.type === "spawnShape" ? spawn.config : {}),
+              shape,
+            });
+    change([next, ...rest]);
+  }
   function update(b: Behavior, next?: Behavior) {
     change(list.flatMap((x) => (x !== b ? [x] : next ? [next] : [])));
   }
@@ -66,8 +83,30 @@
       </optgroup>{/each}
   </select>
 </div>
+<label>
+  Spawn shape
+  <select
+    aria-label="Spawn shape"
+    value={!spawn
+      ? "Point"
+      : spawn.type === "spawnShape"
+        ? spawn.config.shape
+        : behaviorCatalog[spawn.type].label}
+    onchange={(e) => chooseSpawn(e.currentTarget.value)}
+  >
+    {#each ["Point", ...behaviorFields("spawnShape").shape.options!, "Torus", "Radial burst"] as name}
+      <option>{name}</option>
+    {/each}
+  </select>
+</label>
+{#if spawn}{@render card(spawn)}{/if}
 {@render children()}
-{#each list as b (b.type)}
+{#each list.filter((b) => b !== spawn) as b (b.type)}
+  {@render card(b)}
+{:else}<small>
+    Add a behavior to control movement, color, size or rotation.
+  </small>{/each}
+{#snippet card(b: Behavior)}
   <article>
     <div class="row">
       <input
@@ -76,18 +115,18 @@
         checked={b.enabled}
         onchange={() => update(b, { ...b, enabled: !b.enabled })}
       />
-      <select
-        aria-label={behaviorCatalog[b.type].group + " behavior"}
-        value={b.type}
-        onchange={(e) =>
-          update(b, makeBehavior(e.currentTarget.value as BehaviorType))}
-      >
-        {#each behaviorTypes.filter((t) => behaviorCatalog[t].group === behaviorCatalog[b.type].group) as t}<option
-            value={t}
-          >
-            {behaviorCatalog[t].label}
-          </option>{/each}
-      </select>
+      {#if b === spawn}<strong>Spawn settings</strong>{:else}<select
+          aria-label={behaviorCatalog[b.type].group + " behavior"}
+          value={b.type}
+          onchange={(e) =>
+            update(b, makeBehavior(e.currentTarget.value as BehaviorType))}
+        >
+          {#each behaviorTypes.filter((t) => behaviorCatalog[t].group === behaviorCatalog[b.type].group) as t}<option
+              value={t}
+            >
+              {behaviorCatalog[t].label}
+            </option>{/each}
+        </select>{/if}
       <button
         title={"Remove " + behaviorCatalog[b.type].label}
         onclick={() => update(b)}
@@ -96,7 +135,7 @@
       </button>
     </div>
     {#if b.enabled}
-      {#each Object.entries(behaviorFields(b.type)) as [key, spec]}
+      {#each Object.entries(behaviorFields(b.type)).filter(([key]) => key !== "shape") as [key, spec]}
         {#each [b.config[key]] as val}
           {#if Array.isArray(val)}
             {#if b.type === "color"}<div
@@ -244,9 +283,7 @@
       {/each}
     {/if}
   </article>
-{:else}<small>
-    Add a behavior to control movement, color, size or rotation.
-  </small>{/each}
+{/snippet}
 
 <style>
   .heading,
@@ -255,6 +292,9 @@
     align-items: center;
     gap: 6px;
     margin: 5px 0;
+  }
+  strong {
+    flex: 1;
   }
   .heading {
     margin: 14px 0 8px;

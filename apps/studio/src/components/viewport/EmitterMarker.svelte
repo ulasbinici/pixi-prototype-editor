@@ -13,6 +13,20 @@
       y: (item.pivotY ?? 0) + p.offsetY,
     }),
   );
+  const spawn = $derived(
+    p.behaviors.find(
+      (b) =>
+        b.enabled &&
+        (b.type === "spawnShape" ||
+          b.type === "spawnTorus" ||
+          b.type === "spawnBurst"),
+    ),
+  );
+  const parent = $derived(matrix(world(scene, item.parent)));
+  const c = $derived(spawn?.config ?? {});
+  const radius = $derived(Number(c.maxRadius ?? c.distance ?? 0));
+  const w = $derived(Number(c.width ?? radius * 2));
+  const h = $derived(Number(c.height ?? radius * 2));
   const selected = $derived(editor.obj?.id === item.id);
   function begin(e: PointerEvent) {
     e.stopPropagation();
@@ -73,6 +87,27 @@
   }
 </script>
 
+{#if selected && spawn}
+  <svg
+    class="spawn-guide"
+    aria-hidden="true"
+    width="1"
+    height="1"
+    style:left={point.x * editor.z + "px"}
+    style:top={point.y * editor.z + "px"}
+  >
+    <g
+      transform={`scale(${editor.z}) matrix(${parent.a} ${parent.b} ${parent.c} ${parent.d} 0 0)`}
+    >
+      {#if c.shape === "Rectangle"}
+        <rect x={-w / 2} y={-h / 2} width={w} height={h} />
+      {:else}
+        <ellipse rx={w / 2} ry={h / 2} />
+        {#if spawn.type === "spawnTorus"}<circle r={Number(c.minRadius)} />{/if}
+      {/if}
+    </g>
+  </svg>
+{/if}
 <button
   class={["emitter", { selected }]}
   title={"Move emitter · " + item.name}
@@ -92,6 +127,18 @@
 </button>
 
 <style>
+  .spawn-guide {
+    position: absolute;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke: #dfa2ff;
+    stroke-dasharray: 5 4;
+    z-index: 6;
+  }
+  .spawn-guide g > * {
+    vector-effect: non-scaling-stroke;
+  }
   .emitter {
     position: absolute;
     pointer-events: auto;
