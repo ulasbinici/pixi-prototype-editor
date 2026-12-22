@@ -41,12 +41,14 @@
     class={["viewport", { hand: editor.hand, drawing: editor.tool === "draw" }]}
     bind:clientWidth={editor.vw}
     bind:clientHeight={editor.vh}
-    onpointerdown={editor.pointer}
+    onpointerdown={(e) => {
+      if (!editor.demo || editor.playing) editor.pointer(e);
+    }}
     onpointermove={(e) => {
       if (editor.run && editor.playing) editor.hover(editor.scriptHit(e));
     }}
     onpointerleave={() => editor.hover("")}
-    ondblclick={editor.startWriting}
+    ondblclick={editor.demo ? undefined : editor.startWriting}
     onwheel={(e) =>
       (editor.zoom = Math.max(
         0.1,

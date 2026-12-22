@@ -56,7 +56,9 @@ test("workspace resizes, wraps assets and switches between code and scene", asyn
   await expect(camera).toHaveCount(0);
   await right.getByLabel("Add Component").selectOption("orbit.camera");
   await expect(camera).toBeVisible();
-  await right.getByRole("button", { name: "Remove camera", exact: true }).click();
+  await right
+    .getByRole("button", { name: "Remove camera", exact: true })
+    .click();
   await expect(camera).toHaveCount(0);
   await page.locator(".atlasTile").filter({ hasText: "Orbit FX" }).dblclick();
   await expect(page.locator(".frameTile")).toHaveCount(60);
@@ -72,14 +74,16 @@ test("workspace resizes, wraps assets and switches between code and scene", asyn
   });
   expect(visibleRows).toBeGreaterThanOrEqual(3);
   await page.screenshot({ path: "test-results/layout-assets.png" });
+  await page.getByRole("button", { name: "Project", exact: true }).click();
   await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.locator(".assets button[title^='Open ']").first().click();
   const code = page.locator("section .monaco-editor").first();
   await expect(code).toBeVisible({ timeout: 10000 });
   expect((await code.boundingBox()).height).toBeGreaterThan(450);
   await expect(page.locator(".viewport")).toBeHidden();
-  await expect(page.locator(".console")).toContainText("No errors");
+  await expect(page.locator(".diagnostic")).toContainText("No errors");
   await page.screenshot({ path: "test-results/layout-code.png" });
-  const other = page.locator(".library button").filter({ hasText: "Hover.ts" });
+  const other = page.locator(".assets button").filter({ hasText: "Hover.ts" });
   await other.click();
   await expect(page.locator(".codeTab")).toHaveCount(2);
   await page.getByTitle("Close tab · Hover.ts").click();
@@ -95,4 +99,57 @@ test("workspace resizes, wraps assets and switches between code and scene", asyn
   await divider("Hierarchy").dblclick();
   await expect(left).toHaveCSS("width", initial.width + "px");
   expect(errors).toEqual([]);
+});
+
+test("Project browser and new tab play a trusted in-memory scene", async ({
+  page,
+  context,
+}) => {
+  await context.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/browser-lab");
+  await page
+    .getByRole("dialog")
+    .getByText("Open project", { exact: true })
+    .last()
+    .click();
+  await page.getByTitle("List view").click();
+  await page.getByLabel("Search project").fill("Spin");
+  await expect(page.getByTitle("Open Effects/Spin.ts")).toBeVisible();
+  const file = page.getByTitle("Open Effects/Spin.ts");
+  await page.locator('[data-object="Hero"]').click();
+  await expect(
+    page.locator("option:has-text('Effects/Spin.ts / Spin')"),
+  ).toHaveCount(1);
+  await file.dragTo(page.locator('[data-object="Hero"]'));
+  await expect(page.getByLabel("Enable Effects/Spin.ts")).toBeChecked();
+  const popup = page.waitForEvent("popup");
+  await page.getByTitle("Play in new tab").click();
+  const preview = await popup;
+  const errors = [];
+  preview.on("pageerror", (e) => errors.push(e.message));
+  await preview
+    .getByText("Trust and run", { exact: true })
+    .click({ timeout: 12000 });
+  await expect(preview.locator(".player canvas")).toBeVisible();
+  await expect(preview.locator(".bottom")).toHaveCount(0);
+  await expect(preview.locator("iframe")).toHaveCount(1, { timeout: 12000 });
+  await preview.keyboard.press("Space");
+  await preview.mouse.click(400, 400);
+  await preview.close();
+  expect(errors).toEqual([]);
+  await expect(page.getByTitle("Open Effects/Spin.ts")).toBeVisible();
+  await file.click({ button: "right" });
+  await page.getByLabel("Script name").fill("Motion/Spin");
+  await page.getByRole("button", { name: "Rename / move" }).click();
+  await expect(page.getByTitle("Open Motion/Spin.ts")).toBeVisible();
+  await page.getByTitle("Show scene").click();
+  await expect(page.getByLabel("Enable Motion/Spin.ts")).toBeChecked();
 });

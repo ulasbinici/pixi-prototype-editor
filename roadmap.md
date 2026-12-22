@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.14.9 · Standalone game and project export**
+**Current milestone: v0.15.9 · Project browser and local play**
 
-**Next milestone: v0.15 · Editor productivity**
+**Next milestone: v0.16 · Web preview and sharing**
 
 ## Completed
 
@@ -52,20 +52,26 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.14.7 | Feedback | Particles and sound |
 | v0.14.8 | Game flow | Finish, game over and restart |
 | v0.14.9 | Distribution | [Studio ZIP and standalone browser build](example-projects/platform-game/README.md#standalone-browser-build) |
+| v0.15.0 | Local Studio UI controls | [UI](apps/studio/src/components/ui/index.ts) |
+| v0.15.1 | Inspector layout | Responsive property and action rows |
+| v0.15.2 | Project browser | Resource categories and scenes |
+| v0.15.3 | Views | List and adjustable thumbnails |
+| v0.15.4 | TypeScript | Project files, editor tabs and Console |
+| v0.15.5 | Navigation | Search, filters and folder breadcrumbs |
+| v0.15.6 | Script actions | Create, rename, move, duplicate and delete |
+| v0.15.7 | Script binding | Drag a single component onto a hierarchy row |
+| v0.15.8 | Script folders | Nested paths and confirmed disk removals |
+| v0.15.9 | Local play | [Browser Lab](example-projects/browser-lab/README.md) and new-tab tests |
 
 Additional example: [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates.
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
-| v0.15.0 | Shared UI controls moved into Studio | [UI](apps/studio/src/components/ui/index.ts) |
-
-| v0.15.1 | Responsive property and action rows | Studio UI |
-
 ## Planned
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.15 | Editor productivity | Asset folders and search, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
+| Backlog | Editor productivity | Physical media folders, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
 | v0.16 | Web preview and sharing | Publish versioned read-only previews with shareable URLs |
 | v0.17 | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
 | v0.18 | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |

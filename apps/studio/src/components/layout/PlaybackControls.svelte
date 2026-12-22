@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { Play, Infinity as Infinite, Pause, Square } from "lucide-svelte";
+  import {
+    ExternalLink,
+    Play,
+    Infinity as Infinite,
+    Pause,
+    Square,
+  } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
 </script>
@@ -25,6 +31,8 @@
       />{/if}<Infinite />
   </button><button title="Stop" onclick={editor.stop}>
     <Square />
+  </button><button title="Play in new tab" onclick={editor.openPreview}>
+    <ExternalLink />
   </button><code>
     {editor.time.toFixed(2)} s
   </code>

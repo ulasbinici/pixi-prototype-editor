@@ -48,7 +48,7 @@ export function createShortcuts(state: () => State, actions: Actions) {
   return function key(e: KeyboardEvent) {
     const { fileMenu, opening, ready, saving, question, modal, playing, run } =
       state();
-    if (e.key === "Escape" && fileMenu.open) {
+    if (e.key === "Escape" && fileMenu?.open) {
       fileMenu.open = false;
       return;
     }

@@ -4,6 +4,9 @@ Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışl
 
 ## Çalışma alanı
 
+- Project groups scene resources by type. Scripts use nested folders, e.g. Effects/Spin.ts. Right-click a script for file actions. Drag a single-component file onto a hierarchy item.
+- Play in new tab opens a local snapshot of the current scene. Open it again to pick up edits. The tab does not publish a URL.
+
 | Bölge | İçerik |
 | --- | --- |
 | Üst | Yeni, Aç, Kaydet, JSON dışa aktar, Undo/Redo, Timeline oynatma, sürekli oynatma (▶ ∞), Pause ve Stop |

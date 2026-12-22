@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "active": 0,
+  "count": 1,
+  "root": 0,
+  "scenes": [
+    "scenes/stage.scene.orbit"
+  ],
+  "files": [
+    "scenes/stage.scene.orbit",
+    "scripts/Effects/Spin.ts"
+  ],
+  "modules": [],
+  "enabled": []
+}

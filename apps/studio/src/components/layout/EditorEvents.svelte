@@ -9,7 +9,7 @@
     if (editor.playing) editor.run?.event("onKeyUp", "", e.key);
   }}
   onpointerdown={(e) => {
-    if (editor.fileMenu.open && !editor.fileMenu.contains(e.target as Node))
+    if (editor.fileMenu?.open && !editor.fileMenu.contains(e.target as Node))
       editor.fileMenu.open = false;
   }}
   onkeydown={editor.key}
