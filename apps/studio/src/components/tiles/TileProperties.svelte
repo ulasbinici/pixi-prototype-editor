@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useEditor } from "$editor/EditorContext.svelte";
-  import { Accordion } from "@orbit/editor-ui";
+  import { Accordion } from "$components/ui";
   import { validTileDimensions, type Tilemap } from "@orbit/core";
   const editor = useEditor();
   const item = $derived(editor.obj!);

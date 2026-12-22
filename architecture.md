@@ -7,7 +7,7 @@ Orbit has one web application and four workspace libraries. The project folder i
 ```text
 @orbit/studio
   ├── @orbit/sdk        → project component registry and schema readers
-  ├── @orbit/editor-ui  → Svelte controls
+  ├── Studio UI  → Svelte controls
   ├── @orbit/runtime    → PixiJS, GSAP, Spine, sound
   │     └── @orbit/core
   └── @orbit/core       → portable data and rules
@@ -18,7 +18,7 @@ Orbit has one web application and four workspace libraries. The project folder i
 | [Core](packages/core/src/index.ts) | Scene and asset types, validation, timing, manifest and file conversion | Browser handles, Pixi nodes and UI state |
 | [Core utilities](packages/core/src/utils/index.ts) | Shared identifier generation and numeric rounding | Domain-specific rules |
 | [Runtime](packages/runtime/src/index.ts) | Loading, rendering, audio, player lifecycle | Studio selection, Monaco and project script execution |
-| [Editor UI](packages/editor-ui/src/index.ts) | Accordion, modal and waveform controls with typed props | Scene mutation, Studio context and filesystem access |
+| [Editor UI](apps/studio/src/components/ui/index.ts) | Accordion, modal and waveform controls with typed props | Scene mutation, Studio context and filesystem access |
 | [SDK](packages/sdk/src/index.ts) | Project plugins, component registration, static schemas, authoring helpers | DOM controls, scene mutation and script execution |
 | [Studio](apps/studio/src/App.svelte) | Session, editor tools, project workflows, rendering adapters and script previews | Sample content and game-specific frameworks |
 

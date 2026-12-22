@@ -4,7 +4,7 @@
   import CameraProperties from "./CameraProperties.svelte";
   import RopeProperties from "./RopeProperties.svelte";
   import PathProperties from "./PathProperties.svelte";
-  import { Accordion } from "@orbit/editor-ui";
+  import { Accordion } from "$components/ui";
   import {
     Waves,
     Type,

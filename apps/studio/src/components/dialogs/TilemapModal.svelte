@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Modal } from "@orbit/editor-ui";
+  import { Modal } from "$components/ui";
   import { validTileDimensions } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();

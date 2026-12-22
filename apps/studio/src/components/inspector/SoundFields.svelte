@@ -2,7 +2,7 @@
   import type { SoundAsset, SoundClip } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const { audioBank } = useEditor().services.assets;
-  import { Waveform } from "@orbit/editor-ui";
+  import { Waveform } from "$components/ui";
   let {
     assets,
     clip,

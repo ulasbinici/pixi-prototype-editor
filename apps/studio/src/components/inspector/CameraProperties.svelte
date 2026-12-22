@@ -1,6 +1,6 @@
 <script lang="ts">
   import { cameraOf } from "@orbit/core";
-  import { Accordion } from "@orbit/editor-ui";
+  import { Accordion } from "$components/ui";
   import { activeCamera, type CameraComponent } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   import { Camera } from "lucide-svelte";

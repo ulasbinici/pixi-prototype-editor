@@ -7,7 +7,6 @@
     "@dimforge/rapier2d-compat": "0.19.3",
     "@esotericsoftware/spine-pixi-v8": "4.2.121",
     "@orbit/core": "0.7.2",
-    "@orbit/editor-ui": "0.7.2",
     "@orbit/runtime": "0.7.2",
     "@orbit/sdk": "0.12.0",
     "@pixi/sound": "6.2.0",

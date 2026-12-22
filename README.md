@@ -60,7 +60,7 @@ Depo kökünde `npm ci` ile yerel paketleri bağla. `npm run dev` Studio’yu a�
 | --- | --- |
 | [@orbit/core](packages/core/src/index.ts) | Sahne tipleri, doğrulama, zaman hesapları ve proje biçimi. DOM ve PixiJS gerektirmez. |
 | [@orbit/runtime](packages/runtime/src/index.ts) | PixiJS çizimi, GSAP oynatma, Spine, ses ve font yükleme. |
-| [@orbit/editor-ui](packages/editor-ui/src/index.ts) | Oturumdan bağımsız Svelte bileşenleri, modal ve ses dalga biçimi. |
+| [Studio UI](apps/studio/src/components/ui/index.ts) | Oturumdan bağımsız Svelte bileşenleri, modal ve ses dalga biçimi. |
 | [@orbit/sdk](packages/sdk/src/index.ts) | Bileşen kayıtları, eklenti tanımları ve Inspector şemaları. |
 | [@orbit/studio](apps/studio/src/App.svelte) | Svelte arayüzü, sahne düzenleme, yerel dosyalar, Monaco ve script önizlemesi. |
 

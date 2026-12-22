@@ -1,6 +1,6 @@
 <script lang="ts">
   import CameraProperties from "./CameraProperties.svelte";
-  import { Accordion } from "@orbit/editor-ui";
+  import { Accordion } from "$components/ui";
   import { Trash2 } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();

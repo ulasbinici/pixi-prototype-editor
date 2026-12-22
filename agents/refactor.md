@@ -9,7 +9,7 @@ The eleven migration steps are complete. Use the [architecture guide](../archite
 | 3 | Runtime | Separate player, renderer, component renderers, animation, asset loading and audio. Preserve `loadScene` and `loadProjectScene` |
 | 4 | Studio session | Create per-instance Svelte context with `createEditor` and `useEditor`. Separate selection, history, clipboard, playback, timeline, viewport, asset selection and shortcuts. Retain snapshot undo |
 | 5 | Studio services | Split renderer, hit testing, bounds, asset import and project I/O. Move module-level Pixi state and caches into owned instances with cleanup |
-| 6 | Shared UI | Extract reusable controls and modal into `packages/editor-ui` with public entry `@orbit/editor-ui`. Keep editor session dependencies out |
+| 6 | Shared UI | Extract reusable controls and modal into `apps/studio/src/components/ui/` with public entry `Studio UI`. Keep editor session dependencies out |
 | 7 | Inspector and hierarchy | Extract `components/inspector/` and `components/hierarchy/`. Separate common transform and appearance fields from type-specific properties, tree rows and layers |
 | 8 | Viewport | Separate canvas, overlays and gizmos under `components/viewport/`. Keep pointer behavior in `tools/`. Verify coordinates, pivot, rotation and signed scale |
 | 9 | Assets and scripts | Move browser, cards and asset detail views into `components/assets/`. Separate script UI in `components/scripts/` from workers and execution in `scripting/` |

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Accordion } from "@orbit/editor-ui";
+  import { Accordion } from "$components/ui";
   import { Trash2, Film } from "lucide-svelte";
   import { Volume2, VolumeX } from "lucide-svelte";
   import SoundFields from "$components/inspector/SoundFields.svelte";

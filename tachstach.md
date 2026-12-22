@@ -74,7 +74,7 @@ File System Access API desteklendiğinde klasör tanıtıcısı yalnızca açık
 
 ## Studio ve ortak paketler
 
-Studio, Svelte 5 context ile her editör örneğine ayrı bir oturum sağlar. Paylaşılan görsel bileşenler `@orbit/editor-ui` içinde yer alır. Core, Runtime ve Studio arasındaki bağımlılıklar [mimari rehberde](architecture.md) açıklanmıştır.
+Studio, Svelte 5 context ile her editör örneğine ayrı bir oturum sağlar. Paylaşılan görsel bileşenler `Studio UI` içinde yer alır. Core, Runtime ve Studio arasındaki bağımlılıklar [mimari rehberde](architecture.md) açıklanmıştır.
 
 ## v0.7.5 · Component SDK
 

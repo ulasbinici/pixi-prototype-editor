@@ -3,7 +3,7 @@
   import TilemapModal from "./TilemapModal.svelte";
   import SoundClipModal from "$components/dialogs/SoundClipModal.svelte";
   import { playback } from "@orbit/core";
-  import { Modal } from "@orbit/editor-ui";
+  import { Modal } from "$components/ui";
   import { modes, playbackMode } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();

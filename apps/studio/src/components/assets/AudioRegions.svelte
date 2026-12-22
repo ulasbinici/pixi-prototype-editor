@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Waveform } from "@orbit/editor-ui";
+  import { Waveform } from "$components/ui";
   import { Volume2 } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();

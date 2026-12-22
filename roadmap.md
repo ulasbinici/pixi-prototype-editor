@@ -57,6 +57,8 @@ Additional example: [Night Relay](example-projects/infinite-runner/README.md), a
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
+| v0.15.0 | Shared UI controls moved into Studio | [UI](apps/studio/src/components/ui/index.ts) |
+
 ## Planned
 
 | Version | Milestone | First use case |

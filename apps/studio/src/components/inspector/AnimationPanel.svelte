@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Accordion } from "@orbit/editor-ui";
+  import { Accordion } from "$components/ui";
   import { sequenceAt, type Playback, type Asset } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const { thumbnail } = useEditor().services.atlas;
