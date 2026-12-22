@@ -96,3 +96,33 @@ test("slice an image, fill the map and undo the entire fill", async ({
   expect(new Set(await cells())).toEqual(new Set([null]));
   expect(errors).toEqual([]);
 });
+
+test("switch valley layers and add an empty sibling", async ({ page }) => {
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/tilemap-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+  await page.getByText("Terrain", { exact: true }).first().click();
+  await page.getByText("Open tile palette", { exact: true }).click();
+  const picker = page.getByLabel("Paint layer");
+  await expect(picker.locator("option")).toHaveCount(6);
+  await picker.selectOption("Summits");
+  await expect(page.getByLabel("Parallax X")).toHaveValue("0.25");
+  await page
+    .getByRole("button", { name: "Add tile layer", exact: true })
+    .click();
+  await expect(picker.locator("option")).toHaveCount(7);
+  await page.getByTitle("Undo", { exact: true }).click();
+  await page.getByText("Summits", { exact: true }).first().click();
+  await expect(picker.locator("option")).toHaveCount(6);
+});

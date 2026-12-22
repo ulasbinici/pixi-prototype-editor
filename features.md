@@ -133,4 +133,8 @@ Select a camera by its hierarchy row or viewport icon. Drag its center to move i
 4. Use Select and drag across cells. Choose a tile and click Paint, or clear the selection with Clear cells or Delete. Deselect releases the selection. Grid visibility is independent of cell snapping.
 5. Switch to Assets to manipulate the map as an object. Reopen Tile Palette to resume painting. Play hides the editing overlay. Save the project to retain textures and atlas metadata.
 
-The first release accepts up to 65,536 map cells and 4,096 slices per regular image. These are data limits, not performance targets. Each occupied cell uses a PixiJS Sprite with a shared frame texture. Profiling dense levels, parallax, collision metadata and the dedicated level example remain future work.
+The first release accepts up to 65,536 map cells and 4,096 slices per regular image. These are data limits, not performance targets. Each occupied cell uses a PixiJS Sprite with a shared frame texture. Dense level profiling and collision metadata remain future work.
+
+## v0.10.4 · Layers and parallax
+
+Each tilemap is a separate layer. Add tile layer creates an empty sibling with matching dimensions, transform and tileset. Choose the paint target in Tile Palette. Hierarchy controls order, visibility and locks. Parallax X and Y control scrolling independently from 0 to 4. See [Tilemap Lab](example-projects/tilemap-lab/README.md).

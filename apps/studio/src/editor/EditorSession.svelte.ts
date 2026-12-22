@@ -2492,6 +2492,33 @@ export function createSession() {
         tileRegions[0]?.name
       );
     },
+    addTileLayer() {
+      if (!obj?.tilemap || blocked(obj)) return;
+      const source = obj;
+      const id = uid();
+      update((d) => {
+        const layer = structuredClone(d.items.find((i) => i.id === source.id)!);
+        layer.id = id;
+        layer.name =
+          "Tile layer " + (d.items.filter((i) => i.tilemap).length + 1);
+        delete layer.prefab;
+        delete layer.components;
+        delete layer.camera;
+        delete layer.motion;
+        delete layer.keyed;
+        layer.tilemap!.cells.fill(null);
+        layer.visible = true;
+        d.items.splice(
+          d.items.findIndex((i) => i.id === source.id) + 1,
+          0,
+          layer,
+        );
+      });
+      if (s.items.some((i) => i.id === id)) {
+        select(id);
+        openTiles();
+      }
+    },
     addTilemap(
       assetId: string,
       name: string,

@@ -7,6 +7,24 @@
 
 {#if editor.obj?.tilemap}
   <div class="tools">
+    <select
+      aria-label="Paint layer"
+      value={editor.obj.id}
+      onchange={(e) => {
+        editor.select(e.currentTarget.value);
+        editor.openTiles();
+      }}
+    >
+      {#each editor.s.items.filter((i) => i.tilemap).reverse() as layer}<option
+          value={layer.id}
+        >
+          {layer.name}{layer.locked
+            ? " (locked)"
+            : !layer.visible
+              ? " (hidden)"
+              : ""}
+        </option>{/each}
+    </select>
     {#each tileTools as tool}<button
         aria-pressed={editor.tiles.tool === tool}
         onclick={() => {
@@ -64,6 +82,9 @@
 {:else}<p>Select a tilemap in Hierarchy or use Add Tilemap.</p>{/if}
 
 <style>
+  select {
+    max-width: 160px;
+  }
   .tools {
     align-items: center;
     flex-wrap: wrap;

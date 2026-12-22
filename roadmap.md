@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.10.3 · Tilemap Editor**
+**Current milestone: v0.10.4 · Tilemap Editor**
 
-**Next milestone: v0.10.4 · Layers and parallax**
+**Next milestone: v0.10.5 · Collision metadata**
 
 ## Completed
 
@@ -27,12 +27,13 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.10.1 | Tile palette and tileset settings | [Features](features.md) |
 | v0.10.2 | Brush, eraser, rectangle and flood fill | [Features](features.md) |
 | v0.10.3 | Tile grid, snapped drawing, cell selection, toolbar creation dialog and rectangular cells | [Features](features.md) |
+| v0.10.4 | Tile layers, parallax and reusable terrain atlas | [Tilemap Lab](example-projects/tilemap-lab/README.md) |
 
 ## Planned
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.10.4–6 | Tilemap Editor | Layers, parallax, collision metadata and a sample level. |
+| v0.10.5–6 | Tilemap Editor | Collision metadata and level export verification. |
 | v0.11 | Physics — Rapier2D | Enable an optional physics provider for bodies, colliders and platform contacts. Keep it out of other builds. |
 | v0.12 | Gameplay SDK | Give trusted components input, movement and collision APIs. |
 | v0.13 | Particle Editor | Author emitter effects, preview playback and reuse presets. |

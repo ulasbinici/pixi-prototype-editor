@@ -2020,3 +2020,32 @@ test("paint atlas tiles, select cells, undo and render the exported map", async 
   ]);
   expect(errors).toEqual([]);
 });
+
+test("valley tile layers track camera without drift", async ({ page }) => {
+  const root = "example-projects/tilemap-lab/",
+    name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const file of JSON.parse(data[name].toString()).files)
+    data[file] = await readFile(root + file);
+  const entry = await openRuntime(page, data);
+  const frames = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const view = await loadProjectScene("demo.project.orbit");
+    const result = [0, 10, 20, 10].map((t) => {
+      view.seek(t);
+      return ["Summits", "Terrain", "Foreground"].map(
+        (id) =>
+          Math.round(view.nodes.get(id).children[0].getGlobalPosition().x) + 0,
+      );
+    });
+    view.destroy();
+    return result;
+  }, entry.fileName);
+  const displacement = frames.map((row) => row.map((x, i) => x - frames[0][i]));
+  expect(displacement).toEqual([
+    [0, 0, 0],
+    [-160, -640, -768],
+    [0, 0, 0],
+    [-160, -640, -768],
+  ]);
+});

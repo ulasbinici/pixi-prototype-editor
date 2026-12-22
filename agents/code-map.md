@@ -112,3 +112,5 @@ Core owns tilemap data, validation and source slicing in `packages/core/src/scen
 The left toolbar opens `components/dialogs/TilemapModal.svelte` via DialogHost. Creation and Inspector share `validTileDimensions` in Core. Studio tilemap settings and the palette live under `apps/studio/src/components/tiles/`. EditorSession keeps the selected frame local to Studio.
 
 `tools/tileStroke.ts` computes cell coverage. `components/tiles/TileOverlay.svelte` previews a pointer stroke and commits it once on release.
+
+EditorSession creates sibling tile layers. The player offsets their visual content after resolving the camera, leaving the authored transform intact.

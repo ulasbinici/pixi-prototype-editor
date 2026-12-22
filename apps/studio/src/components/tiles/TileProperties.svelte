@@ -97,6 +97,30 @@
       />
     </label>
   {/each}
+  <label>
+    Parallax X<input
+      type="number"
+      min="0"
+      max="4"
+      step="0.05"
+      value={map.parallaxX ?? 1}
+      onchange={(e) => configure({ parallaxX: e.currentTarget.valueAsNumber })}
+    />
+  </label>
+  <label>
+    Parallax Y<input
+      type="number"
+      min="0"
+      max="4"
+      step="0.05"
+      value={map.parallaxY ?? 1}
+      onchange={(e) => configure({ parallaxY: e.currentTarget.valueAsNumber })}
+    />
+  </label>
+  <p class="help">
+    0 stays fixed · 1 moves with the world · above 1 moves faster
+  </p>
+  <button class="add" onclick={editor.addTileLayer}>Add tile layer</button>
   {#if warning}<p role="alert">{warning}</p>{/if}
   <button class="add" onclick={() => editor.openTiles()}>
     Open tile palette
@@ -104,6 +128,9 @@
 </Accordion>
 
 <style>
+  .help {
+    color: var(--dim);
+  }
   select {
     max-width: 65%;
   }

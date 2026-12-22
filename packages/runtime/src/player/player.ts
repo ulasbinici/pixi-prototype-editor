@@ -32,6 +32,19 @@ export function player(
   autoCamera = true,
 ) {
   check(s);
+  const scrolling: Array<(dx: number, dy: number) => void> = [];
+  function tileLayer(item: Item, tiles: Container) {
+    const { parallaxX: x = 1, parallaxY: y = 1 } = item.tilemap!;
+    if (x === 1 && y === 1) return tiles;
+    const layer = new Container();
+    layer.addChild(tiles);
+    scrolling.push((dx, dy) => {
+      const origin = layer.toLocal({ x: 0, y: 0 }, container);
+      const p = layer.toLocal({ x: dx * (1 - x), y: dy * (1 - y) }, container);
+      tiles.position.set(p.x - origin.x, p.y - origin.y);
+    });
+    return layer;
+  }
   const ownedTiles: Texture[] = [];
   const regions = new Map<string, Map<string, Texture>>();
   for (const a of s.assets)
@@ -104,7 +117,7 @@ export function player(
     if (i.rope) ropes.set(i.id, createRope(i, texture));
     const p = parent.addChild(
       i.tilemap
-        ? renderTiles(i, atlas!, texture!, ownedTiles)
+        ? tileLayer(i, renderTiles(i, atlas!, texture!, ownedTiles))
         : i.rope
           ? ropes.get(i.id)!.mesh
           : i.group
@@ -163,6 +176,11 @@ export function player(
       : { x: 0, y: 0, zoom: 1 };
     container.position.set(pose.x, pose.y);
     container.scale.set(pose.zoom);
+    for (const scroll of scrolling)
+      scroll(
+        (s.width / 2 - pose.x) / pose.zoom - s.width / 2,
+        (s.height / 2 - pose.y) / pose.zoom - s.height / 2,
+      );
   }
   function sync(t = timeline.time()) {
     for (const show of animations.values()) show(t);

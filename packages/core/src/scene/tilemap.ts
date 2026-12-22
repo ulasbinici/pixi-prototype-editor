@@ -2,6 +2,8 @@ import { sprite } from "./factory";
 import type { Item, Scene, Asset, Region } from "./model";
 /** Row-major cells store stable atlas frame names or grid indices. Null is empty. */
 export type Tilemap = {
+  parallaxX?: number;
+  parallaxY?: number;
   columns: number;
   rows: number;
   /** Cell width in pixels. Older maps also use this as their height. */
@@ -55,6 +57,9 @@ export function validateTilemap(i: Item, s: Scene) {
     i.playback ||
     i.shape ||
     i.rope ||
+    [m.parallaxX, m.parallaxY].some(
+      (v) => v !== undefined && (!Number.isFinite(v) || v < 0 || v > 4),
+    ) ||
     !validTileDimensions(m) ||
     !Array.isArray(m.cells) ||
     m.cells.length !== m.columns * m.rows
