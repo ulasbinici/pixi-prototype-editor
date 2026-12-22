@@ -28,6 +28,8 @@ For animation work, consult [GSAP core](.agents/skills/gsap-core/SKILL.md), [tim
 
 Run commands from the repository root. Use `npm ci` for a clean dependency install and `npm run dev` for interactive development.
 
+Keep command output in the terminal by default. When capturing build, test, dev server or runtime diagnostics, write only under the repository's `logs/` directory. Reuse names such as `logs/build.log` and `logs/test.log` to avoid accumulating files.
+
 ```sh
 npm run build
 npm run build:runtime
