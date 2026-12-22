@@ -92,14 +92,18 @@
     font-size: 11px;
   }
   .field {
+    display: grid;
+    grid-template-columns: var(--property-label) minmax(0, 1fr);
+    column-gap: 6px;
     margin-top: 6px;
     font-size: 12px;
   }
   input[type="number"] {
-    width: 76px;
+    width: 100%;
     flex: none;
   }
   input[type="range"] {
+    grid-column: 2;
     width: 100%;
     height: 13px;
     accent-color: #65e6c1;

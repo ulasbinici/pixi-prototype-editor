@@ -51,42 +51,44 @@
   >
     Remove path
   </button>
-  {#each fields as field}
+  <div class="propertyRows">
+    {#each fields as field}
+      <label>
+        {field === "offset" ? "Angle °" : field}<input
+          type="number"
+          min={field === "repeat" ? -1 : undefined}
+          max={field === "repeat" ? 999 : undefined}
+          title={field === "repeat" ? "-1 = infinite" : undefined}
+          step={field === "repeat" ? 1 : 0.1}
+          value={m[field]}
+          onchange={(e) => change({ [field]: e.currentTarget.valueAsNumber })}
+        />
+      </label>
+    {/each}
     <label>
-      {field === "offset" ? "Angle °" : field}<input
-        type="number"
-        min={field === "repeat" ? -1 : undefined}
-        max={field === "repeat" ? 999 : undefined}
-        title={field === "repeat" ? "-1 = infinite" : undefined}
-        step={field === "repeat" ? 1 : 0.1}
-        value={m[field]}
-        onchange={(e) => change({ [field]: e.currentTarget.valueAsNumber })}
+      Infinite<input
+        type="checkbox"
+        checked={m.repeat === -1}
+        onchange={(e) => change({ repeat: e.currentTarget.checked ? -1 : 0 })}
       />
     </label>
-  {/each}
-  <label>
-    <input
-      type="checkbox"
-      checked={m.repeat === -1}
-      onchange={(e) => change({ repeat: e.currentTarget.checked ? -1 : 0 })}
-    />Infinite
-  </label>
-  <label>
-    Ease<select
-      value={m.ease}
-      onchange={(e) =>
-        change({ ease: e.currentTarget.value as Motion["ease"] })}
-    >
-      {#each pathEases as ease}<option>{ease}</option>{/each}
-    </select>
-  </label>
-  {#each flags as flag}<label>
-      <input
-        type="checkbox"
-        checked={m[flag]}
-        onchange={(e) => change({ [flag]: e.currentTarget.checked })}
-      />{flag === "orient" ? "Auto rotate" : flag}
-    </label>{/each}
+    <label>
+      Ease<select
+        value={m.ease}
+        onchange={(e) =>
+          change({ ease: e.currentTarget.value as Motion["ease"] })}
+      >
+        {#each pathEases as ease}<option>{ease}</option>{/each}
+      </select>
+    </label>
+    {#each flags as flag}<label>
+        {flag === "orient" ? "Auto rotate" : flag}<input
+          type="checkbox"
+          checked={m[flag]}
+          onchange={(e) => change({ [flag]: e.currentTarget.checked })}
+        />
+      </label>{/each}
+  </div>
   <button disabled={m.points.length < 2} onclick={() => download(false)}>
     Export path
   </button>
@@ -101,19 +103,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  .pathPanel label {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    text-transform: capitalize;
-  }
-  .pathPanel input[type="number"],
-  select {
-    min-width: 0;
-    width: 100%;
+  .propertyRows {
+    grid-column: 1 / -1;
   }
   .pathPanel button {
     background: #303946;
     padding: 6px;
+    height: auto;
+    white-space: normal;
   }
 </style>

@@ -10,53 +10,55 @@
 </script>
 
 {#if editor.obj}
-  <label>
-    Parent<select
-      aria-label="Parent"
-      value={editor.obj.parent ?? ""}
-      onchange={(e) =>
-        editor.update((d) =>
-          reparent(
-            d,
-            d.items.find((i) => i.id === editor.selected)!,
-            e.currentTarget.value || undefined,
-          ),
-        )}
-    >
-      <option value="">Scene</option>
-      {#each editor.s.items.filter((n) => n.group && !subtree( editor.s, [editor.selected] ).includes(n)) as parent}<option
-          value={parent.id}
-        >
-          {parent.name}
-        </option>{/each}
-    </select>
-  </label>
-  <label>
-    Layer<select
-      aria-label="Render layer"
-      value={editor.obj.layer ?? ""}
-      onchange={(e) => {
-        const layer = e.currentTarget.value || undefined;
-        editor.update((d) => {
-          for (const i of d.items)
-            if (editor.selection.includes(i.id)) i.layer = layer;
-        });
-      }}
-    >
-      <option value="">Scene</option>
-      {#each editor.s.layers ?? [] as l}<option value={l.id}>
-          {l.name}
-        </option>{/each}
-    </select><button
-      title="Create render layer"
-      onclick={() => {
-        editor.layerPanel = true;
-        editor.layerAction("", 1);
-      }}
-    >
-      <Plus />
-    </button>
-  </label>
+  <div class="propertyRows">
+    <label>
+      Parent<select
+        aria-label="Parent"
+        value={editor.obj.parent ?? ""}
+        onchange={(e) =>
+          editor.update((d) =>
+            reparent(
+              d,
+              d.items.find((i) => i.id === editor.selected)!,
+              e.currentTarget.value || undefined,
+            ),
+          )}
+      >
+        <option value="">Scene</option>
+        {#each editor.s.items.filter((n) => n.group && !subtree( editor.s, [editor.selected] ).includes(n)) as parent}<option
+            value={parent.id}
+          >
+            {parent.name}
+          </option>{/each}
+      </select>
+    </label>
+    <label>
+      Layer<select
+        aria-label="Render layer"
+        value={editor.obj.layer ?? ""}
+        onchange={(e) => {
+          const layer = e.currentTarget.value || undefined;
+          editor.update((d) => {
+            for (const i of d.items)
+              if (editor.selection.includes(i.id)) i.layer = layer;
+          });
+        }}
+      >
+        <option value="">Scene</option>
+        {#each editor.s.layers ?? [] as l}<option value={l.id}>
+            {l.name}
+          </option>{/each}
+      </select><button
+        title="Create render layer"
+        onclick={() => {
+          editor.layerPanel = true;
+          editor.layerAction("", 1);
+        }}
+      >
+        <Plus />
+      </button>
+    </label>
+  </div>
   <div class="align">
     {#each ["Left", "Center", "Right", "Top", "Middle", "Bottom"] as name, j}
       <button

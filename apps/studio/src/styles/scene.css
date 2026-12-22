@@ -223,17 +223,36 @@ input[type="color"] {
   height: 28px;
   padding: 2px;
 }
-.props {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.panel {
+  --property-label: 88px;
 }
-.props label {
-  display: block;
+.props,
+.propertyRows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+:is(.props, .propertyRows) label {
+  display: grid;
+  grid-template-columns: var(--property-label) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  min-height: 28px;
   margin: 0;
 }
-.props input {
-  margin-top: 4px;
+:is(.props, .propertyRows) label > :only-child {
+  grid-column: 2 / -1;
+}
+:is(.props, .propertyRows) input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  justify-self: start;
+}
+.props .propfield .keyadd {
+  top: 50%;
+  transform: translateY(-50%);
+  right: calc(100% - var(--property-label));
 }
 .add,
 .tween {

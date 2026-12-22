@@ -32,6 +32,14 @@ test("draw and export motion paths", async ({ page }) => {
     .getByRole("button", { name: "Open project", exact: true })
     .click();
 
+  await expect(page.getByTitle("-1 = infinite")).toBeVisible();
+  const starts = await page
+    .locator(
+      ".pathPanel .propertyRows :is(input, select), .extraTransform input, .propfield input",
+    )
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left));
+  expect(starts.length).toBeGreaterThan(9);
+  expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(1);
   await page.getByTitle("-1 = infinite").fill("-1");
   await page.getByTitle("-1 = infinite").press("Tab");
   await expect(page.getByLabel("Infinite")).toBeChecked();

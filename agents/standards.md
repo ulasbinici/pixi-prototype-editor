@@ -30,3 +30,7 @@ Keep a function beside its caller until reuse is clear. Put domain-specific help
 Keep selection, hover, playhead and cached renderer objects outside saved scene data. In Studio today, use `update` for ordinary scene mutations. It clones a draft and routes it through `commitScene`, which validates the result and manages history. Follow the existing gesture pattern for continuous edits so a single drag takes one undo. Use the key-aware edit path for animated properties.
 
 Preserve stable IDs and relative project paths. Keep atlas metadata in the separate JSON paired with its image. Supply defaults for older files when adding optional fields. Reject unsafe paths before reading or writing resources.
+
+## Inspector rows
+
+Use `.propertyRows` for stacked settings. Put label text before its control, including checkboxes. Align fields with `--property-label` and keep action buttons in separate rows. Use `.props` for transform and animation values with the same alignment.
