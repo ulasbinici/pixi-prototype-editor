@@ -30,7 +30,9 @@
   {#if editor.layerPanel}
     <RenderLayers />
   {:else}
-    <button class="scene" onclick={() => editor.select()}>
+    <button class="scene" onclick={editor.addTilemap}>
+      + Add Tilemap
+    </button><button class="scene" onclick={() => editor.select()}>
       <ChevronDown /><Folder />{editor.s.name}
     </button>
     {#each editor.rows as { item: i, depth }, index (i.id)}

@@ -120,6 +120,11 @@ export function createRenderer(
     };
   }
   function dimensions(s: Scene, i: Item) {
+    if (i.tilemap)
+      return [
+        i.tilemap.columns * i.tilemap.size,
+        i.tilemap.rows * i.tilemap.size,
+      ];
     if (i.text !== undefined) {
       const text = makeText(i);
       const size = [Math.max(1, text.width), Math.max(1, text.height)];

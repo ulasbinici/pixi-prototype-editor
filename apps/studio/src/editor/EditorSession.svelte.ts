@@ -1,3 +1,4 @@
+import { createTilemap, tileRegions as getRegions } from "@orbit/core";
 import { upgradeCamera, addCamera } from "@orbit/core";
 import {
   activeModules,
@@ -1218,6 +1219,17 @@ export function createSession() {
   const bitmap = $derived(s.fonts?.find((f) => f.page && f.id === sheetId));
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
+  const tiles = $state({ frame: "" });
+  const tileRegions = $derived.by(() => {
+    if (!obj?.tilemap || !sourceAsset) return [];
+    const t = assets.textures.get(obj.asset);
+    return t ? getRegions(sourceAsset, obj.tilemap, t.width, t.height) : [];
+  });
+  function openTiles() {
+    stop();
+    setTool("v");
+    tab = "Tiles";
+  }
   const region = $derived(
     sourceAsset?.frames?.find((f) => f.name === (live?.key ?? obj?.frame)),
   );
@@ -2422,6 +2434,34 @@ export function createSession() {
     },
     set autoKey(value) {
       autoKey = value;
+    },
+    tiles,
+    openTiles,
+    get tileRegions() {
+      return tileRegions;
+    },
+    get tileFrame() {
+      return (
+        tileRegions.find((f) => f.name === tiles.frame)?.name ??
+        tileRegions[0]?.name
+      );
+    },
+    addTilemap() {
+      const list = s.assets.filter((a) => !a.spine);
+      const asset =
+        list.find((a) => a.id === pickedAsset) ??
+        list.find((a) => a.frames) ??
+        list[0];
+      if (!asset) {
+        tab = "Assets";
+        notify("Import a tileset image or atlas first");
+        return;
+      }
+      const item = createTilemap(s, asset);
+      update((d) => d.items.push(item));
+      select(item.id);
+      tiles.frame = "";
+      openTiles();
     },
     createCamera() {
       update((d) => addCamera(d));

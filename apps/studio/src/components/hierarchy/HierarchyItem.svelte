@@ -9,6 +9,7 @@
     LockOpen,
     Image as Picture,
     Folder,
+    Grid2x2,
     Camera,
   } from "lucide-svelte";
   import { type Item } from "@orbit/core";
@@ -53,7 +54,7 @@
     ondragend={editor.endMove}
     onclick={(e) => editor.pick(i.id, e)}
   >
-    {#if i.camera}<Camera
+    {#if i.tilemap}<Grid2x2 />{:else if i.camera}<Camera
         color={i.id === editor.s.activeCamera ? "#ffce70" : undefined}
       />{:else if i.group}<Folder
       />{:else if editor.s.assets.find((a) => a.id === i.asset)?.spine}<Bone

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Film, Folder } from "lucide-svelte";
+  import TilePalette from "../tiles/TilePalette.svelte";
+  import { Film, Folder, Grid2x2 } from "lucide-svelte";
   import ScriptPanel from "$components/scripts/ScriptPanel.svelte";
   import { FileCode2 } from "lucide-svelte";
   import AssetManifest from "$components/assets/AssetManifest.svelte";
@@ -39,6 +40,11 @@
       onclick={() => (editor.tab = "Scripts")}
     >
       <FileCode2 /> Scripts
+    </button><button
+      class={{ chosen: editor.tab === "Tiles" }}
+      onclick={() => editor.openTiles()}
+    >
+      <Grid2x2 /> Tile Palette
     </button><b></b>
     {#if editor.tab === "Assets"}
       <button
@@ -57,7 +63,9 @@
             ? "Run · Stop to edit"
             : "TypeScript · Run with ▶ ∞"}
       </small>
-    {:else}
+    {:else if editor.tab === "Tiles"}<small>
+        {editor.obj?.tilemap ? editor.obj.name : ""}
+      </small>{:else}
       <TimelineToolbar />
     {/if}
   </div>
@@ -71,7 +79,8 @@
       status={editor.scriptStatus}
       running={!!editor.run || editor.compiling}
     />
-  {:else if editor.tab === "Assets"}
+  {:else if editor.tab === "Tiles"}<TilePalette
+    />{:else if editor.tab === "Assets"}
     {#if manifest}<AssetManifest
         reveal={(id) => {
           editor.browseSheet("");

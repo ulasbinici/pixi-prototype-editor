@@ -108,3 +108,5 @@ Camera components live on scene items. Studio migrates legacy scene cameras on o
 ## Tilemaps
 
 Core owns tilemap data, validation and source slicing in `packages/core/src/scene/tilemap.ts`. Runtime builds a container of painted cells in `packages/runtime/src/components/tilemap.ts`. The player disposes the shared frame textures.
+
+Studio tilemap settings and the palette live under `apps/studio/src/components/tiles/`. EditorSession keeps the selected frame local to Studio.

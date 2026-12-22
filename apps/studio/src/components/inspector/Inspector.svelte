@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TileProperties from "../tiles/TileProperties.svelte";
   import CameraProperties from "./CameraProperties.svelte";
   import RopeProperties from "./RopeProperties.svelte";
   import PathProperties from "./PathProperties.svelte";
@@ -79,7 +80,8 @@
             </div>
           </Accordion>
         {/if}
-        {#if editor.obj.text !== undefined}
+        {#if editor.obj.tilemap}<TileProperties
+          />{:else if editor.obj.text !== undefined}
           <Accordion title={editor.obj.bitmap ? "Bitmap Text" : "Text"}>
             <TextProperties />
           </Accordion>
