@@ -1,7 +1,15 @@
 import { sprite } from "./factory";
 import type { Item, Scene, Asset, Region } from "./model";
+export const collisionKinds = [
+  "Solid",
+  "One-way",
+  "Hazard",
+  "Trigger",
+] as const;
+export type CollisionKind = (typeof collisionKinds)[number];
 /** Row-major cells store stable atlas frame names or grid indices. Null is empty. */
 export type Tilemap = {
+  collisions?: (CollisionKind | null)[];
   parallaxX?: number;
   parallaxY?: number;
   columns: number;
@@ -65,6 +73,13 @@ export function validateTilemap(i: Item, s: Scene) {
     m.cells.length !== m.columns * m.rows
   )
     throw Error("Invalid tilemap dimensions or source");
+  if (
+    m.collisions !== undefined &&
+    (!Array.isArray(m.collisions) ||
+      m.collisions.length !== m.cells.length ||
+      m.collisions.some((v) => v !== null && !collisionKinds.includes(v)))
+  )
+    throw Error("Invalid tile collisions");
   const names = a.frames && new Set(a.frames.map((f) => f.name));
   for (const v of m.cells)
     if (

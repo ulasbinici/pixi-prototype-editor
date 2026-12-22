@@ -126,3 +126,45 @@ test("switch valley layers and add an empty sibling", async ({ page }) => {
   await page.getByText("Summits", { exact: true }).first().click();
   await expect(picker.locator("option")).toHaveCount(6);
 });
+
+test("collision painting changes only metadata and supports undo", async ({
+  page,
+}) => {
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/tilemap-lab_collision");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+  await page.getByText("Terrain", { exact: true }).first().click();
+  await page.getByRole("button", { name: /Edit collisions/ }).click();
+  await expect(page.locator("[data-collision]")).toHaveCount(4);
+  const save = async () => {
+    const file = page.waitForEvent("download");
+    await page.getByText("Export JSON").click();
+    return JSON.parse(
+      await readFile(await (await file).path(), "utf8"),
+    ).items.find((i) => i.id === "Terrain").tilemap;
+  };
+  const before = await save();
+  expect(new Set(before.collisions)).toEqual(
+    new Set([null, "Solid", "One-way", "Hazard", "Trigger"]),
+  );
+  await page.getByRole("button", { name: "Hazard", exact: true }).click();
+  await page
+    .getByLabel("Tile painting surface")
+    .click({ position: { x: 5, y: 5 } });
+  const after = await save();
+  expect(after.cells).toEqual(before.cells);
+  expect(after.collisions[0]).toBe("Hazard");
+  await page.getByTitle("Undo", { exact: true }).click();
+  expect(await save()).toEqual(before);
+});

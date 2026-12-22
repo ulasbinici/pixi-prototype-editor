@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { collisionKinds } from "@orbit/core";
+  import { colors } from "./collision";
   import { useEditor } from "$editor/EditorContext.svelte";
   import { matrix, world } from "$editor/scene";
   import { cellAt, stroke } from "../../tools/tileStroke";
@@ -18,7 +20,11 @@
   let draft: ReturnType<typeof stroke> | undefined;
   let pointer = -1;
   const brush = $derived.by(() => {
-    if (editor.tiles.tool === "Eraser" || editor.tiles.tool === "Select")
+    if (
+      editor.tiles.collision ||
+      editor.tiles.tool === "Eraser" ||
+      editor.tiles.tool === "Select"
+    )
       return;
     const frame = editor.tileRegions.find((f) => f.name === editor.tileFrame);
     if (!frame) return;
@@ -52,7 +58,13 @@
     if (i < 0) return;
     pointer = e.pointerId;
     (e.currentTarget as SVGSVGElement).setPointerCapture(pointer);
-    draft = stroke(m, editor.tiles.tool, i);
+    draft = stroke(
+      editor.tiles.collision
+        ? { ...m, cells: m.collisions ?? Array(m.cells.length).fill(null) }
+        : m,
+      editor.tiles.tool,
+      i,
+    );
     draw(draft.cells);
   }
   function move(e: PointerEvent) {
@@ -116,6 +128,29 @@
     </defs>
     <rect width={m.columns} height={m.rows} fill="url(#cellGrid)" />
   {/if}
+  {#if editor.tiles.collision && m.collisions}
+    {#each collisionKinds as kind}
+      <path
+        data-collision={kind}
+        d={m.collisions
+          .flatMap((v, i) =>
+            v === kind
+              ? [
+                  "M" +
+                    (i % m.columns) +
+                    " " +
+                    Math.floor(i / m.columns) +
+                    (kind === "One-way" ? "h1v0.18h-1Z" : "h1v1h-1Z"),
+                ]
+              : [],
+          )
+          .join("")}
+        stroke={colors[kind]}
+        fill={colors[kind]}
+        fill-opacity={kind === "One-way" ? 0.85 : 0.36}
+        stroke-width="0.045"
+      />
+    {/each}{/if}
   {#if editor.tiles.selection.length}<path
       d={path(editor.tiles.selection)}
       fill="#fbc86244"
@@ -137,7 +172,11 @@
   {/if}
   <path
     d={preview}
-    fill={editor.tiles.tool === "Eraser" ? "#ff647977" : "#61ffda42"}
+    fill={editor.tiles.tool === "Eraser"
+      ? "#ff647977"
+      : editor.tiles.collision
+        ? colors[editor.tiles.kind] + "99"
+        : "#61ffda42"}
   />
 </svg>
 

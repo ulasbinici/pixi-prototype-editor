@@ -49,13 +49,23 @@
           : prev.cells[y * prev.columns + x];
       },
     );
-    const count = (m: Tilemap) => m.cells.filter((v) => v !== null).length;
+    if (prev.collisions)
+      next.collisions = next.cells.map((_, i) => {
+        const x = i % next.columns,
+          y = Math.floor(i / next.columns);
+        return x < prev.columns && y < prev.rows
+          ? prev.collisions![y * prev.columns + x]
+          : null;
+      });
+    const count = (m: Tilemap) =>
+      m.cells.filter(Boolean).length +
+      (m.collisions?.filter(Boolean).length ?? 0);
     const lost = count(prev) - count(next);
     if (
       lost &&
       !(await editor.ask({
         title: "Change tilemap?",
-        message: "Remove " + lost + " painted cells?",
+        message: "Remove " + lost + " tile or collision entries?",
         detail: "You can undo this change.",
         action: "Apply",
       }))
@@ -68,6 +78,15 @@
 </script>
 
 <Accordion title="Tilemap">
+  <button
+    class="add"
+    onclick={() => {
+      editor.openTiles();
+      editor.tiles.collision = true;
+    }}
+  >
+    Edit collisions ({map.collisions?.filter(Boolean).length ?? 0})
+  </button>
   <label>
     Tileset<select
       value={item.asset}
@@ -122,7 +141,13 @@
   </p>
   <button class="add" onclick={editor.addTileLayer}>Add tile layer</button>
   {#if warning}<p role="alert">{warning}</p>{/if}
-  <button class="add" onclick={() => editor.openTiles()}>
+  <button
+    class="add"
+    onclick={() => {
+      editor.tiles.collision = false;
+      editor.openTiles();
+    }}
+  >
     Open tile palette
   </button>
 </Accordion>

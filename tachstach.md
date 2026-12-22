@@ -85,3 +85,5 @@ Studio, Svelte 5 context ile her editör örneğine ayrı bir oturum sağlar. Pa
 A tilemap references an existing scene asset. Its row-major cells store atlas names or zero-based slice indices as strings, with null for empty cells. Studio tracks grid visibility and selection separately. Runtime uses native PixiJS containers and sprites and shares each frame texture within a map. Evaluate an optional tile renderer after profiling dense levels.
 
 Tilemap cells store width in `size` and an optional `height` in pixels. Older projects omit height and use size for both axes.
+
+Tilemap collisions use an optional `collisions` array aligned with `cells`. A null entry means no collision. Metadata does not require a physics library.

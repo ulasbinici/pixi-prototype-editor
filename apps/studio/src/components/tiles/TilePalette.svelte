@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { collisionKinds } from "@orbit/core";
+  import { colors } from "./collision";
   import { tileTools } from "../../tools/tileStroke";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
@@ -25,6 +27,15 @@
               : ""}
         </option>{/each}
     </select>
+    <button
+      aria-pressed={editor.tiles.collision}
+      onclick={() => {
+        editor.tiles.collision = !editor.tiles.collision;
+        editor.tiles.selection = [];
+      }}
+    >
+      Collision
+    </button>
     {#each tileTools as tool}<button
         aria-pressed={editor.tiles.tool === tool}
         onclick={() => {
@@ -62,24 +73,35 @@
       </small>
     {/if}
   </div>
-  <div class="palette">
-    {#each editor.tileRegions as region (region.name)}
-      <button
-        title={region.name}
-        aria-label={"Tile " + region.name}
-        aria-pressed={editor.tileFrame === region.name}
-        onclick={() => {
-          editor.tiles.frame = region.name;
-          if (editor.tiles.tool === "Eraser") editor.tiles.tool = "Brush";
-        }}
-      >
-        <canvas {@attach thumbnail(editor.obj.asset, region)}></canvas><span>
-          {region.name}
-        </span>
-      </button>
-    {/each}
-  </div>
-{:else}<p>Select a tilemap in Hierarchy or use Add Tilemap.</p>{/if}
+  {#if editor.tiles.collision}<div class="tools">
+      {#each collisionKinds as kind}<button
+          style:color={colors[kind]}
+          aria-pressed={editor.tiles.kind === kind}
+          onclick={() => {
+            editor.tiles.kind = kind;
+            if (editor.tiles.tool === "Eraser") editor.tiles.tool = "Brush";
+          }}
+        >
+          {kind}
+        </button>{/each}<small>Collision only · artwork stays unchanged</small>
+    </div>{:else}<div class="palette">
+      {#each editor.tileRegions as region (region.name)}
+        <button
+          title={region.name}
+          aria-label={"Tile " + region.name}
+          aria-pressed={editor.tileFrame === region.name}
+          onclick={() => {
+            editor.tiles.frame = region.name;
+            if (editor.tiles.tool === "Eraser") editor.tiles.tool = "Brush";
+          }}
+        >
+          <canvas {@attach thumbnail(editor.obj.asset, region)}></canvas><span>
+            {region.name}
+          </span>
+        </button>
+      {/each}
+    </div>
+  {/if}{:else}<p>Select a tilemap in Hierarchy or use Add Tilemap.</p>{/if}
 
 <style>
   select {

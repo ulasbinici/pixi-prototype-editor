@@ -114,3 +114,5 @@ The left toolbar opens `components/dialogs/TilemapModal.svelte` via DialogHost. 
 `tools/tileStroke.ts` computes cell coverage. `components/tiles/TileOverlay.svelte` previews a pointer stroke and commits it once on release.
 
 EditorSession creates sibling tile layers. The player offsets their visual content after resolving the camera, leaving the authored transform intact.
+
+Tilemap collisions are optional row-major metadata validated in Core. TilePalette and TileOverlay use `components/tiles/collision.ts` for marker colors. EditorSession routes edits to either the visual cells or the collision array.

@@ -1,3 +1,4 @@
+import type { CollisionKind } from "@orbit/core";
 import type { TileTool } from "../tools/tileStroke";
 import { createTilemap, tileRegions as getRegions } from "@orbit/core";
 import { upgradeCamera, addCamera } from "@orbit/core";
@@ -1054,14 +1055,28 @@ export function createSession() {
     )
       return;
     const m = obj.tilemap,
-      cells = m.cells.slice();
+      cells = tiles.collision
+        ? (m.collisions?.slice() ??
+          Array<string | null>(m.cells.length).fill(null))
+        : m.cells.slice();
+    if (tiles.collision && value !== null) value = tiles.kind;
     let changed = false;
     for (const i of indices)
       if (i >= 0 && i < cells.length && cells[i] !== value) {
         cells[i] = value;
         changed = true;
       }
-    if (changed) edit({ tilemap: { ...m, cells } });
+    if (changed)
+      edit({
+        tilemap: tiles.collision
+          ? {
+              ...m,
+              collisions: cells.some(Boolean)
+                ? (cells as (CollisionKind | null)[])
+                : undefined,
+            }
+          : { ...m, cells },
+      });
   }
   function remove() {
     if (tab === "Tiles" && obj?.tilemap && tiles.selection.length) {
@@ -1251,6 +1266,8 @@ export function createSession() {
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
   const tiles = $state({
+    collision: false,
+    kind: "Solid" as CollisionKind,
     creating: false,
     grid: true,
     hover: -1,
@@ -2507,6 +2524,7 @@ export function createSession() {
         delete layer.motion;
         delete layer.keyed;
         layer.tilemap!.cells.fill(null);
+        delete layer.tilemap!.collisions;
         layer.visible = true;
         d.items.splice(
           d.items.findIndex((i) => i.id === source.id) + 1,
@@ -2534,6 +2552,7 @@ export function createSession() {
       };
       update((d) => d.items.push(item));
       if (!s.items.some((i) => i.id === item.id)) return;
+      tiles.collision = false;
       tiles.creating = false;
       tiles.tool = "Brush";
       layerPanel = false;
