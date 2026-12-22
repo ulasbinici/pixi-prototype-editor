@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ActionRow from "$components/ui/ActionRow.svelte";
   import {
     nativeRegistry,
     makeNative,
@@ -117,7 +118,7 @@
         {/each}
       {/if}
     </div>
-    <div class="actions">
+    <ActionRow>
       <button onclick={() => replace(c, makeNative(c.type))}>Reset</button>
       <button onclick={() => (editor.nativeClipboard = structuredClone(c))}>
         Copy
@@ -134,7 +135,7 @@
       >
         Remove
       </button>
-    </div>
+    </ActionRow>
   </details>
 {/each}
 
@@ -156,16 +157,6 @@
   }
   .propertyRows > button {
     min-height: 34px;
-  }
-  .actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-  @container (min-width: 278px) {
-    .actions {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
   }
   button {
     width: 100%;

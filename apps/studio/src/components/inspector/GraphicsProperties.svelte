@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PropertyRow from "$components/ui/PropertyRow.svelte";
   import { names } from "$editor/keyframes";
   import KeyButton from "$components/inspector/KeyButton.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
@@ -8,16 +9,14 @@
 {#if editor.obj?.shape}
   <div class="propertyRows graphics">
     {#each editor.fields.slice(5) as k}
-      <div class="propfield">
-        <KeyButton field={k} /><label>
-          <span>{names[k]}</span><input
-            type="number"
-            step={k === "fillAlpha" ? 0.05 : 1}
-            value={editor.value(k)}
-            onchange={(e) => editor.property(k, e.currentTarget.valueAsNumber)}
-          />
-        </label>
-      </div>
+      <PropertyRow label={names[k]}>
+        {#snippet action()}<KeyButton field={k} />{/snippet}<input
+          type="number"
+          step={k === "fillAlpha" ? 0.05 : 1}
+          value={editor.value(k)}
+          onchange={(e) => editor.property(k, e.currentTarget.valueAsNumber)}
+        />
+      </PropertyRow>
     {/each}
     {#if editor.obj.shape === "Star" || editor.obj.shape === "Polygon"}<label>
         Points<input
@@ -65,14 +64,3 @@
     </label>
   </div>
 {/if}
-
-<style>
-  .propfield span {
-    padding-right: 22px;
-    white-space: normal;
-    line-height: 14px;
-  }
-  .propfield input {
-    grid-column: 2 / -1;
-  }
-</style>

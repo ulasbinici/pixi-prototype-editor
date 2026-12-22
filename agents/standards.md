@@ -34,3 +34,5 @@ Preserve stable IDs and relative project paths. Keep atlas metadata in the separ
 ## Inspector rows
 
 Use `.propertyRows` for stacked settings. Put label text before its control, including checkboxes. Align fields and key buttons with the responsive `--property-label` column. Let long labels wrap when the available space runs out. Keep action buttons in separate rows. Use `.props` for transform and animation values with the same alignment.
+
+Use Studio UI PropertyRow for keyable values and ActionRow inside inline-size containers for groups of four actions. Use native typed inputs inside these rows.

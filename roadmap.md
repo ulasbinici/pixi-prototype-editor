@@ -59,6 +59,8 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | v0.15.0 | Shared UI controls moved into Studio | [UI](apps/studio/src/components/ui/index.ts) |
 
+| v0.15.1 | Responsive property and action rows | Studio UI |
+
 ## Planned
 
 | Version | Milestone | First use case |
