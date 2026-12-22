@@ -2241,6 +2241,24 @@ test("Studio Particle Lab edits, saves and reloads presets", async ({
   await panel.getByLabel("Particle time").fill("1.4");
   await expect(panel.locator("code")).toContainText("1.40");
   await page.screenshot({ path: "logs/particle-lab.png" });
+  const origin = page.getByTitle("Move emitter · Rocket");
+  const at = await origin.boundingBox();
+  await page.mouse.move(at.x + 12, at.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(at.x - 35, at.y + 31, { steps: 4 });
+  await page.mouse.up();
+  const moved = await origin.boundingBox();
+  expect(moved.x).toBeCloseTo(at.x - 47, 0);
+  expect(moved.y).toBeCloseTo(at.y + 19, 0);
+  await panel.getByText("Spawn origin & direction", { exact: true }).click();
+  await expect(panel.getByLabel("Offset X", { exact: true })).not.toHaveValue(
+    "-68",
+  );
+  await page.getByTitle("Undo", { exact: true }).click();
+  await expect(panel.getByLabel("Offset X", { exact: true })).toHaveValue(
+    "-68",
+  );
+
   expect(loads).toHaveLength(0);
   await panel.getByLabel("Particle preset").selectOption("Fireworks");
   await expect(panel.getByLabel("Burst")).toHaveValue("96");
@@ -2302,5 +2320,59 @@ test("Particle Lab creates emitters and exports atlas frame bindings", async ({
   expect(
     scene.assets.find((a) => a.id === effect.properties.texture).name,
   ).toBe("Space Kit");
+  expect(errors).toEqual([]);
+});
+
+test("Floating emitter edits independent behaviors and origin with undo", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+
+  await page.goto("http://localhost/");
+  await page.getByRole("button", { name: "Particles", exact: true }).click();
+  await page.getByText("New Particle Emitter", { exact: true }).click();
+  const panel = page.getByRole("region", { name: "Particle Editor" });
+  const marker = page.getByTitle("Move emitter · Particle Emitter");
+  async function drag(el, x, y) {
+    const box = await el.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      box.x + box.width / 2 + x,
+      box.y + box.height / 2 + y,
+      { steps: 5 },
+    );
+    await page.mouse.up();
+  }
+  const before = await marker.boundingBox();
+  await drag(marker, -90, -35);
+  expect((await marker.boundingBox()).x).toBeCloseTo(before.x - 90, 0);
+  await page.getByTitle("Undo", { exact: true }).click();
+  expect((await marker.boundingBox()).x).toBeCloseTo(before.x, 0);
+  const picker = panel.getByLabel("Add behavior");
+  for (const kind of ["color", "alphaStatic", "moveAcceleration", "rotation"])
+    await picker.selectOption(kind);
+  await panel.getByRole("button", { name: "Add point" }).click();
+  await expect(panel.getByLabel("Color time 2")).toHaveValue("0.5");
+  await panel.getByLabel("Color time 2").fill("0.3");
+  await panel.getByLabel("Color time 2").press("Tab");
+  await expect(panel.getByLabel("Color time 2")).toHaveValue("0.3");
+  await panel.getByLabel("Enable Rotation", { exact: true }).uncheck();
+  await panel.getByTitle("Remove Static alpha").click();
+  await expect(panel.getByLabel("Enable Static alpha")).toHaveCount(0);
+  await expect(panel.getByLabel("Color time 2")).toHaveValue("0.3");
+  const grip = page.getByTitle("Move panel");
+  const pos = await grip.boundingBox();
+  await drag(grip, -120, 0);
+  expect((await grip.boundingBox()).x).toBeCloseTo(pos.x - 120, 0);
+  await page.getByTitle("Close panel").click();
+  await expect(panel).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,6 @@
+import { type Behavior, makeBehavior, checkBehaviors } from "./behaviors";
 import type { Asset } from "../scene/model";
-export const particleLimits = {
+const legacyLimits = {
   start: [0, 600, 0.05],
   duration: [0.05, 60, 0.05],
   rate: [0, 240, 1],
@@ -18,7 +19,7 @@ export const particleLimits = {
   alphaMid: [0, 1, 0.01],
   alphaEnd: [0, 1, 0.01],
 } as const;
-export type EmitterSettings = Record<keyof typeof particleLimits, number> & {
+export type LegacyEmitter = Record<keyof typeof legacyLimits, number> & {
   texture: string;
   frame: string;
   loop: boolean;
@@ -27,7 +28,7 @@ export type EmitterSettings = Record<keyof typeof particleLimits, number> & {
   colorMid: string;
   colorEnd: string;
 };
-const stars: EmitterSettings = {
+const stars: LegacyEmitter = {
   texture: "",
   frame: "",
   loop: true,
@@ -53,7 +54,7 @@ const stars: EmitterSettings = {
   colorMid: "#ffb54a",
   colorEnd: "#fa3879",
 };
-export const particlePresets = {
+const oldPresets = {
   "Star trail": stars,
   Fireworks: {
     ...stars,
@@ -96,8 +97,8 @@ export const particlePresets = {
     colorMid: "#ebf9ff",
     colorEnd: "#c2e7ff",
   },
-} satisfies Record<string, EmitterSettings>;
-export function checkEmitter(p: EmitterSettings, assets?: Asset[]) {
+} satisfies Record<string, LegacyEmitter>;
+function checkLegacy(p: LegacyEmitter) {
   if (
     !p ||
     typeof p !== "object" ||
@@ -109,6 +110,112 @@ export function checkEmitter(p: EmitterSettings, assets?: Asset[]) {
     ![p.colorStart, p.colorMid, p.colorEnd].every(
       (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c),
     )
+  )
+    throw Error("Invalid particle settings");
+  for (const key of Object.keys(
+    legacyLimits,
+  ) as (keyof typeof legacyLimits)[]) {
+    const [min, max] = legacyLimits[key],
+      v = p[key];
+    if (
+      !Number.isFinite(v) ||
+      v < min ||
+      v > max ||
+      (["rate", "burst", "seed"].includes(key) && !Number.isInteger(v))
+    )
+      throw Error("Invalid particle " + key);
+  }
+}
+export const particleLimits = {
+  start: legacyLimits.start,
+  duration: legacyLimits.duration,
+  rate: legacyLimits.rate,
+  burst: legacyLimits.burst,
+  life: legacyLimits.life,
+  seed: legacyLimits.seed,
+  angle: legacyLimits.angle,
+  spread: legacyLimits.spread,
+  offsetX: [-100000, 100000, 1],
+  offsetY: [-100000, 100000, 1],
+} as const;
+export type EmitterSettings = Record<keyof typeof particleLimits, number> & {
+  texture: string;
+  frame: string;
+  loop: boolean;
+  behaviors: Behavior[];
+};
+export function normalizeEmitter(
+  input: EmitterSettings | LegacyEmitter,
+): EmitterSettings {
+  if (input && "behaviors" in input) return input;
+  const old = input as LegacyEmitter;
+  checkLegacy(old);
+  const {
+    texture,
+    frame,
+    loop,
+    start,
+    duration,
+    rate,
+    burst,
+    life,
+    seed,
+    angle,
+    spread,
+  } = old;
+  function keys(key: "color" | "alpha" | "size") {
+    return (["Start", "Mid", "End"] as const).map((suffix, i) => ({
+      time: i / 2,
+      value: old[(key + suffix) as keyof LegacyEmitter] as number | string,
+    }));
+  }
+  return {
+    texture,
+    frame,
+    loop,
+    start,
+    duration,
+    rate,
+    burst,
+    life,
+    seed,
+    angle,
+    spread,
+    offsetX: 0,
+    offsetY: 0,
+    behaviors: [
+      makeBehavior("moveAcceleration", {
+        minStart: old.speed * 0.65,
+        maxStart: old.speed * 1.35,
+        y: old.gravity,
+      }),
+      makeBehavior("rotation", { minSpeed: old.spin, maxSpeed: old.spin }),
+      makeBehavior("color", { color: keys("color") }),
+      makeBehavior("scale", { size: keys("size") }),
+      makeBehavior("alpha", { alpha: keys("alpha") }),
+      ...(old.additive ? [makeBehavior("blendMode")] : []),
+    ],
+  };
+}
+export const particlePresets = Object.fromEntries(
+  Object.entries(oldPresets).map(([k, v]) => [k, normalizeEmitter(v)]),
+) as Record<keyof typeof oldPresets, EmitterSettings>;
+export const emptyEmitter: EmitterSettings = {
+  ...particlePresets["Star trail"],
+  behaviors: [],
+};
+export function checkEmitter(
+  input: EmitterSettings | LegacyEmitter,
+  assets?: Asset[],
+) {
+  if (!input || typeof input !== "object")
+    throw Error("Invalid particle settings");
+  const p = normalizeEmitter(input);
+  if (
+    Object.keys(p).some((k) => !Object.hasOwn(emptyEmitter, k)) ||
+    typeof p.loop !== "boolean" ||
+    typeof p.texture !== "string" ||
+    typeof p.frame !== "string"
   )
     throw Error("Invalid particle settings");
   for (const key of Object.keys(
@@ -124,6 +231,7 @@ export function checkEmitter(p: EmitterSettings, assets?: Asset[]) {
     )
       throw Error("Invalid particle " + key);
   }
+  checkBehaviors(p.behaviors);
   if (!p.texture && p.frame) throw Error("Missing particle texture");
   if (assets && p.texture) {
     const a = assets.find((a) => a.id === p.texture);
@@ -142,7 +250,7 @@ export function particleEnd(p: EmitterSettings) {
 export function births(
   p: EmitterSettings,
   time: number,
-  visit: (birth: number, seed: number) => void,
+  visit: (birth: number, seed: number, index: number) => void,
 ) {
   const elapsed = time - p.start;
   if (elapsed < 0 || !Number.isFinite(elapsed)) return;
@@ -158,7 +266,11 @@ export function births(
       local = elapsed - base;
     if (local >= p.duration + p.life) break;
     const emit = (t: number, index: number) => {
-      visit(p.start + base + t, (p.seed + Math.imul(cycle, 65537) + index) | 0);
+      visit(
+        p.start + base + t,
+        (p.seed + Math.imul(cycle, 65537) + index) | 0,
+        index,
+      );
       remaining--;
     };
     for (

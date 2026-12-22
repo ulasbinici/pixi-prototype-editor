@@ -11,7 +11,7 @@
   } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
-  const tiles = $derived(editor.tab === "Tiles" && editor.obj?.tilemap);
+  const tiles = $derived(editor.panel === "Tiles" && editor.obj?.tilemap);
 </script>
 
 <div class="bar">

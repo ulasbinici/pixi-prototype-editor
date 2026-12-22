@@ -1,6 +1,7 @@
 import {
   type EmitterSettings,
-  particlePresets,
+  emptyEmitter,
+  normalizeEmitter,
   checkEmitter,
 } from "./particles";
 import type { Item } from "../scene/model";
@@ -37,7 +38,7 @@ export const nativeRegistry = {
   "orbit.particles": {
     label: "Particle Emitter",
     category: "Rendering",
-    defaults: particlePresets["Star trail"],
+    defaults: emptyEmitter,
   },
   "orbit.rigidbody2d": {
     label: "Rigidbody2D",
@@ -77,7 +78,7 @@ export function makeNative(type: NativeType): NativeComponent {
   return {
     type,
     enabled: true,
-    properties: { ...nativeRegistry[type].defaults },
+    properties: structuredClone(nativeRegistry[type].defaults),
   } as NativeComponent;
 }
 export function nativeProps<K extends NativeType>(
@@ -168,6 +169,9 @@ export function upgradeNative(scene: import("../scene/model").Scene) {
     ...scene.items,
     ...(scene.prefabs ?? []).flatMap((p) => p.items),
   ]) {
+    for (const c of i.nativeComponents ?? [])
+      if (c.type === "orbit.particles")
+        c.properties = normalizeEmitter(c.properties);
     if (i.camera) setCamera(i, i.camera);
     const m = i.tilemap;
     if (m && (m.parallaxX !== undefined || m.parallaxY !== undefined)) {

@@ -1,3 +1,9 @@
+import {
+  makeBehavior,
+  behaviorTypes,
+  checkBehaviors,
+  normalizeEmitter,
+} from "@orbit/core";
 import { births, particlePresets, checkEmitter, duration } from "@orbit/core";
 import {
   cameraOf,
@@ -253,4 +259,62 @@ test("emission windows, pool limits and invalid particle settings", () => {
   });
   check(s);
   expect(duration(s)).toBeCloseTo(11.05);
+});
+
+test("behavior registry validates curves and migrates old particle settings", async () => {
+  for (const type of behaviorTypes) checkBehaviors([makeBehavior(type)]);
+  const raw = JSON.parse(
+    await readFile(
+      "example-projects/particle-lab/scenes/star-trail.scene.orbit",
+      "utf8",
+    ),
+  );
+  const legacy = {
+    texture: "star",
+    frame: "",
+    loop: true,
+    additive: true,
+    start: 0,
+    duration: 2,
+    rate: 38,
+    burst: 0,
+    life: 0.75,
+    angle: 180,
+    spread: 64,
+    speed: 85,
+    gravity: 30,
+    spin: 160,
+    seed: 17,
+    sizeStart: 15,
+    sizeMid: 9,
+    sizeEnd: 0,
+    alphaStart: 1,
+    alphaMid: 0.85,
+    alphaEnd: 0,
+    colorStart: "#fff9d6",
+    colorMid: "#ffb54a",
+    colorEnd: "#fa3879",
+  };
+  const current = normalizeEmitter(legacy);
+  checkEmitter(current, raw.assets);
+  expect(
+    current.behaviors.find((b) => b.type === "color").config.color[1].value,
+  ).toEqual(legacy.colorMid);
+  expect(current.offsetX).toBe(0);
+  expect(() =>
+    checkBehaviors([makeBehavior("color"), makeBehavior("rngcolor")]),
+  ).toThrow();
+  expect(() =>
+    checkBehaviors([
+      makeBehavior("alpha", {
+        alpha: [
+          { time: 0, value: 2 },
+          { time: 1, value: 0 },
+        ],
+      }),
+    ]),
+  ).toThrow();
+  expect(() =>
+    checkBehaviors([makeBehavior("moveSpeedStatic", { min: 300, max: 15 })]),
+  ).toThrow();
 });

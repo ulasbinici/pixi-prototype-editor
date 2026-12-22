@@ -131,7 +131,7 @@ Select a camera by its hierarchy row or viewport icon. Drag its center to move i
 2. Name the map, set its columns, rows and cell width and height, then choose Create. Studio selects the map and opens Tile Palette. You can change these settings in Inspector. For a uniform PNG or WebP sheet, set Sheet columns and Sheet rows to the number of source tiles. Both dimensions must divide evenly. Changing a painted tileset or shrinking the map asks before discarding cells.
 3. Pick a tile in Tile Palette. Use Brush for strokes, Eraser to clear, Rectangle for a filled box, or Fill for four-connected cells of the same type. One pointer gesture is one undo step.
 4. Use Select and drag across cells. Choose a tile and click Paint, or clear the selection with Clear cells or Delete. Deselect releases the selection. Grid visibility is independent of cell snapping.
-5. Switch to Assets to manipulate the map as an object. Reopen Tile Palette to resume painting. Play hides the editing overlay. Save the project to retain textures and atlas metadata.
+5. Close Tile Palette to manipulate the map as an object. Reopen Tile Palette to resume painting. Play hides the editing overlay. Save the project to retain textures and atlas metadata.
 
 The first release accepts up to 65,536 map cells and 4,096 slices per regular image. These are data limits, not performance targets. Each occupied cell uses a PixiJS Sprite with a shared frame texture. Dense level profiling remains future work.
 
@@ -167,8 +167,14 @@ The first version uses root objects, axis-aligned boxes, locked rotation and fix
 
 ## v0.13.0 · Particle Editor
 
-Open **Particles** in the bottom dock. Create a standalone emitter or add Particle Emitter to a selected object from Components. Each object can carry one emitter. Combine multiple objects for layered effects. Select Rocket or Starburst in [Particle Lab](example-projects/particle-lab/README.md) to compare trails and bursts.
+Open **Particles** from the left toolbar. Create a standalone emitter or add Particle Emitter to a selected object from Components. Each object can carry one emitter. Combine multiple objects for layered effects. Select Rocket or Starburst in [Particle Lab](example-projects/particle-lab/README.md) to compare trails and bursts.
 
-Choose a white square, an image or an atlas frame. Rate sets particles per second and Burst adds a group at the start of each cycle. Set Rate to zero for bursts alone. Positive Y points down, zero degrees points right, and positive angles turn clockwise. Speed is the nominal velocity with seeded variation. Size in pixels, alpha and color interpolate at 0%, 50% and 100% of lifetime. Choose normal or additive blending.
+Choose a white square, an image or an atlas frame. Rate sets particles per second and Burst adds a group at the start of each cycle. Set Rate to zero for bursts alone. Positive Y points down, zero degrees points right, and positive angles turn clockwise. Speed is the nominal velocity with seeded variation. Size, alpha and color interpolate between editable lifetime points. Choose normal or additive blending.
 
 Use the particle time slider to scrub the scene. Presets keep the current texture when chosen from the menu. Exported presets save the texture path and frame name. Import the same image or atlas before loading the preset into another scene. A preset contains the effect settings only. Use a prefab for the object and its animation.
+
+## v0.13.1 · Behavior cards and floating tools
+
+Particle Editor and Tile Palette share a movable, collapsible window. Open Particles from the toolbar or the Inspector. Open Tile Palette from a selected tilemap. The bottom tabs remain available. Drag the purple marker to move a standalone emitter or edit the local offset of an attached effect. Play hides the handles.
+
+The behavior picker offers 16 variants across spawning, movement, rotation, color, opacity, size and blending. Combine categories freely. Only one variant per category is allowed. Switch variants in the card, disable a card to preserve its values or remove it. Lifetime curves support 2–32 points with fixed times at 0 and 1 and editable intermediate times. Random color picks from a palette per birth.

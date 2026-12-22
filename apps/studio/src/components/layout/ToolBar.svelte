@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     Waves,
+    Sparkles,
     Grid2x2,
     Video,
     PenTool,
@@ -127,6 +128,17 @@
     }}
   >
     <Grid2x2 />
+  </button>
+  <button
+    title="Particles"
+    aria-label="Particles"
+    class={{ active: editor.panel === "Particles" }}
+    onclick={() => {
+      editor.stop();
+      editor.panel = editor.panel === "Particles" ? undefined : "Particles";
+    }}
+  >
+    <Sparkles />
   </button>
   <button title="Add Camera" onclick={editor.createCamera}><Video /></button>
   <button title="Add Mesh Rope" onclick={editor.addRope}><Waves /></button>

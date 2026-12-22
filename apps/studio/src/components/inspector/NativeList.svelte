@@ -54,7 +54,7 @@
       />
     </label>
     {#if c.type === "orbit.particles"}<button
-        onclick={() => (editor.tab = "Particles")}
+        onclick={() => (editor.panel = "Particles")}
       >
         Open Particle Editor
       </button>{:else if c.type === "orbit.parallax"}

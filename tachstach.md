@@ -102,4 +102,8 @@ Runtime uses 100 pixels per meter, positive Y gravity of 9.81 m/s² and a 60 Hz 
 
 The rb/particle source informed the emission parameters and lifetime interpolation. The shipped renderer uses PixiJS v8 ParticleContainer and Particle directly. No local source dependency, shared ticker or script expressions are required. Core enumerates deterministic births from absolute scene time and seed. Runtime reuses up to 1,024 live particles per emitter and samples authored X/Y tracks and motion paths at birth. Newer births take priority at the limit.
 
-Emitters share the owner's parent space and render behind the owner. Parent transforms affect the whole trail. Live physics and script translations do not contribute historical birth positions. Spine particles, arbitrary curve points and per-emitter filter chains remain outside this release.
+Emitters share the owner's parent space and render behind the owner. Parent transforms affect the whole trail. Live physics and script translations do not contribute historical birth positions. Spine particles and per-emitter filter chains remain outside this release.
+
+## Particle behavior registry · v0.13.1
+
+Each emitter stores an array of { type, enabled, config } entries. Orbit uses its own schema inspired by the Rainbet emitter registry. This is not a direct loader for Rainbet project files. Legacy Orbit settings and version 1 presets convert to behavior entries. Version 2 presets retain the behavior list. Color, alpha and size interpolate linearly. Speed curves integrate piecewise to reproduce distances on direct seeks. Offsets are measured in local pixels from the owner pivot and transformed at birth. Motion vectors remain in parent coordinates.

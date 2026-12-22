@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ToolWindow from "$components/layout/ToolWindow.svelte";
   import WorkspaceLayout from "$components/layout/WorkspaceLayout.svelte";
   import Inspector from "$components/inspector/Inspector.svelte";
   import Hierarchy from "$components/hierarchy/Hierarchy.svelte";
@@ -22,7 +23,9 @@
   <Hierarchy />
   <Viewport />
   <Inspector />
-  <BottomPanel />
+  <BottomPanel
+  />{#if editor.panel && !editor.editingScript}{#key editor.panel}<ToolWindow
+      />{/key}{/if}
 </WorkspaceLayout>
 <Footer />
 <DialogHost />

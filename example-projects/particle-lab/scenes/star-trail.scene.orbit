@@ -71,27 +71,116 @@
             "texture": "spark",
             "frame": "",
             "loop": true,
-            "additive": true,
             "start": 0.6,
             "duration": 2.5,
             "rate": 0,
             "burst": 96,
             "life": 1.4,
+            "seed": 17,
             "angle": 180,
             "spread": 360,
-            "speed": 142,
-            "gravity": 75,
-            "spin": 160,
-            "seed": 17,
-            "sizeStart": 24,
-            "sizeMid": 18,
-            "sizeEnd": 0,
-            "alphaStart": 1,
-            "alphaMid": 0.85,
-            "alphaEnd": 0,
-            "colorStart": "#fff9d6",
-            "colorMid": "#8effde",
-            "colorEnd": "#6e78ff"
+            "offsetX": 0,
+            "offsetY": 0,
+            "behaviors": [
+              {
+                "type": "spawnShape",
+                "enabled": true,
+                "config": {
+                  "shape": "Ring",
+                  "width": 42,
+                  "height": 42
+                }
+              },
+              {
+                "type": "moveAcceleration",
+                "enabled": true,
+                "config": {
+                  "minStart": 92.3,
+                  "maxStart": 191.70000000000002,
+                  "x": 0,
+                  "y": 75
+                }
+              },
+              {
+                "type": "rotation",
+                "enabled": true,
+                "config": {
+                  "minStart": 0,
+                  "maxStart": 0,
+                  "minSpeed": 160,
+                  "maxSpeed": 160,
+                  "accel": 0
+                }
+              },
+              {
+                "type": "color",
+                "enabled": true,
+                "config": {
+                  "color": [
+                    {
+                      "time": 0,
+                      "value": "#fff9d6"
+                    },
+                    {
+                      "time": 0.5,
+                      "value": "#8effde"
+                    },
+                    {
+                      "time": 1,
+                      "value": "#6e78ff"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "scale",
+                "enabled": true,
+                "config": {
+                  "size": [
+                    {
+                      "time": 0,
+                      "value": 24
+                    },
+                    {
+                      "time": 0.5,
+                      "value": 18
+                    },
+                    {
+                      "time": 1,
+                      "value": 0
+                    }
+                  ],
+                  "minMult": 1
+                }
+              },
+              {
+                "type": "alpha",
+                "enabled": true,
+                "config": {
+                  "alpha": [
+                    {
+                      "time": 0,
+                      "value": 1
+                    },
+                    {
+                      "time": 0.5,
+                      "value": 0.85
+                    },
+                    {
+                      "time": 1,
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "blendMode",
+                "enabled": true,
+                "config": {
+                  "mode": "add"
+                }
+              }
+            ]
           }
         }
       ],
@@ -164,27 +253,107 @@
             "texture": "star",
             "frame": "",
             "loop": true,
-            "additive": true,
             "start": 0,
             "duration": 2,
             "rate": 38,
             "burst": 0,
             "life": 0.75,
+            "seed": 17,
             "angle": 180,
             "spread": 64,
-            "speed": 85,
-            "gravity": 30,
-            "spin": 160,
-            "seed": 17,
-            "sizeStart": 15,
-            "sizeMid": 9,
-            "sizeEnd": 0,
-            "alphaStart": 1,
-            "alphaMid": 0.85,
-            "alphaEnd": 0,
-            "colorStart": "#fff9d6",
-            "colorMid": "#ffb54a",
-            "colorEnd": "#fa3879"
+            "offsetX": -68,
+            "offsetY": 64,
+            "behaviors": [
+              {
+                "type": "moveAcceleration",
+                "enabled": true,
+                "config": {
+                  "minStart": 55.25,
+                  "maxStart": 114.75000000000001,
+                  "x": 0,
+                  "y": 30
+                }
+              },
+              {
+                "type": "rotation",
+                "enabled": true,
+                "config": {
+                  "minStart": 0,
+                  "maxStart": 0,
+                  "minSpeed": 160,
+                  "maxSpeed": 160,
+                  "accel": 0
+                }
+              },
+              {
+                "type": "color",
+                "enabled": true,
+                "config": {
+                  "color": [
+                    {
+                      "time": 0,
+                      "value": "#fff9d6"
+                    },
+                    {
+                      "time": 0.5,
+                      "value": "#ffb54a"
+                    },
+                    {
+                      "time": 1,
+                      "value": "#fa3879"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "scale",
+                "enabled": true,
+                "config": {
+                  "size": [
+                    {
+                      "time": 0,
+                      "value": 15
+                    },
+                    {
+                      "time": 0.5,
+                      "value": 9
+                    },
+                    {
+                      "time": 1,
+                      "value": 0
+                    }
+                  ],
+                  "minMult": 1
+                }
+              },
+              {
+                "type": "alpha",
+                "enabled": true,
+                "config": {
+                  "alpha": [
+                    {
+                      "time": 0,
+                      "value": 1
+                    },
+                    {
+                      "time": 0.5,
+                      "value": 0.85
+                    },
+                    {
+                      "time": 1,
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "blendMode",
+                "enabled": true,
+                "config": {
+                  "mode": "add"
+                }
+              }
+            ]
           }
         }
       ]

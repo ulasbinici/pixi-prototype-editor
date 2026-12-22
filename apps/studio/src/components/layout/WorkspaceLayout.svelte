@@ -52,13 +52,11 @@
       90,
       size(
         editor.tab,
-        editor.tab === "Particles"
-          ? 282
-          : editor.tab === "Timeline"
-            ? 270
-            : editor.tab === "Scripts"
-              ? 160
-              : clamp(160, (height + 79) * 0.22, 245),
+        editor.tab === "Timeline"
+          ? 270
+          : editor.tab === "Scripts"
+            ? 160
+            : clamp(160, (height + 79) * 0.22, 245),
       ),
       height - 208,
     ),

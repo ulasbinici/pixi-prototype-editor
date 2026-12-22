@@ -2,7 +2,7 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.13.0 · Particle Editor**
+**Current milestone: v0.13.1 · Particle behaviors and floating tools**
 
 **Next milestone: v0.14 · Platform Game**
 
@@ -41,6 +41,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.11.0 | Optional Rapier2D, Rigidbody2D, box and tile colliders, one-way surfaces and sensor contacts | [Physics Lab](example-projects/physics-lab/README.md) |
 | v0.12.0 | Held keys, horizontal movement, grounded jumps and contact events for trusted scripts | [Gameplay Lab](example-projects/gameplay-lab/README.md) |
 | v0.13.0 | Particle Editor, deterministic trails, bursts, lifetime controls and reusable presets | [Particle Lab](example-projects/particle-lab/README.md) |
+| v0.13.1 | Independent behavior cards, editable spawn origins and floating particle and tile tools | [Particle Lab](example-projects/particle-lab/README.md) |
 
 ## Planned
 

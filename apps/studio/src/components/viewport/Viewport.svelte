@@ -1,4 +1,7 @@
 <script lang="ts">
+  import EmitterMarker from "./EmitterMarker.svelte";
+  import { nativeProps } from "@orbit/core";
+  import { poseAt } from "$editor/keyframes";
   import { cameraOf } from "@orbit/core";
   import TileOverlay from "../tiles/TileOverlay.svelte";
   import CameraFrame from "./CameraFrame.svelte";
@@ -11,8 +14,15 @@
   import TextOverlay from "$components/viewport/TextOverlay.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
+  const particleScene = $derived(
+    !editor.playing &&
+      (editor.panel === "Particles" ||
+        editor.s.items.some((i) => nativeProps(i, "orbit.particles")))
+      ? poseAt(editor.s, editor.time)
+      : editor.cameraScene,
+  );
   const painting = $derived(
-    editor.tab === "Tiles" &&
+    editor.panel === "Tiles" &&
       editor.obj?.tilemap &&
       editor.obj.visible &&
       !editor.blocked(editor.obj) &&
@@ -60,7 +70,10 @@
       {#if (!editor.preview || editor.timelineEdit) && !editor.hand && editor.tool !== "path"}{#each editor.cameraScene.items.filter((i) => cameraOf(i) && i.visible) as item (item.id)}<CameraFrame
             {item}
           />{/each}{/if}
-      <SoundOverlay />
+      {#if !editor.playing && (!editor.preview || editor.timelineEdit || editor.panel === "Particles") && !editor.hand && editor.tool === "v" && !painting}
+        {#each particleScene.items.filter((i) => i.visible && nativeProps(i, "orbit.particles")) as item (item.id)}
+          <EmitterMarker {item} scene={particleScene} />
+        {/each}{/if}<SoundOverlay />
       {#if painting}{#key editor.obj?.id}<TileOverlay
           />{/key}{:else if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathOverlay
         />{:else if !cameraOf(editor.obj) || !editor.obj?.group}<TransformGizmos

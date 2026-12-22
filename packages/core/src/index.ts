@@ -21,3 +21,5 @@ export * from "./scene/tilemap";
 export * from "./components/native";
 
 export * from "./components/particles";
+
+export * from "./components/behaviors";

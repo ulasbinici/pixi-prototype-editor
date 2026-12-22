@@ -549,7 +549,10 @@ export function createSession() {
     preview = false;
     time = 0;
   }
+  let panel = $state<"Particles" | "Tiles" | undefined>();
   function select(id = "") {
+    if (id && panel === "Tiles" && !s.items.find((i) => i.id === id)?.tilemap)
+      panel = undefined;
     tiles.selection = [];
     tiles.hover = -1;
     soundId = "";
@@ -627,6 +630,7 @@ export function createSession() {
     past = current.past;
     future = current.future;
     length = current.length;
+    panel = undefined;
     tab = current.tab;
     setTool("v");
   }
@@ -907,7 +911,7 @@ export function createSession() {
         soloTime,
         run?.poses,
         run?.actions,
-        preview && !timelineEdit && !solo,
+        preview && !timelineEdit && !solo && (panel !== "Particles" || playing),
         run?.camera,
         continuous,
         run?.syncPhysics,
@@ -1005,8 +1009,7 @@ export function createSession() {
       (item.nativeComponents ??= []).push(makeNative("orbit.particles"));
     });
     select(id);
-    tab = "Particles";
-    seek(0.35);
+    panel = "Particles";
   }
   function createGroup(empty = false) {
     const id = uid();
@@ -1097,7 +1100,7 @@ export function createSession() {
       });
   }
   function remove() {
-    if (tab === "Tiles" && obj?.tilemap && tiles.selection.length) {
+    if (panel === "Tiles" && obj?.tilemap && tiles.selection.length) {
       paintCells(tiles.selection, null);
       return;
     }
@@ -1302,7 +1305,7 @@ export function createSession() {
   function openTiles() {
     stop();
     setTool("v");
-    tab = "Tiles";
+    panel = "Tiles";
   }
   const region = $derived(
     sourceAsset?.frames?.find((f) => f.name === (live?.key ?? obj?.frame)),
@@ -2360,6 +2363,12 @@ export function createSession() {
     },
     set hand(value) {
       hand = value;
+    },
+    get panel() {
+      return panel;
+    },
+    set panel(value) {
+      panel = value;
     },
     get tab() {
       return tab;
