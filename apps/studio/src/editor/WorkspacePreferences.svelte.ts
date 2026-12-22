@@ -11,6 +11,8 @@ const defaults = {
   grid: false,
   snap: false,
   rulers: false,
+  guides: true,
+  snapGuides: true,
   bounds: true,
   gizmos: true,
   dots: false,

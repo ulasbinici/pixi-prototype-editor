@@ -192,3 +192,21 @@ test("Runner reveals nested selections and re-scrolls without moving the viewpor
   await expect(selected).toBeInViewport({ ratio: 0.95 });
   await expect(page.getByText("Prefab · Block", { exact: true })).toBeVisible();
 });
+
+test("ruler guides support precise editing and clearing", async ({ page }) => {
+  await menu(page, "View", "Show Rulers");
+  const ruler = await page.locator(".ruler.horizontal").boundingBox();
+  const x = ruler.x + 220;
+  await page.mouse.move(x, ruler.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(x, ruler.y + 120, { steps: 4 });
+  await page.mouse.up();
+  const guide = page.locator(".guide");
+  await expect(guide).toHaveCount(1);
+  await guide.dblclick();
+  await page.getByLabel("Guide coordinate").fill("100");
+  await page.getByTitle("Apply coordinate").click();
+  await expect(guide).toHaveAttribute("aria-label", "y guide 100");
+  await menu(page, "View", "Clear Guides");
+  await expect(guide).toHaveCount(0);
+});

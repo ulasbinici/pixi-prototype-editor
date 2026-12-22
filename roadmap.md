@@ -2,11 +2,13 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.17.3 · Script lifecycle**
+**Current milestone: v0.16.16 · Guides**
 
-**Next milestone: v0.16.16 · Resume Studio guides**
+**Next milestone: v0.16.17 · Selection refinement**
 
 ## Completed
+
+- v0.16.16 · Guides · Drag from rulers, edit coordinates and snap to guides
 
 - v0.17.3 · Shared script clock, audio cue playback and direct events. Camera Lab, Component Lab, Gameplay Lab, Skybridge Creek and Night Relay use grouped APIs.
 - v0.17.2 · Scene queries by ID, typed text lookup and duplicate-safe name searches.
@@ -92,7 +94,6 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.16.16 | Guides | Drag from rulers, edit coordinates and snap to guides |
 | v0.16.17 | Selection refinement | More selection modes for nested groups and tile layers |
 | v0.16.18 | Multi-edit | Shared inspector values and distribution tools |
 | v0.16.19 | Context tools | Context menus, smart guides and gizmo filters |

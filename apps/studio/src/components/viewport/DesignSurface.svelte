@@ -46,6 +46,47 @@
     add(g.major, p.accent);
     return layers.reverse().join(",") || "none";
   });
+  import type { Axis, Guide } from "$editor/Guides.svelte";
+  const guides = $derived(editor.slots[editor.activeScene].guides);
+  let editing = $state<Guide>();
+  let moving = $state<Guide>();
+  function start(event: PointerEvent, axis: Axis, line?: Guide) {
+    event.stopPropagation();
+    if (event.button !== 0) return;
+    editing = undefined;
+    const button = event.currentTarget as HTMLElement;
+    const rect = button.parentElement!.getBoundingClientRect();
+    const coordinate = (ev: PointerEvent) =>
+      Math.round(
+        ((axis === "x" ? ev.clientX - rect.left : ev.clientY - rect.top) -
+          frame[axis]) /
+          z,
+      );
+    const original = line?.value;
+    if (!line) {
+      p.guides = true;
+      guides.lines.push({ axis, value: coordinate(event) });
+      line = guides.lines.at(-1)!;
+    }
+    const active = line;
+    moving = active;
+    button.setPointerCapture(event.pointerId);
+    button.onpointermove = (ev) => (active.value = coordinate(ev));
+    button.onpointerup = (ev) => {
+      button.onpointermove = null;
+      button.onpointerup = null;
+      moving = undefined;
+      if (ev.type === "pointercancel") {
+        if (original === undefined) guides.remove(active);
+        else active.value = original;
+      } else if (
+        (axis === "x" ? ev.clientX - rect.left : ev.clientY - rect.top) < 18
+      )
+        guides.remove(active);
+      button.onpointercancel = null;
+    };
+    button.onpointercancel = button.onpointerup;
+  }
 </script>
 
 <div
@@ -61,20 +102,94 @@
       style:opacity={p.opacity / 100}
     ></div>{/if}
   {#if p.rulers}
-    <div class="ruler horizontal">
+    <button
+      title="Drag down to create a horizontal guide"
+      onpointerdown={(e) => start(e, "y")}
+      class="ruler horizontal"
+    >
       {#each ticks(frame.x, frame.width) as n}<span
           style:left={frame.x + n * z + "px"}
         >
           {n}
         </span>{/each}
-    </div>
-    <div class="ruler vertical">
+    </button>
+    <button
+      title="Drag right to create a vertical guide"
+      onpointerdown={(e) => start(e, "x")}
+      class="ruler vertical"
+    >
       {#each ticks(frame.y, frame.height) as n}<span
           style:top={frame.y + n * z + "px"}
         >
           {n}
         </span>{/each}
-    </div>
+    </button>
+  {/if}
+  {#if p.guides}
+    {#each guides.lines as line (line)}
+      {@const pos = frame[line.axis] + line.value * z}
+      <button
+        class="guide"
+        class:column={line.axis === "x"}
+        title="Double-click to edit guide"
+        aria-label={line.axis + " guide " + line.value}
+        style:left={line.axis === "x" ? pos + "px" : "0"}
+        style:top={line.axis === "y" ? pos + "px" : "0"}
+        onpointerdown={(e) => start(e, line.axis, line)}
+        ondblclick={(e) => {
+          e.stopPropagation();
+          editing = line;
+        }}
+        onkeydown={(e) => {
+          if (e.key === "Delete") {
+            e.stopPropagation();
+            guides.remove(line);
+          }
+          if (e.key === "Enter") editing = line;
+        }}
+      >
+        {#if moving === line}<b>{line.value}</b>{/if}
+      </button>
+      {#if editing === line}
+        <form
+          style:left={line.axis === "x"
+            ? Math.max(20, Math.min(pos + 6, frame.width - 155)) + "px"
+            : "30px"}
+          style:top={line.axis === "y"
+            ? Math.max(20, Math.min(pos + 6, frame.height - 42)) + "px"
+            : "30px"}
+          onpointerdown={(e) => e.stopPropagation()}
+          onsubmit={(e) => {
+            e.preventDefault();
+            line.value = Number(new FormData(e.currentTarget).get("value"));
+            editing = undefined;
+          }}
+        >
+          <input
+            aria-label="Guide coordinate"
+            name="value"
+            type="number"
+            step="any"
+            required
+            value={line.value}
+            onkeydown={(e) => {
+              if (e.key === "Escape") editing = undefined;
+            }}
+          />
+          <button title="Apply coordinate">✓</button>
+          <button
+            type="button"
+            title="Delete guide"
+            onclick={() => {
+              guides.remove(line);
+              editing = undefined;
+            }}
+          >
+            ×
+          </button>
+        </form>
+      {/if}
+    {/each}
   {/if}
 </div>
 
@@ -83,6 +198,67 @@
     position: absolute;
     overflow: hidden;
     pointer-events: none;
+  }
+  button.ruler,
+  button.guide {
+    pointer-events: auto;
+    touch-action: none;
+    border-radius: 0;
+    padding: 0;
+    min-height: 0;
+    min-width: 0;
+    display: block;
+  }
+  button.guide {
+    position: absolute;
+    z-index: 7;
+    width: 100%;
+    height: 7px;
+    transform: translateY(-50%);
+    cursor: ns-resize;
+    background: linear-gradient(
+      transparent 3px,
+      #51d8ff 3px 4px,
+      transparent 4px
+    );
+  }
+  button.column {
+    width: 7px;
+    height: 100%;
+    transform: translateX(-50%);
+    cursor: ew-resize;
+    background: linear-gradient(
+      90deg,
+      transparent 3px,
+      #51d8ff 3px 4px,
+      transparent 4px
+    );
+  }
+  b,
+  form {
+    position: absolute;
+    background: #202730;
+    padding: 4px;
+    color: #51d8ff;
+  }
+  b {
+    left: 30px;
+    top: 30px;
+  }
+  form {
+    display: flex;
+    pointer-events: auto;
+    z-index: 10;
+    gap: 4px;
+  }
+  input {
+    width: 80px;
+  }
+  .horizontal {
+    cursor: ns-resize;
+  }
+  .vertical {
+    cursor: ew-resize;
   }
   .ruler {
     position: absolute;

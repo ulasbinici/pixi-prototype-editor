@@ -1,3 +1,4 @@
+import { Guides } from "./Guides.svelte";
 import { createPreferences } from "./WorkspacePreferences.svelte";
 import { sceneFrame, encompass } from "./ViewportState";
 import { createMarquee, selectable } from "./Marquee.svelte";
@@ -750,6 +751,7 @@ export function createSession() {
   function workspace(doc: Scene, path?: string) {
     return {
       doc,
+      guides: new Guides(),
       path: path ?? "scenes/" + uid() + ".scene.orbit",
       past: [] as Scene[],
       future: [] as Scene[],
@@ -787,7 +789,16 @@ export function createSession() {
   const workspaces = $derived(
     slots.map((slot, i) =>
       i === activeScene
-        ? { doc: s, path: slot.path, past, future, length, tab, selected }
+        ? {
+            ...slot,
+            doc: s,
+            path: slot.path,
+            past,
+            future,
+            length,
+            tab,
+            selected,
+          }
         : slot,
     ),
   );
@@ -2270,9 +2281,14 @@ export function createSession() {
     drag = (m) => {
       let dx = (m.clientX - e.clientX) / z,
         dy = (m.clientY - e.clientY) / z;
-      if (preferences.prefs.snap && !m.altKey) {
-        dx = preferences.round(pivot.x + dx, "x") - pivot.x;
-        dy = preferences.round(pivot.y + dy, "y") - pivot.y;
+      if (!m.altKey && mode !== "e" && mode !== "r") {
+        const p = preferences.prefs;
+        const snap = (axis: "x" | "y", value: number) =>
+          (p.guides && p.snapGuides
+            ? slots[activeScene].guides.nearest(axis, value, 6 / z)
+            : undefined) ?? (p.snap ? preferences.round(value, axis) : value);
+        dx = snap("x", pivot.x + dx) - pivot.x;
+        dy = snap("y", pivot.y + dy) - pivot.y;
       }
       const a = m.clientX - cx,
         b = m.clientY - cy;

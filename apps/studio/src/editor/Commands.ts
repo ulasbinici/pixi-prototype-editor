@@ -126,6 +126,21 @@ export function commands(
         run: () => (p.rulers = !p.rulers),
       },
       {
+        label: "Show Guides",
+        checked: p.guides,
+        run: () => (p.guides = !p.guides),
+      },
+      {
+        label: "Snap to Guides",
+        checked: p.snapGuides,
+        run: () => (p.snapGuides = !p.snapGuides),
+      },
+      {
+        label: "Clear Guides",
+        disabled: !e.slots[e.activeScene].guides.lines.length,
+        run: () => (e.slots[e.activeScene].guides.lines = []),
+      },
+      {
         label: "Show Frame Border",
         checked: p.bounds,
         run: () => (p.bounds = !p.bounds),
