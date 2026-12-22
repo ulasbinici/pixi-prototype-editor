@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { stroke, cellAt } from "../apps/studio/src/tools/tileStroke";
 import { test, expect } from "@playwright/test";
 import { blank, createTilemap, check, serializeScene } from "@orbit/core";
@@ -30,4 +31,50 @@ test("tile strokes interpolate, bound rectangles and respect fill barriers", () 
   const rect = stroke(m, "Rectangle", 7);
   rect.visit(2);
   expect([...rect.cells]).toEqual([2, 3, 6, 7]);
+});
+
+test.use({
+  launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
+});
+test("slice an image, fill the map and undo the entire fill", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/motion-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+  await page.getByText("+ Add Tilemap", { exact: true }).click();
+  const field = page.getByLabel("Sheet columns");
+  await field.fill("2");
+  await field.press("Tab");
+  await expect(page.locator(".palette canvas")).toHaveCount(2);
+  await page.getByRole("button", { name: "Tile 1", exact: true }).click();
+  await page.locator(".tools").getByText("Fill", { exact: true }).click();
+  const surface = page.getByLabel("Tile painting surface");
+  await surface.hover();
+  await expect(surface.locator("image")).toHaveCount(1);
+  await surface.click();
+  const cells = async () => {
+    const pending = page.waitForEvent("download");
+    await page.getByText("Export JSON").click();
+    return JSON.parse(
+      await readFile(await (await pending).path(), "utf8"),
+    ).items.at(-1).tilemap.cells;
+  };
+  expect(new Set(await cells())).toEqual(new Set(["1"]));
+  await page.getByTitle("Undo", { exact: true }).click();
+  expect(new Set(await cells())).toEqual(new Set([null]));
+  expect(errors).toEqual([]);
 });

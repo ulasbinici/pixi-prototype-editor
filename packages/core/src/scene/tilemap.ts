@@ -66,6 +66,14 @@ export function tileRegions(
   height: number,
 ): Region[] {
   if (a.frames) return a.frames;
+  if (
+    !Number.isInteger(m.across) ||
+    !Number.isInteger(m.down) ||
+    m.across <= 0 ||
+    m.down <= 0 ||
+    m.across * m.down > 4096
+  )
+    throw Error("Invalid tileset grid");
   const w = width / m.across,
     h = height / m.down;
   if (!Number.isInteger(w) || !Number.isInteger(h))

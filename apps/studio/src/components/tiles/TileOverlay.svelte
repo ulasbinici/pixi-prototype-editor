@@ -17,6 +17,15 @@
   });
   let draft: ReturnType<typeof stroke> | undefined;
   let pointer = -1;
+  const brush = $derived.by(() => {
+    if (editor.tiles.tool === "Eraser" || editor.tiles.tool === "Select")
+      return;
+    const frame = editor.tileRegions.find((f) => f.name === editor.tileFrame);
+    if (!frame) return;
+    const canvas = document.createElement("canvas");
+    editor.services.atlas.thumbnail(item.asset, frame)(canvas);
+    return canvas.toDataURL();
+  });
   let preview = $state("");
   function index(e: PointerEvent) {
     const rect = editor.stage.getBoundingClientRect();
@@ -27,7 +36,10 @@
     return cellAt(m, p.x + item.anchorX * w, p.y + item.anchorY * h);
   }
   function draw(indices: Iterable<number>) {
-    preview = Array.from(
+    preview = path(indices);
+  }
+  function path(indices: Iterable<number>) {
+    return Array.from(
       indices,
       (i) =>
         "M" + (i % m.columns) + " " + Math.floor(i / m.columns) + "h1v1h-1Z",
@@ -45,6 +57,7 @@
   }
   function move(e: PointerEvent) {
     const i = index(e);
+    editor.tiles.hover = i;
     if (!draft) draw(i < 0 ? [] : [i]);
     else if (pointer === e.pointerId) {
       draft.visit(i);
@@ -59,17 +72,13 @@
   function finish(e: PointerEvent) {
     if (!draft || pointer !== e.pointerId) return;
     draft.visit(index(e));
-    const value = editor.tiles.tool === "Eraser" ? null : editor.tileFrame;
-    if (value !== undefined) {
-      const cells = m.cells.slice();
-      let changed = false;
-      for (const i of draft.cells)
-        if (cells[i] !== value) {
-          cells[i] = value;
-          changed = true;
-        }
-      if (changed) editor.edit({ tilemap: { ...m, cells } });
-    }
+    if (editor.tiles.tool === "Select")
+      editor.tiles.selection = [...draft.cells];
+    else
+      editor.paintCells(
+        draft.cells,
+        editor.tiles.tool === "Eraser" ? null : editor.tileFrame,
+      );
     cancel();
   }
 </script>
@@ -85,15 +94,49 @@
   onpointerdown={start}
   onpointermove={move}
   onpointerleave={() => {
+    editor.tiles.hover = -1;
     if (!draft) cancel();
   }}
   onpointerup={finish}
   onpointercancel={cancel}
+  onlostpointercapture={cancel}
   ondblclick={(e) => e.stopPropagation()}
 >
+  {#if editor.tiles.grid}
+    <defs>
+      <pattern id="cellGrid" width="1" height="1" patternUnits="userSpaceOnUse">
+        <path
+          d="M0 1V0H1"
+          fill="none"
+          stroke="#c8eaff66"
+          stroke-width={1.6 / (m.size * editor.z)}
+        />
+      </pattern>
+    </defs>
+    <rect width={m.columns} height={m.rows} fill="url(#cellGrid)" />
+  {/if}
+  {#if editor.tiles.selection.length}<path
+      d={path(editor.tiles.selection)}
+      fill="#fbc86244"
+      stroke="#ffcf70"
+      stroke-width={1 / (m.size * editor.z)}
+    />{/if}
+  {#if brush && preview}
+    <defs>
+      <pattern
+        id="tileBrush"
+        width="1"
+        height="1"
+        patternUnits="userSpaceOnUse"
+      >
+        <image href={brush} width="1" height="1" preserveAspectRatio="none" />
+      </pattern>
+    </defs>
+    <path d={preview} fill="url(#tileBrush)" opacity="0.85" />
+  {/if}
   <path
     d={preview}
-    fill={editor.tiles.tool === "Eraser" ? "#ff647977" : "#61ffda66"}
+    fill={editor.tiles.tool === "Eraser" ? "#ff647977" : "#61ffda42"}
   />
 </svg>
 

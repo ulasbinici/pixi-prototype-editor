@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.10.2 · Tilemap Editor**
+**Current milestone: v0.10.3 · Tilemap Editor**
 
-**Next milestone: v0.10.3 · Grid and selection**
+**Next milestone: v0.10.4 · Layers and parallax**
 
 ## Completed
 
@@ -26,6 +26,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.10.0 | Tilemap data and PixiJS rendering | [Features](features.md) |
 | v0.10.1 | Tile palette and tileset settings | [Features](features.md) |
 | v0.10.2 | Brush, eraser, rectangle and flood fill | [Features](features.md) |
+| v0.10.3 | Tile grid, snapped drawing and cell selection | [Features](features.md) |
 
 ## Planned
 

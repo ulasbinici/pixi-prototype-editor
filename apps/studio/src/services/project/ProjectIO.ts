@@ -1,6 +1,7 @@
 import type { ModuleId } from "@orbit/core";
 import { remapReferences } from "@orbit/core";
 import {
+  tileRegions,
   serializeScene,
   buildProjectFiles,
   readProjectFiles as decodeProject,
@@ -159,6 +160,9 @@ export function createProjectIO({
         await readFile(new Blob([new Uint8Array(read(a.path))], { type })),
       );
       if (a.frames) validateRegions(a.frames, img.width, img.height);
+      for (const node of nodes)
+        if (node.asset === a.id && node.tilemap && !a.frames)
+          tileRegions(a, node.tilemap, img.width, img.height);
       replacements.set(a.id, key);
       a.id = key;
     }

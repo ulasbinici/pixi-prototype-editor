@@ -1936,3 +1936,68 @@ test("camera switching, path playback and zoom overrides in runtime", async ({
   }, entry.fileName);
   expect(result).toEqual({ id: "tracking", xs: [-210, -1710, -210], zoom: 2 });
 });
+
+test("paint atlas tiles, select cells, undo and render the exported map", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await openExample(page);
+  await page.getByText("+ Add Tilemap", { exact: true }).click();
+  const surface = page.getByLabel("Tile painting surface");
+  await expect(surface).toBeVisible();
+  await expect(page.locator(".palette canvas")).toHaveCount(6);
+  const box = await surface.boundingBox();
+  const unit = box.width / 40;
+  async function drag(x, y, u, v) {
+    await page.mouse.move(box.x + (x + 0.5) * unit, box.y + (y + 0.5) * unit);
+    await page.mouse.down();
+    await page.mouse.move(box.x + (u + 0.5) * unit, box.y + (v + 0.5) * unit, {
+      steps: 3,
+    });
+    await page.mouse.up();
+  }
+  const tool = (name) =>
+    page.locator(".tools").getByRole("button", { name, exact: true }).click();
+  await drag(1, 1, 6, 1);
+  await tool("Select");
+  await drag(1, 1, 2, 1);
+  await tool("Clear cells");
+  await tool("Deselect");
+  await tool("Tile grid");
+  await expect(surface.locator("pattern")).toHaveCount(0);
+  await tool("Rectangle");
+  await drag(3, 3, 5, 5);
+  await page.getByTitle("Undo", { exact: true }).click();
+  await tool("Eraser");
+  await drag(3, 1, 3, 1);
+  const pending = page.waitForEvent("download");
+  await page.getByTitle("Save project ZIP").click();
+  const data = unzipSync(await readFile(await (await pending).path()));
+  const item = JSON.parse(strFromU8(data["scene.json"])).items.at(-1);
+  expect(item.tilemap.cells.flatMap((x, i) => (x === null ? [] : [i]))).toEqual(
+    [44, 45, 46],
+  );
+  const entry = await openRuntime(page, data);
+  const tiles = await page.evaluate(async (file) => {
+    const { loadScene } = await import("./" + file);
+    const view = await loadScene("scene.json");
+    const children = view.nodes.get(view.scene.items.at(-1).id).children;
+    const result = children.map((n) => [n.x, n.y, n.width, n.height]);
+    view.destroy();
+    return result;
+  }, entry.fileName);
+  expect(tiles).toEqual([
+    [128, 32, 32, 32],
+    [160, 32, 32, 32],
+    [192, 32, 32, 32],
+  ]);
+  expect(errors).toEqual([]);
+});

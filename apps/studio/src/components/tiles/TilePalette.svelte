@@ -12,10 +12,37 @@
         onclick={() => {
           editor.openTiles();
           editor.tiles.tool = tool;
+          editor.tiles.selection = [];
         }}
       >
         {tool}
       </button>{/each}
+    <button
+      aria-pressed={editor.tiles.grid}
+      onclick={() => (editor.tiles.grid = !editor.tiles.grid)}
+    >
+      Tile grid
+    </button>
+    {#if editor.tiles.selection.length}
+      <button
+        onclick={() =>
+          editor.paintCells(editor.tiles.selection, editor.tileFrame)}
+      >
+        Paint {editor.tiles.selection.length}
+      </button><button
+        onclick={() => editor.paintCells(editor.tiles.selection, null)}
+      >
+        Clear cells
+      </button><button onclick={() => (editor.tiles.selection = [])}>
+        Deselect
+      </button>
+    {:else if editor.tiles.hover >= 0}
+      <small>
+        {editor.tiles.hover % editor.obj.tilemap.columns}, {Math.floor(
+          editor.tiles.hover / editor.obj.tilemap.columns,
+        )}
+      </small>
+    {/if}
   </div>
   <div class="palette">
     {#each editor.tileRegions as region (region.name)}
@@ -38,6 +65,8 @@
 
 <style>
   .tools {
+    align-items: center;
+    flex-wrap: wrap;
     display: flex;
     gap: 5px;
     padding: 7px 12px 0;

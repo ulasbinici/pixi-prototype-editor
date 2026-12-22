@@ -52,7 +52,7 @@
       style:transform={"translate(" + editor.px + "px," + editor.py + "px)"}
     >
       <div class="host" bind:this={editor.host}></div>
-      {#if editor.grid && !editor.preview}<div
+      {#if editor.grid && !editor.preview && !painting}<div
           class="grid"
           style:background-size={64 * editor.z + "px " + 64 * editor.z + "px"}
         ></div>{/if}

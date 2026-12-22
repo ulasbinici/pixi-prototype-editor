@@ -124,3 +124,13 @@ Choose Scene → Camera 2D → Add camera. Set a fixed center or follow a target
 Add camera creates a container with a Camera 2D component. Attach camera adds it to an existing object. Removing a component preserves its owner. Use Scene → Active camera or Make active on a camera. The selected camera and the active camera may differ. One camera renders at a time.
 
 Select a camera by its hierarchy row or viewport icon. Drag its center to move it, or drag any corner to zoom about the center at a fixed aspect ratio. Choose Object transform for motion paths and position keys. Follow uses the target pivot and world-space offsets instead. Studio upgrades legacy scene cameras when opening projects. See [Camera Lab](example-projects/camera-lab/README.md).
+
+## v0.10.0–3 · Tilemap drawing
+
+1. Open [Space Example](example-projects/space-example/) and choose **+ Add Tilemap** in Hierarchy. With no image selected, the first atlas (Space Kit here) becomes the tileset. For a blank project, import a PNG, WebP or atlas first.
+2. Set the tileset, map columns, rows and square tile size in Inspector. For a uniform PNG or WebP sheet, set Sheet columns and Sheet rows to the number of source tiles. Both dimensions must divide evenly. Changing a painted tileset or shrinking the map asks before discarding cells.
+3. Pick a tile in Tile Palette. Use Brush for strokes, Eraser to clear, Rectangle for a filled box, or Fill for four-connected cells of the same type. One pointer gesture is one undo step.
+4. Use Select and drag across cells. Choose a tile and click Paint, or clear the selection with Clear cells or Delete. Deselect releases the selection. Grid visibility is independent of cell snapping.
+5. Switch to Assets to manipulate the map as an object. Reopen Tile Palette to resume painting. Play hides the editing overlay. Save the project to retain textures and atlas metadata.
+
+The first release accepts up to 65,536 map cells and 4,096 slices per regular image. These are data limits, not performance targets. Each occupied cell uses a PixiJS Sprite with a shared frame texture. Profiling dense levels, parallax, collision metadata and the dedicated level example remain future work.

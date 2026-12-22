@@ -66,6 +66,7 @@
       }))
     )
       return;
+    editor.tiles.selection = [];
     editor.edit({ asset, tilemap: next }, id);
     if (reset) editor.tiles.frame = "";
   }

@@ -546,6 +546,8 @@ export function createSession() {
     time = 0;
   }
   function select(id = "") {
+    tiles.selection = [];
+    tiles.hover = -1;
     soundId = "";
     adding = false;
     selection = id ? [id] : [];
@@ -599,6 +601,8 @@ export function createSession() {
     ),
   );
   function activate(next: ReturnType<typeof workspace>[], index: number) {
+    tiles.selection = [];
+    tiles.hover = -1;
     const current = next[index];
     slots = next;
     activeScene = index;
@@ -1037,7 +1041,33 @@ export function createSession() {
       update,
       choose,
     );
+  function paintCells(
+    indices: Iterable<number>,
+    value: string | null | undefined,
+  ) {
+    if (
+      !obj?.tilemap ||
+      value === undefined ||
+      blocked(obj) ||
+      !obj.visible ||
+      preview
+    )
+      return;
+    const m = obj.tilemap,
+      cells = m.cells.slice();
+    let changed = false;
+    for (const i of indices)
+      if (i >= 0 && i < cells.length && cells[i] !== value) {
+        cells[i] = value;
+        changed = true;
+      }
+    if (changed) edit({ tilemap: { ...m, cells } });
+  }
   function remove() {
+    if (tab === "Tiles" && obj?.tilemap && tiles.selection.length) {
+      paintCells(tiles.selection, null);
+      return;
+    }
     if (activeSound) {
       saveSound(activeSound, true);
       return;
@@ -1220,7 +1250,13 @@ export function createSession() {
   const bitmap = $derived(s.fonts?.find((f) => f.page && f.id === sheetId));
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
-  const tiles = $state({ frame: "", tool: "Brush" as TileTool });
+  const tiles = $state({
+    grid: true,
+    hover: -1,
+    selection: [] as number[],
+    frame: "",
+    tool: "Brush" as TileTool,
+  });
   const tileRegions = $derived.by(() => {
     if (!obj?.tilemap || !sourceAsset) return [];
     const t = assets.textures.get(obj.asset);
@@ -2438,6 +2474,7 @@ export function createSession() {
     },
     tiles,
     openTiles,
+    paintCells,
     get tileRegions() {
       return tileRegions;
     },

@@ -11,6 +11,7 @@
   } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
+  const tiles = $derived(editor.tab === "Tiles" && editor.obj?.tilemap);
 </script>
 
 <div class="bar">
@@ -73,20 +74,23 @@
     >
       F
     </button>
-    <button
-      title="Snap to 64px grid"
-      class={{ active: editor.snap }}
-      onclick={() => {
-        editor.snap = !editor.snap;
-        if (editor.snap) editor.grid = true;
-      }}
-    >
-      <Magnet />
-    </button>
+    {#if tiles}<small>Snap · {tiles.size}px</small>{:else}<button
+        title="Snap to 64px grid"
+        class={{ active: editor.snap }}
+        onclick={() => {
+          editor.snap = !editor.snap;
+          if (editor.snap) editor.grid = true;
+        }}
+      >
+        <Magnet />
+      </button>{/if}
     <button
       title="Grid"
-      class={{ active: editor.grid }}
-      onclick={() => (editor.grid = !editor.grid)}
+      class={{ active: tiles ? editor.tiles.grid : editor.grid }}
+      onclick={() => {
+        if (tiles) editor.tiles.grid = !editor.tiles.grid;
+        else editor.grid = !editor.grid;
+      }}
     >
       <Grid2X2 />
     </button><i></i>

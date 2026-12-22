@@ -79,3 +79,7 @@ Studio, Svelte 5 context ile her editör örneğine ayrı bir oturum sağlar. Pa
 ## v0.7.5 · Component SDK
 
 `@orbit/sdk` kayıt ve şema işlemlerini yönetir. Monaco TypeScript worker, proje kodunu çalıştırmadan statik alanları çıkarır. Run sırasında onaylanan scriptler izole bir worker içinde çalışır. Bağımsız oynatıcı script yüklemez. [SDK rehberi](packages/sdk/README.md) desteklenen API’yi açıklar.
+
+## Tilemap drawing · v0.10.0–3
+
+A tilemap references an existing scene asset. Its row-major cells store atlas names or zero-based slice indices as strings, with null for empty cells. Studio tracks grid visibility and selection separately. Runtime uses native PixiJS containers and sprites and shares each frame texture within a map. Evaluate an optional tile renderer after profiling dense levels.
