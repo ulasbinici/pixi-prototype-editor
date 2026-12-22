@@ -63,7 +63,7 @@
       <SoundOverlay />
       {#if painting}{#key editor.obj?.id}<TileOverlay
           />{/key}{:else if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathOverlay
-        />{:else if !cameraOf(editor.obj) || !editor.obj.group}<TransformGizmos
+        />{:else if !cameraOf(editor.obj) || !editor.obj?.group}<TransformGizmos
         />{/if}
       <TextOverlay />
       {#if !editor.s.items.length && !editor.s.audioClips?.length && editor.ready}<div

@@ -58,7 +58,7 @@ The session coordinates reactive state and commands. Start with these files unde
 | [Runtime](../packages/runtime/src/index.ts) | `player/project.ts`, `player/loadScene.ts`, `player/player.ts`, `animation/timeline.ts` | `loadProjectScene` selects a project scene. `loadScene` builds the Pixi player and drives playback |
 | Runtime | `components/spine.ts`, `audio/audio.ts` | Rig loading and display, audio decoding and playback |
 
-Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` and `renderer/pose.ts` for resource creation and display updates.
+Runtime mounts, resets and disposes parallax wrappers in `components/native.ts` around the camera pass. Runtime also owns `assets/fonts.ts`, `assets/texture.ts`, `components/text.ts` and `renderer/pose.ts` for resource creation and display updates.
 
 ## Useful traces
 

@@ -1,9 +1,10 @@
+import { mountComponents } from "../components/native";
 import { cameraOf } from "@orbit/core";
 import { renderTiles } from "../components/tilemap";
 import {
   activeCamera,
   cameraPose,
-  nativeProps,
+  type Parallax,
   upgradeNative,
 } from "@orbit/core";
 import { createRope } from "../components/rope";
@@ -48,24 +49,6 @@ export function player(
     s = structuredClone(s);
     upgradeNative(s);
   }
-  const scrolling: Array<(dx: number, dy: number) => void> = [];
-  function layerParent(item: Item, parent: Container) {
-    const props = nativeProps(item, "orbit.parallax");
-    if (!props) return parent;
-    const layer = parent.addChild(new Container());
-    scrolling.push((dx, dy) => {
-      const origin = parent.toLocal({ x: 0, y: 0 }, container);
-      const point = parent.toLocal(
-        {
-          x: dx * (1 - props.factorX) + props.offsetX,
-          y: dy * (1 - props.factorY) + props.offsetY,
-        },
-        container,
-      );
-      layer.position.set(point.x - origin.x, point.y - origin.y);
-    });
-    return layer;
-  }
   const ownedTiles: Texture[] = [];
   const regions = new Map<string, Map<string, Texture>>();
   for (const a of s.assets)
@@ -75,6 +58,7 @@ export function player(
       regions.set(a.id, new Map());
     }
   const container = new Container();
+  const components = mountComponents(container);
   const sprites = new Map<string, Sprite>();
   const ropes = new Map<string, ReturnType<typeof createRope>>();
   const states = new Map<string, Item>();
@@ -136,19 +120,21 @@ export function player(
     )
       throw Error("Missing texture: " + i.name);
     if (i.rope) ropes.set(i.id, createRope(i, texture));
-    const p = layerParent(i, parent).addChild(
-      i.tilemap
-        ? renderTiles(i, atlas!, texture!, ownedTiles)
-        : i.rope
-          ? ropes.get(i.id)!.mesh
-          : i.group
-            ? new Container()
-            : i.shape
-              ? new Graphics()
-              : i.text !== undefined
-                ? makeText(i)
-                : (skeleton ?? animated ?? new Sprite(texture!)),
-    );
+    const p = components
+      .layerParent(i, parent)
+      .addChild(
+        i.tilemap
+          ? renderTiles(i, atlas!, texture!, ownedTiles)
+          : i.rope
+            ? ropes.get(i.id)!.mesh
+            : i.group
+              ? new Container()
+              : i.shape
+                ? new Graphics()
+                : i.text !== undefined
+                  ? makeText(i)
+                  : (skeleton ?? animated ?? new Sprite(texture!)),
+      );
     pose(p, i);
     nodes.set(i.id, p);
     if (p instanceof Sprite) sprites.set(i.id, p);
@@ -176,8 +162,13 @@ export function player(
   const zooms = new Map<string, number>();
   function applyCamera(
     enabled = true,
-    override?: { id?: string; zooms: Map<string, number> },
+    override?: {
+      id?: string;
+      zooms: Map<string, number>;
+      parallax?: Map<string, Parallax>;
+    },
   ) {
+    components.reset();
     const item = override?.id ? activeCamera(s, override.id) : current;
     if (!item && !s.camera) return;
     const c = cameraOf(item);
@@ -197,10 +188,11 @@ export function player(
       : { x: 0, y: 0, zoom: 1 };
     container.position.set(pose.x, pose.y);
     container.scale.set(pose.zoom);
-    for (const scroll of scrolling)
-      scroll(
+    if (enabled)
+      components.update(
         (s.width / 2 - pose.x) / pose.zoom - s.width / 2,
         (s.height / 2 - pose.y) / pose.zoom - s.height / 2,
+        override?.parallax,
       );
   }
   function sync(t = timeline.time()) {
@@ -257,6 +249,7 @@ export function player(
     destroy() {
       timeline.kill();
       for (const layer of layers.values()) layer.detachAll();
+      components.dispose();
       container.destroy({ children: true });
       for (const texture of ownedTiles) texture.destroy(false);
       for (const frames of regions.values())

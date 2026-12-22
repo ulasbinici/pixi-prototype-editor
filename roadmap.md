@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.10.10 · Camera component**
+**Current milestone: v0.10.11 · Runtime component lifecycle**
 
-**Next milestone: v0.10.11 · Runtime component lifecycle**
+**Next milestone: v0.10.12 · Script component access**
 
 ## Completed
 
@@ -34,12 +34,12 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.10.8 | Component Inspector and actions | [Features](features.md) |
 | v0.10.9 | Parallax component | [Features](features.md) |
 | v0.10.10 | Camera component | [Features](features.md) |
+| v0.10.11 | Runtime component lifecycle | [Features](features.md) |
 
 ## Planned
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.10.11 | Runtime component lifecycle | Mount, update and dispose. |
 | v0.10.12 | Script component access | Read and change runtime values. |
 | v0.10.13 | Package Manager component catalog | Discover provided types. |
 | v0.10.14 | Component example and migration tests | Verify older files. |
