@@ -228,3 +228,11 @@ Oynatıcı hedef uygulamanın tuval boyutunu ve arka planını değiştirmez. Bu
 
 - [Özellikler ve geliştirme sırası](features.md)
 - [Teknoloji önerileri ve açık kararlar](tachstach.md)
+
+## Package Manager and developer exports
+
+Open Package Manager beside File to see the core libraries and optional providers. Enable a provider to retain it even without assets. Expand Required entries to locate resources across all scenes. Remove the resources before disabling the provider. Studio loads supported modules locally and never runs npm.
+
+Save a project folder to synchronize package.json. Use File → Export Developer ZIP for a Vite player with a local copy of Core and Runtime. Review package.json, then run `npm install`, `npm run dev` and `npm run build` in the extracted directory. The player loads the active scene and plays its visual timeline and audio. Project scripts remain data. Add custom application logic in src/main.ts. Re-export to regenerate providers when module selection changes.
+
+For custom players, load the scene before initializing the Pixi application so Spine can register its render pipe. If a renderer already exists, call `attachSpinePipe(app.renderer)` after loading a Spine scene and before rendering it.

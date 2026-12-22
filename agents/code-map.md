@@ -96,3 +96,5 @@ Core `project/modules.ts` owns supported module IDs and usage inference. Project
 Runtime `plugins.ts` caches concurrent loads and allows retries. Only `providers.ts` selects package imports. Never resolve code from user-supplied module IDs or URLs.
 
 Studio `components/layout/PackageManager.svelte` shows the project catalog, filters and required resources. EditorSession owns manual choices across scene switches.
+
+- `apps/studio/src/services/project/DeveloperExport.ts` generates the standalone Vite workspace and selects providers for the project.

@@ -8,7 +8,7 @@ import {
 } from "@orbit/core";
 import { runtimePlugins } from "../plugins";
 import type { SkeletonData } from "@esotericsoftware/spine-pixi-v8";
-import { Container, Texture } from "pixi.js";
+import { Container, Texture, type Renderer } from "pixi.js";
 export type Resource = { data: SkeletonData; dispose: () => void };
 export async function readRig(
   path: string,
@@ -93,6 +93,18 @@ export async function readRig(
     dispose();
     throw e;
   }
+}
+
+/** Pixi registers pipes at init. Attach Spine when a renderer predates the plugin. */
+export function attachSpinePipe(renderer: Renderer) {
+  const { SpinePipe } = runtimePlugins.get("spine");
+  const pipes = renderer.renderPipes as typeof renderer.renderPipes & {
+    spine?: InstanceType<typeof SpinePipe>;
+  };
+  if (pipes.spine) return;
+  const pipe = new SpinePipe(renderer);
+  pipes.spine = pipe;
+  renderer.runners.destroy.add(pipe);
 }
 
 export function rigNode(data: SkeletonData, i: Item, a: Asset, debug = false) {

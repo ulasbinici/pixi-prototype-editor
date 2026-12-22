@@ -1,0 +1,54 @@
+import { test, expect } from "@playwright/test";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { unzipSync, strFromU8 } from "fflate";
+import { build } from "vite";
+test.use({
+  launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
+});
+test("Package Manager controls standalone build dependencies", async ({
+  page,
+}, info) => {
+  test.setTimeout(60000);
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  for (const audio of [false, true]) {
+    await page.getByRole("button", { name: "Package Manager" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByPlaceholder("Search packages").fill("audio");
+    if (audio) await dialog.getByText("Enable Audio").click();
+    await expect(
+      dialog.getByText(audio ? "Disable Audio" : "Enable Audio"),
+    ).toBeVisible();
+    await dialog.getByLabel("Close").click();
+    await page.locator("summary").filter({ hasText: "File" }).click();
+    const event = page.waitForEvent("download");
+    await page.getByText("Export Developer ZIP").click();
+    const files = unzipSync(await readFile(await (await event).path()));
+    const deps = JSON.parse(strFromU8(files["package.json"])).dependencies;
+    expect(Boolean(deps["@pixi/sound"])).toBe(audio);
+    expect(deps["@esotericsoftware/spine-pixi-v8"]).toBeUndefined();
+    const root = info.outputPath(audio ? "audio" : "lite");
+    for (const [path, data] of Object.entries(files)) {
+      const dest = join(root, path);
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, data);
+    }
+    const result = await build({
+      root,
+      logLevel: "error",
+      build: { write: false },
+    });
+    const ids = result.output
+      .flatMap((chunk) => Object.keys(chunk.modules ?? {}))
+      .join(" ")
+      .replaceAll("\\", "/");
+    expect(ids.includes("@pixi/sound")).toBe(audio);
+    expect(ids).not.toContain("@esotericsoftware");
+  }
+});

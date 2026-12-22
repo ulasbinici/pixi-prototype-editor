@@ -508,6 +508,24 @@ export function createSession() {
       saving = false;
     }
   }
+  async function exportDeveloperProject() {
+    fileMenu.open = false;
+    try {
+      const files = projectFiles(
+        workspaces.map((w) => w.doc),
+        activeScene,
+        sources,
+        { name: "demo.project.orbit", paths: workspaces.map((w) => w.path) },
+        enabled,
+        packageJson,
+      );
+      const { exportDeveloper } =
+        await import("../services/project/DeveloperExport");
+      exportDeveloper(files);
+    } catch (e) {
+      folderError(e);
+    }
+  }
   function saveCurrent() {
     if (folder) void saveFolder();
     else saveProject();
@@ -2348,6 +2366,7 @@ export function createSession() {
     chooseFolder,
     importDirectory,
     saveFolder,
+    exportDeveloperProject,
     saveCurrent,
     stop,
     select,

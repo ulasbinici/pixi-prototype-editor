@@ -4,7 +4,7 @@ import { Application } from "pixi.js";
 import { createAssetManager } from "@orbit/runtime";
 import { type FontAsset } from "@orbit/core";
 import { zipSync } from "fflate";
-import { readRig, rigNode } from "@orbit/runtime";
+import { readRig, rigNode, attachSpinePipe } from "@orbit/runtime";
 import { playback, type Asset } from "@orbit/core";
 import { sprite } from "@orbit/core";
 import { saveBlob, readFile } from "../project/files";
@@ -71,6 +71,7 @@ export function createAssets(app: Application) {
       async (key) => (raw[key] = await read(key)),
     );
     const a: Asset = { id, name, path, spine: res.rig };
+    attachSpinePipe(app.renderer);
     const { root } = rigNode(res.data, rigItem(a, 0, 0), a);
     try {
       root.scale.set(

@@ -38,5 +38,8 @@
     >
       Download ZIP
     </button>
+    <button onclick={editor.exportDeveloperProject}>
+      Export Developer ZIP
+    </button>
   </div>
 </details>
