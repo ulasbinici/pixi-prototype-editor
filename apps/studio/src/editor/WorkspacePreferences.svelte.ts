@@ -71,6 +71,7 @@ export function createPreferences() {
     return grid[axis] + Math.round((value - grid[axis]) / step) * step;
   }
   return {
+    layout: {} as Partial<Record<string, number>>,
     get prefs() {
       return prefs;
     },

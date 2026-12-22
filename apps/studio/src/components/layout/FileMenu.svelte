@@ -1,4 +1,5 @@
 <script lang="ts">
+  import WorkspaceTools from "./WorkspaceTools.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   import { commands } from "$editor/Commands";
   import { Check } from "lucide-svelte";
@@ -152,6 +153,7 @@
     {/each}
   </div>
 {/if}
+<WorkspaceTools {menus} {close} />
 {#if building}<BuildSettings close={() => (building = false)} />{/if}
 {#if settings}<GridSettings close={() => (settings = false)} />{/if}
 

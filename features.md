@@ -200,3 +200,11 @@ File → Build Web Game… previews or exports one selected scene. Project ZIP r
 - Use Project for package management, Web builds and developer exports. New and Close Project return to a blank workspace after confirmation when there are unsaved edits.
 
 The hierarchy reveals a selected object through collapsed ancestors and scrolls only the list. Scenes with at least 100 items start with groups collapsed. The group control beside the scene name expands or collapses the tree.
+
+## Studio workspace · v0.16.16–20
+
+- View → Show Rulers. Drag a guide out of either ruler, double-click to set a world coordinate or delete it, or drag it back to the ruler. Guides belong to an open scene and expire when the project closes. Snap to Guides targets the moving pivot. Smart Guides align edges and centers. Hold Alt while dragging to bypass snapping.
+- Settings → Select Parent Groups picks the outermost group. Alt-click reaches a child. Ignore Tile Layers passes through tilemaps. Marquee Fully Inside selects only enclosed bounds.
+- The Inspector selection section edits alpha, tint and blend across unlocked roots. Distribute X/Y spaces three or more centers evenly between the two outer centers. The active object keeps its own controls below.
+- Right-click the scene for selection commands. View filters camera, emitter and sound markers independently.
+- Ctrl/Cmd K opens command search. Settings → Keyboard Shortcuts adds Alt + Shift + letter bindings alongside defaults. Window → Saved Layouts stores panel dimensions and the active footer tab locally. Reset Layout leaves named layouts intact.

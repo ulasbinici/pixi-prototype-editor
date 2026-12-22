@@ -8,8 +8,16 @@
       sizes = {};
       set("left");
     }
+    function restore() {
+      sizes = { ...editor.preferences.layout };
+      set("left", sizes.left);
+    }
+    window.addEventListener("orbit-restore-layout", restore);
     window.addEventListener("orbit-reset-layout", reset);
-    return () => window.removeEventListener("orbit-reset-layout", reset);
+    return () => {
+      window.removeEventListener("orbit-reset-layout", reset);
+      window.removeEventListener("orbit-restore-layout", restore);
+    };
   });
   const editor = useEditor();
   let { children }: { children: Snippet } = $props();
@@ -24,6 +32,9 @@
     }
   }
   let sizes = $state(load());
+  $effect(() => {
+    editor.preferences.layout = { ...sizes };
+  });
   let width = $state(1280),
     height = $state(641);
   function set(id: string, value?: number) {

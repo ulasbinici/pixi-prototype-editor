@@ -175,6 +175,10 @@ export function commands(
       },
     ],
     Settings: [
+      {
+        label: "Keyboard Shortcuts…",
+        run: () => window.dispatchEvent(new Event("orbit-shortcuts")),
+      },
       { label: "Grid & Snapping…", run: settings },
       {
         label: "Select Parent Groups",
@@ -194,6 +198,15 @@ export function commands(
       },
     ],
     Window: [
+      {
+        label: "Command Palette…",
+        shortcut: "Ctrl K",
+        run: () => window.dispatchEvent(new Event("orbit-palette")),
+      },
+      {
+        label: "Saved Layouts…",
+        run: () => window.dispatchEvent(new Event("orbit-layouts")),
+      },
       { label: "Project Browser", run: () => (e.tab = "Assets") },
       { label: "Timeline", run: () => (e.tab = "Timeline") },
       { label: "Console", run: () => (e.tab = "Console") },

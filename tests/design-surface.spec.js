@@ -262,3 +262,97 @@ test("scene context menu targets the object under the pointer", async ({
   await actions.getByText("Frame All").click();
   await expect(actions).toHaveCount(0);
 });
+
+test("palette, shortcut and named panel layout survive a reload", async ({
+  page,
+}) => {
+  await page.keyboard.press("Control+k");
+  const query = page.getByLabel("Search commands");
+  await query.fill("Show Rulers");
+  await query.press("Enter");
+  await expect(page.locator(".ruler")).toHaveCount(2);
+  await menu(page, "Settings", "Keyboard Shortcuts…");
+  await page.getByLabel("Shortcut for Show Rulers").press("Alt+Shift+H");
+  await page.getByRole("dialog").getByText("Done", { exact: true }).click();
+  const divider = await page
+    .getByRole("button", { name: "Resize Inspector" })
+    .boundingBox();
+  await page.mouse.move(divider.x + 2, divider.y + 80);
+  await page.mouse.down();
+  await page.mouse.move(divider.x - 48, divider.y + 80, { steps: 5 });
+  await page.mouse.up();
+  const savedWidth = (await page.locator(".right").boundingBox()).width;
+  await menu(page, "Window", "Timeline");
+  await menu(page, "Window", "Saved Layouts…");
+  await page.getByLabel("Layout name").fill("Animation");
+  await page.getByText("Save layout", { exact: true }).click();
+  await page.reload();
+  await expect(page.getByTitle("New scene")).toBeEnabled();
+  await page.keyboard.press("Alt+Shift+H");
+  await expect(page.locator(".ruler")).toHaveCount(0);
+  await menu(page, "Window", "Reset Layout");
+  await expect(page.locator(".right")).not.toHaveCSS(
+    "width",
+    savedWidth + "px",
+  );
+  await menu(page, "Window", "Saved Layouts…");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Animation/ })
+    .click();
+  await expect(page.locator(".right")).toHaveCSS("width", savedWidth + "px");
+  await expect(page.locator(".bottom .tabs .chosen")).toHaveText("Timeline");
+});
+
+test("drag snaps the object pivot to a ruler and Alt bypasses alignment", async ({
+  page,
+}) => {
+  await open(page, "browser-lab");
+  await menu(page, "View", "Show Rulers");
+  const ruler = await page.locator(".ruler.horizontal").boundingBox();
+  const stage = await page.locator(".stage").boundingBox();
+  const x = stage.x + stage.width / 2;
+  const y = stage.y + stage.height / 2;
+  await page.mouse.move(x, ruler.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 80, { steps: 4 });
+  await page.mouse.up();
+  const guide = await page.locator(".guide").boundingBox();
+  const target = guide.y + guide.height / 2;
+  await page.mouse.move(x + 12, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 12, target - 4, { steps: 4 });
+  const bounds = page.locator(".stage .bounds").first();
+  const center = async () => {
+    const b = await bounds.boundingBox();
+    return b.y + b.height / 2;
+  };
+  await expect
+    .poll(async () => Math.abs((await center()) - target))
+    .toBeLessThan(1);
+  await page.keyboard.down("Alt");
+  await page.mouse.move(x + 12, target - 5);
+  await expect
+    .poll(async () => Math.abs((await center()) - target))
+    .toBeGreaterThan(3);
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+});
+
+test("smart alignment follows another object and clears on release", async ({
+  page,
+}) => {
+  await open(page, "browser-lab");
+  await menu(page, "Edit", "Duplicate");
+  await menu(page, "View", "Smart Guides");
+  const b = await page.locator(".stage .bounds").first().boundingBox();
+  const stage = await page.locator(".stage").boundingBox();
+  await page.mouse.move(b.x + b.width / 2 + 10, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width + 100, stage.y + stage.height / 2 + 2, {
+    steps: 5,
+  });
+  await expect(page.locator(".smart").first()).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator(".smart")).toHaveCount(0);
+});

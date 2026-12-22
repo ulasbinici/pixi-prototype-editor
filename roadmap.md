@@ -2,18 +2,16 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.16.19 · Context tools**
+**Current milestone: v0.16.20 · Workspace**
 
-**Next milestone: v0.16.20 · Workspace**
+**Next milestone: To be planned**
 
 ## Completed
 
+- v0.16.20 · Workspace · Command palette, keyboard customization and named layouts
 - v0.16.19 · Context tools · Context menus, smart guides and gizmo filters
-
 - v0.16.18 · Multi-edit · Shared inspector values and distribution tools
-
 - v0.16.17 · Selection refinement · More selection modes for nested groups and tile layers
-
 - v0.16.16 · Guides · Drag from rulers, edit coordinates and snap to guides
 
 - v0.17.3 · Shared script clock, audio cue playback and direct events. Camera Lab, Component Lab, Gameplay Lab, Skybridge Creek and Night Relay use grouped APIs.
@@ -100,8 +98,7 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.16.20 | Workspace | Command palette, keyboard customization and named layouts |
-| Backlog | Editor productivity | Physical media folders, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
+| Backlog | Editor productivity | Physical media folders, hierarchy menus, component clipboard, docking, Inspector consistency and more particle behaviors |
 | Backlog | Optional hosting integration | Hosted projects and share links remain out of scope for local builds |
 | Later | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
 | Later | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |
