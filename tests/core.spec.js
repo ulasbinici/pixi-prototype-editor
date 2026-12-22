@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import {
+  syncPackage,
   loadFolderFiles,
   readProjectFiles,
   serializeScene,
@@ -46,4 +47,21 @@ test("module declarations accept only supported IDs", () => {
   expect(() => parseProjectManifest({ ...base, modules: ["unknown"] })).toThrow(
     /module/,
   );
+});
+
+test("package sync preserves developer scripts and overrides", () => {
+  const a = syncPackage(
+    { scripts: { dev: "custom" }, dependencies: { other: "1" } },
+    ["audio", "spine"],
+  );
+  a.dependencies["@pixi/sound"] = "custom";
+  const b = syncPackage(a, []);
+  expect(b.dependencies).toEqual({
+    "pixi.js": "^8.24.0",
+    gsap: "^3.15.1",
+    other: "1",
+    "@pixi/sound": "custom",
+  });
+  expect(b.scripts.dev).toBe("custom");
+  expect(syncPackage(b, [])).toEqual(b);
 });

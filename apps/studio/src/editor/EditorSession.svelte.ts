@@ -415,6 +415,7 @@ export function createSession() {
       if (self.MonacoEnvironment)
         (await import("../scripting/ide")).resetModels();
       enabled = loaded.enabled;
+      packageJson = loaded.packageJson;
       sources = loaded.scripts;
       scriptStatus = "";
       scriptTabs = [];
@@ -466,8 +467,9 @@ export function createSession() {
             if (!file) throw Error("Missing " + path);
             return new Uint8Array(await file.arrayBuffer());
           },
-          Array.from(paths.keys()).filter((k) =>
-            /^scripts\/[A-Za-z_]\w*\.ts$/.test(k),
+          Array.from(paths.keys()).filter(
+            (k) =>
+              k === "package.json" || /^scripts\/[A-Za-z_]\w*\.ts$/.test(k),
           ),
           manifestName(paths.keys()),
         );
@@ -495,6 +497,7 @@ export function createSession() {
           ? true
           : { name, paths: workspaces.map((w) => w.path) },
         enabled,
+        packageJson,
       );
       const written = await writeFolder(dest, files);
       folder = dest;
@@ -542,6 +545,7 @@ export function createSession() {
   }
   let slots = $state.raw([workspace(blank())]);
   let activeScene = $state(0);
+  let packageJson: Record<string, unknown> | undefined;
   let enabled = $state.raw<ModuleId[]>([]);
   let packagesOpen = $state(false);
   const packageRows = $derived.by(() => {
@@ -626,6 +630,7 @@ export function createSession() {
         workspaces.map((w) => w.doc),
         sources,
         enabled,
+        packageJson,
       );
     } catch (e) {
       error(e);

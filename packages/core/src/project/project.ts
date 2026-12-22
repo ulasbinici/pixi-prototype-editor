@@ -1,3 +1,4 @@
+import { record, syncPackage, type PackageData } from "./dependencies";
 import { parseModules, activeModules, type ModuleId } from "./modules";
 import type { Scene } from "../scene/model";
 import { check } from "../scene/validate";
@@ -25,7 +26,7 @@ export function validateProjectPaths(paths: string[]) {
       typeof path !== "string" ||
       (!orbitManifest.test(path) &&
         !orbitScene.test(path) &&
-        !/^(?:project\.json|scripts\/[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)?[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
+        !/^(?:package\.json|project\.json|scripts\/[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)?[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
           path,
         ))
     )
@@ -83,6 +84,7 @@ export function buildProjectFiles(
   scripts: Record<string, string>,
   folder: boolean | { name: string; paths: string[] } = false,
   enabled: ModuleId[] = [],
+  packageJson?: PackageData,
 ) {
   if (!Number.isInteger(active) || !scenes[active])
     throw Error("Invalid active scene");
@@ -110,7 +112,12 @@ export function buildProjectFiles(
     }
   });
   const modules = activeModules(scenes, enabled);
-  if (folder || scenes.length > 1 || modules.length)
+  if (folder || scenes.length > 1 || modules.length || packageJson) {
+    files["package.json"] = encode(
+      JSON.stringify(syncPackage(packageJson, modules), null, 2) + "\n",
+    );
+  }
+  if (files["package.json"])
     files[named?.name ?? "project.json"] = encode(
       JSON.stringify(
         {
@@ -202,6 +209,9 @@ export async function readProjectFiles(
     scripts,
     sceneFiles,
     enabled,
+    packageJson: files["package.json"]
+      ? record(JSON.parse(decode(files["package.json"])))
+      : undefined,
     modules: activeModules(scenes, enabled),
   };
 }

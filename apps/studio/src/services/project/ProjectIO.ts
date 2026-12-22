@@ -61,6 +61,7 @@ export function createProjectIO({
     scripts: Record<string, string>,
     folder: boolean | { name: string; paths: string[] } = false,
     enabled: ModuleId[] = [],
+    packageJson?: Record<string, unknown>,
   ) {
     return buildProjectFiles(
       (s) => sceneFiles(s, true),
@@ -69,6 +70,7 @@ export function createProjectIO({
       scripts,
       folder,
       enabled,
+      packageJson,
     );
   }
   function download(
@@ -77,9 +79,17 @@ export function createProjectIO({
     scenes: Scene[] = [s],
     scripts: Record<string, string> = {},
     enabled: ModuleId[] = [],
+    packageJson?: Record<string, unknown>,
   ) {
     const files = zip
-      ? projectFiles(scenes, scenes.indexOf(s), scripts, false, enabled)
+      ? projectFiles(
+          scenes,
+          scenes.indexOf(s),
+          scripts,
+          false,
+          enabled,
+          packageJson,
+        )
       : sceneFiles(s, false);
     saveBlob(
       zip ? s.name + ".zip" : "scene.json",

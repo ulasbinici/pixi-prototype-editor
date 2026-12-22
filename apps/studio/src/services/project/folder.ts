@@ -35,7 +35,9 @@ export async function openFolder(handle: Directory): Promise<Folder> {
   const names: string[] = [];
   for await (const f of handle.values())
     if (f.kind === "file") names.push(f.name);
-  const scripts: string[] = [];
+  const scripts: string[] = names.includes("package.json")
+    ? ["package.json"]
+    : [];
   try {
     const dir = (await handle.getDirectoryHandle("scripts")) as Directory;
     for await (const f of dir.values())

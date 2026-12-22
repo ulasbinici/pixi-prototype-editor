@@ -58,3 +58,7 @@ On Run, Studio compiles enabled bindings, resolves defaults and sends resources 
 Follow the [feature workflow](agents/features.md) and [coding standards](agents/standards.md). Put a new inspector field beside its object type. Extract reusable calculations into the owning domain and keep the session responsible for coordination. Use component styles for local selectors and [shared styles](apps/studio/src/styles/index.css) for cross-panel rules. Keep examples under [example-projects](example-projects/).
 
 Run the [verification commands](AGENTS.md) from the root. Browser tests read the last production build. Update these boundaries and the code map when a responsibility moves.
+
+## Project packages
+
+Core synchronizes the catalog into project package.json on save. Only unchanged entries tracked under orbit.managedDependencies may be upgraded or removed. Studio never installs packages or executes npm scripts. The manifest records manual choices separately from requirements inferred from all scenes.
