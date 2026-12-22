@@ -173,12 +173,32 @@ export function runScripts(
           }
           continue;
         }
+        if (op === "display") {
+          const [x, y, alpha, flip] = args;
+          if (
+            args.length !== 4 ||
+            ![x, y, alpha].every(Number.isFinite) ||
+            typeof alpha !== "number" ||
+            alpha < 0 ||
+            alpha > 1 ||
+            typeof flip !== "boolean"
+          )
+            throw Error("Invalid display on " + item.name);
+          poses.set(id, {
+            x: Number(x),
+            y: Number(y),
+            alpha,
+            rotation: 0,
+            flip,
+          });
+        }
         if (op === "pose") {
           if (args.length !== 4 || !args.every(Number.isFinite))
             throw Error("Invalid transform on " + item.name);
           const [x, y, rotation, alpha] = args as number[];
           const prev = poses.get(id) ?? { x: 0, y: 0, rotation: 0, alpha: 1 };
           poses.set(id, {
+            ...prev,
             x: prev.x + x,
             y: prev.y + y,
             rotation: prev.rotation + rotation,

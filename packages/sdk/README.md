@@ -85,3 +85,5 @@ Use continuous playback with a trusted script. See [Walker.ts](../../example-pro
 - Commands travel asynchronously. The latest command per kind and body is applied after simulation for the next step. Use body.grounded for feedback. Do not assume a command changed the current snapshot.
 
 Standalone hosts can call `view.getBody(id)`, `view.moveX(id, speed)`, `view.jump(id, speed)` and `view.getContacts()` after simulation begins. Movement calls return whether the request was accepted. Bind input in the host. Stop and backward seeks rebuild simulation without replaying historical user input.
+
+Use ctx.display(id, dx, dy, alpha, flipX) each update to pose a scene object relative to its authored position, multiply opacity (0–1) and mirror its X axis. Physics controls dynamic body positions. Use one display writer per target.

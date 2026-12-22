@@ -6,6 +6,7 @@ import { geometry, sequenceAt, type Scene } from "@orbit/core";
 import { playback } from "@orbit/core";
 import type { AssetStore } from "../assets/AssetStore";
 export type ScriptPose = {
+  flip?: boolean;
   x: number;
   y: number;
   rotation: number;
@@ -51,6 +52,7 @@ export function createRenderer(
       node.y += offset.y;
       node.angle += offset.rotation;
       node.alpha *= offset.alpha;
+      if (offset.flip) node.scale.x *= -1;
     });
     actions?.forEach((a, id) => {
       const t = (time - a.start) * a.speed;

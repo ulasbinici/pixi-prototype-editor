@@ -76,6 +76,13 @@ declare module "orbit" {
     ): void;
     readonly body: Readonly<BodyState> | undefined;
     isKeyDown(key: string): boolean;
+    display(
+      id: string,
+      x: number,
+      y: number,
+      alpha?: number,
+      flipX?: boolean,
+    ): void;
     moveX(speed: number): void;
     jump(speed: number): void;
     activateCamera(id?: string): void;

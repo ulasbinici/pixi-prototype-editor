@@ -17,6 +17,9 @@ class Component {
   get body() {
     return bodies.get(this.id);
   }
+  display(id, x, y, alpha = 1, flipX = false) {
+    commands.push(["display", id, x, y, alpha, flipX]);
+  }
   moveX(speed) {
     commands.push(["moveX", this.id, speed]);
   }

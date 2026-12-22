@@ -368,6 +368,7 @@ export function createSession() {
         i.x += offset.x;
         i.y += offset.y;
         i.rotation += offset.rotation;
+        if (offset.flip) i.stretchX = -(i.stretchX ?? 1);
       }
     }
     return (
