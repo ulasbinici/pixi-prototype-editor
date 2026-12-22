@@ -1207,7 +1207,11 @@ export function createSession() {
       seek(time);
       return;
     }
-    select(s.items.find((i) => i.id === selected)?.id);
+    const preserved = selection.filter((id) =>
+      s.items.some((i) => i.id === id),
+    );
+    if (preserved.length > 1) choose(preserved);
+    else select(s.items.find((i) => i.id === selected)?.id);
   }
   function edit(values: Partial<Item>, id = selected, record = true) {
     update((d) => {
@@ -1507,6 +1511,26 @@ export function createSession() {
       vh,
       encompass(chosen.map((i) => bounds(posed, i))),
     ));
+  }
+  function distribute(axis: "x" | "y") {
+    if (chosen.length < 3 || chosen.some(blocked) || preview) return;
+    const scene = s,
+      items = chosen;
+    const sorted = items
+      .map((i) => ({ i, center: bounds(scene, i)[axis] }))
+      .sort((a, b) => a.center - b.center);
+    const start = sorted[0].center;
+    const step = (sorted.at(-1)!.center - start) / (sorted.length - 1);
+    update((d) => {
+      sorted.slice(1, -1).forEach(({ i, center }, index) => {
+        const w = world(scene, i.id);
+        w[axis] += start + (index + 1) * step - center;
+        Object.assign(
+          d.items.find((n) => n.id === i.id)!,
+          local(world(scene, i.parent), w),
+        );
+      });
+    });
   }
   function align(axis: "x" | "y", edge: number) {
     if (!chosen.length || chosen.some(blocked)) return;
@@ -3079,6 +3103,7 @@ export function createSession() {
     setTool,
     focusSelected,
     align,
+    distribute,
     removeAsset,
     get resource() {
       return resource;

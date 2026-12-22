@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MultiEdit from "./MultiEdit.svelte";
   import { cameraOf } from "@orbit/core";
   import TileProperties from "../tiles/TileProperties.svelte";
   import CameraProperties from "./CameraProperties.svelte";
@@ -35,6 +36,7 @@
     <SoundProperties />
   {:else if editor.obj}
     <div class="panel">
+      {#if editor.chosen.length > 1}<MultiEdit />{/if}
       <div class="identity">
         {#if cameraOf(editor.obj)}<Camera />{:else if editor.obj.rope}<Waves
           />{:else if editor.obj.group}<Folder

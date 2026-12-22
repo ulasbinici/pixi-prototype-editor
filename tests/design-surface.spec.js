@@ -230,3 +230,20 @@ test("parent selection can drill through to a nested object with Alt", async ({
   await page.keyboard.up("Alt");
   await expect(field).not.toHaveValue(group);
 });
+
+test("shared inspector applies alpha as one undoable change", async ({
+  page,
+}) => {
+  await open(page, "browser-lab");
+  await menu(page, "Edit", "Duplicate");
+  await menu(page, "Edit", "Duplicate");
+  await menu(page, "Edit", "Select All");
+  await page.getByTitle("Distribute centers on X").click();
+  const field = page.getByLabel("Selection alpha");
+  await field.fill("0.42");
+  await field.press("Enter");
+  await field.blur();
+  await expect(field).toHaveValue("0.42");
+  await menu(page, "Edit", "Undo");
+  await expect(field).not.toHaveValue("0.42");
+});
