@@ -74,14 +74,23 @@
     >
       F
     </button>
+    <button
+      title="Frame all objects"
+      aria-label="Frame all objects (Shift F)"
+      onclick={editor.frameAll}
+    >
+      Frame All
+    </button>
     {#if tiles}<small>
         Snap · {tiles.size} × {tiles.height ?? tiles.size}px
       </small>{:else}<button
-        title="Snap to 64px grid"
+        title={"Snap to grid · " +
+          editor.preferences.grid.width +
+          " × " +
+          editor.preferences.grid.height}
         class={{ active: editor.snap }}
         onclick={() => {
           editor.snap = !editor.snap;
-          if (editor.snap) editor.grid = true;
         }}
       >
         <Magnet />

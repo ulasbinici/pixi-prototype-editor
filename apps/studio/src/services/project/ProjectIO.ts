@@ -1,5 +1,6 @@
+import { baseGrid } from "../../editor/WorkspacePreferences.svelte";
 import type { ModuleId } from "@orbit/core";
-import { remapReferences } from "@orbit/core";
+import { manifestName, remapReferences } from "@orbit/core";
 import {
   tileRegions,
   serializeScene,
@@ -74,6 +75,16 @@ export function createProjectIO({
       packageJson,
     );
   }
+  function writeSettings(files: Files, grid: object) {
+    if (JSON.stringify(grid) === JSON.stringify(baseGrid)) return;
+    const name = manifestName(Object.keys(files));
+    const manifest = files[name]
+      ? JSON.parse(new TextDecoder().decode(files[name]))
+      : { version: 1, count: 1, active: 0, root: 0, files: Object.keys(files) };
+    files[name] = strToU8(
+      JSON.stringify({ ...manifest, editor: { grid } }, null, 2) + "\n",
+    );
+  }
   function download(
     s: Scene,
     zip: boolean,
@@ -81,6 +92,7 @@ export function createProjectIO({
     scripts: Record<string, string> = {},
     enabled: ModuleId[] = [],
     packageJson?: Record<string, unknown>,
+    grid?: object,
   ) {
     const files = zip
       ? projectFiles(
@@ -92,6 +104,7 @@ export function createProjectIO({
           packageJson,
         )
       : sceneFiles(s, false);
+    if (zip && grid) writeSettings(files, grid);
     saveBlob(
       zip ? s.name + ".zip" : "scene.json",
       zip
@@ -105,8 +118,15 @@ export function createProjectIO({
     const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
     return readProjectFiles(files);
   }
-  function readProjectFiles(files: Files) {
-    return decodeProject(files, hydrateScene);
+  async function readProjectFiles(files: Files) {
+    const loaded = await decodeProject(files, hydrateScene);
+    const bytes = files[manifestName(Object.keys(files))];
+    return {
+      ...loaded,
+      editor: bytes
+        ? JSON.parse(new TextDecoder().decode(bytes)).editor
+        : undefined,
+    };
   }
   async function hydrateScene(s: Scene, read: (path: string) => Uint8Array) {
     const nodes = [...s.items, ...(s.prefabs ?? []).flatMap((p) => p.items)];
@@ -180,5 +200,12 @@ export function createProjectIO({
     }
   }
 
-  return { sceneFiles, projectFiles, download, openProject, readProjectFiles };
+  return {
+    writeSettings,
+    sceneFiles,
+    projectFiles,
+    download,
+    openProject,
+    readProjectFiles,
+  };
 }

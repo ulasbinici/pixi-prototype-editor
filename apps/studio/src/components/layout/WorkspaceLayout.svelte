@@ -2,6 +2,15 @@
   import type { Snippet } from "svelte";
   import PanelDivider from "./PanelDivider.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
+  import { onMount } from "svelte";
+  onMount(() => {
+    function reset() {
+      sizes = {};
+      set("left");
+    }
+    window.addEventListener("orbit-reset-layout", reset);
+    return () => window.removeEventListener("orbit-reset-layout", reset);
+  });
   const editor = useEditor();
   let { children }: { children: Snippet } = $props();
   const key = "orbit.studio.layout.v1";

@@ -8,6 +8,9 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 
 | Area | Entry point | Responsibility |
 | --- | --- | --- |
+| Application menus | `editor/Commands.ts`, `components/layout/FileMenu.svelte` | Command definitions, enabled state, menu focus and navigation |
+| World editing | `editor/ViewportState.ts`, `editor/Marquee.svelte.ts`, `components/viewport/DesignSurface.svelte` | Viewport framing, area selection, rulers and grid |
+| Grid settings | `editor/WorkspacePreferences.svelte.ts`, `components/dialogs/GridSettings.svelte`, `services/project/ProjectIO.ts` | Local preferences and optional project grid metadata |
 | Shell and session | `App.svelte`, `components/layout/`, `components/dialogs/DialogHost.svelte`, `editor/EditorContext.svelte.ts`, `editor/EditorSession.svelte.ts`, `editor/History.ts` | File actions, scene switching, selection, keyboard shortcuts, playback, undo and redo |
 | Hierarchy and viewport | `components/hierarchy/Hierarchy.svelte`, `components/viewport/Viewport.svelte`, `tools/TransformTools.ts`, `editor/scene.ts` | Tree and layer UI, pointer gestures and gizmos. HierarchyItem renders a row and RenderLayers owns layer assignment. Scene functions handle local/world transforms, reparenting, grouping, paste and draw order |
 | Inspector | `components/inspector/Inspector.svelte` and sibling property panels | Scene fields, type-specific object fields, transform controls and script bindings |

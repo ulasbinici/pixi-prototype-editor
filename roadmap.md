@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.16.10 · Project browser polish**
+**Current milestone: v0.16.15 · Studio navigation and world editing**
 
-**Next milestone: v0.17 · Developer integration**
+**Next milestone: v0.16.16 · Guides**
 
 ## Completed
 
@@ -73,6 +73,11 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.16.8 | Build report | ZIP size, included files, modules and build errors |
 | v0.16.9 | Distribution tests | [Browser Lab, Infinite Runner, Gameplay Lab](tests/web-build.spec.js) |
 | v0.16.10 | Project browser | Multi-select type menu and consistent file thumbnails |
+| v0.16.11 | Command registry | [Menu commands](apps/studio/src/editor/Commands.ts) and keyboard navigation |
+| v0.16.12 | Application menus | File, Edit, Project, Scene, View, Settings and Window |
+| v0.16.13 | Project lifecycle | New, close, dirty indicator and discard confirmation |
+| v0.16.14 | Preferences | Local appearance and project grid metadata |
+| v0.16.15 | World editing | Off-frame rendering and selection, framing, marquee, grid, rulers and snapping |
 
 Additional example: [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates.
 
@@ -82,6 +87,11 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
+| v0.16.16 | Guides | Drag from rulers, edit coordinates and snap to guides |
+| v0.16.17 | Selection refinement | More selection modes for nested groups and tile layers |
+| v0.16.18 | Multi-edit | Shared inspector values and distribution tools |
+| v0.16.19 | Context tools | Context menus, smart guides and gizmo filters |
+| v0.16.20 | Workspace | Command palette, keyboard customization and named layouts |
 | Backlog | Editor productivity | Physical media folders, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
 | Backlog | Optional hosting integration | Hosted projects and share links remain out of scope for local builds |
 | v0.17 | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |

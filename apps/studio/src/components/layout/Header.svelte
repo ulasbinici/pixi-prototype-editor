@@ -19,14 +19,11 @@
 <header inert={editor.opening || !editor.ready}>
   <strong><Orbit size={23} /> Orbit</strong>
   <FileMenu />
-  <button
-    onclick={() => {
-      editor.fileMenu.open = false;
-      editor.packagesOpen = true;
-    }}
-  >
-    Package Manager
-  </button>
+  <span class="projectName" title={editor.s.name}>
+    {editor.folder?.handle.name ?? editor.s.name}{editor.dirty ? " *" : ""}
+  </span>
+</header>
+<header class="quick" inert={editor.opening || !editor.ready}>
   {#if editor.packagesOpen}<PackageManager />{/if}
   <button
     title="New scene"
@@ -79,3 +76,26 @@
     <Download /> Export JSON
   </button>
 </header>
+
+<style>
+  header {
+    height: 34px;
+    background: #191c23;
+  }
+  header.quick {
+    height: 42px;
+    background: #20232c;
+  }
+  strong {
+    margin-right: 9px;
+    font-size: 16px;
+  }
+  .projectName {
+    margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--dim);
+    font-size: 12px;
+  }
+</style>

@@ -226,6 +226,7 @@ test("Native Lab exposes registered components and runs trusted drift", async ({
     .getByRole("button", { name: "Open project", exact: true })
     .click();
 
+  await page.locator(".menus summary").filter({ hasText: "Project" }).click();
   await page.getByRole("button", { name: "Package Manager" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByPlaceholder("Search packages").fill("parallax");

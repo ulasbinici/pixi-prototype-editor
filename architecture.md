@@ -39,6 +39,8 @@ Use package exports across workspaces. Inside Studio, `$components` resolves to 
 
 [WorkspaceLayout](apps/studio/src/components/layout/WorkspaceLayout.svelte) keeps panel sizes in browser storage and constrains them to the available space. Script tabs and Monaco view states are local to the session. Switching to code hides the mounted viewport. Run reveals the scene and keeps the Console available. Scene history and project exports exclude layout preferences.
 
+The edit canvas covers the visible viewport. `sceneFrame` places the Pixi stage at the DOM game's origin using the same zoom as the overlays. Pointer hits use scene coordinates. Keep the runtime camera independent of editor pan and zoom. Playback uses the project resolution. The editor grid lives in the optional manifest field `editor.grid` when customized. Runtime scene JSON and Web ZIP omit this field.
+
 ## Component discovery and execution
 
 Studio scans project TypeScript sources with Monaco's worker. The [schema reader](packages/sdk/src/inspect.js) evaluates only supported literal metadata. A registry maps each script filename and component name to a schema. The recursive Inspector writes overrides into Core bindings and delegates edits to session history. The registry for an open project includes unattached components.

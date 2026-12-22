@@ -189,3 +189,10 @@ The behavior picker offers 16 variants across spawning, movement, rotation, colo
 ## v0.16 · Build and distribution
 
 File → Build Web Game… previews or exports one selected scene. Project ZIP retains editable source. Web ZIP packages only playback data and compiled bindings with the standalone player. Hosting and storage are user-managed.
+
+## v0.16.11–15 · Studio workspace
+
+- Use View → Frame All (Shift+F) to see long levels. Space-drag or middle-drag pans. Wheel zoom keeps the point under the cursor in place. Focus the selection with F or double-click its hierarchy name. Fit returns to the game frame.
+- Drag empty space to select visible unlocked objects. Shift adds to the selection. Ctrl or Cmd toggles individual items. Playback returns to the game frame and Stop restores the editing view.
+- Settings → Grid & Snapping configures cell dimensions, aspect lock, offset, subdivisions, major lines, colors, opacity and angle increments. Match selected tilemap uses axis-aligned tile dimensions. Alt bypasses movement snapping. View toggles grid, snapping and rulers independently.
+- Use Project for package management, Web builds and developer exports. New and Close Project return to a blank workspace after confirmation when there are unsaved edits.

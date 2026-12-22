@@ -1,0 +1,159 @@
+import { unzipSync, strFromU8 } from "fflate";
+import { readFile } from "node:fs/promises";
+import { test, expect } from "@playwright/test";
+test.use({
+  launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
+  viewport: { width: 1440, height: 900 },
+});
+test.beforeEach(async ({ page }) => {
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await expect(page.getByTitle("New scene")).toBeEnabled();
+});
+async function open(page, name) {
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/" + name);
+  await page
+    .getByRole("dialog")
+    .getByText("Open project", { exact: true })
+    .last()
+    .click();
+  await expect(page.getByLabel("Active scene")).not.toContainText("Untitled");
+}
+async function menu(page, title, action) {
+  await page
+    .locator(".menus summary")
+    .filter({ hasText: title })
+    .click({ timeout: 2500 });
+  await page
+    .locator(".menus details[open]")
+    .getByText(action, { exact: true })
+    .click({ timeout: 2500 });
+}
+test("Frame All shows and selects the off-camera finish label", async ({
+  page,
+}) => {
+  await open(page, "platform-game");
+  await page.getByTitle("Frame all objects").click();
+  const b = await page.locator(".stage").boundingBox();
+  const x = b.x + (2497 * b.width) / 640,
+    y = b.y + (163 * b.height) / 352;
+  expect(x).toBeGreaterThan(b.x + b.width);
+  await page.mouse.click(x, y);
+  await page.screenshot({ path: "logs/level.png" });
+  await expect(page.getByLabel("Object name")).toHaveValue("Finish");
+  await page.keyboard.press("f");
+  await page.getByTitle("Play / Pause timeline").click();
+  await expect(page.locator(".stage canvas").first()).toHaveAttribute(
+    "width",
+    "640",
+  );
+});
+test("Workspace settings, marquee and unsaved project guard", async ({
+  page,
+}) => {
+  await open(page, "browser-lab");
+  await menu(page, "Settings", "Grid & Snapping…");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "32", exact: true }).click();
+  await dialog.getByLabel("Show grid").check();
+  await dialog.getByLabel("Snap to grid").check();
+  await dialog.getByText("Done", { exact: true }).click();
+  await menu(page, "View", "Show Rulers");
+  await expect(page.locator(".ruler")).toHaveCount(2);
+  const b = await page.locator(".stage").boundingBox();
+  await page.mouse.click(b.x + 5, b.y + 5);
+  await page.mouse.move(b.x + 10, b.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.8);
+  await expect(page.locator(".marquee")).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByLabel("Object name")).toHaveValue("Hero");
+  await menu(page, "File", "Close Project");
+  await dialog.getByText("Cancel").click();
+  await expect(page.getByLabel("Object name")).toHaveValue("Hero");
+  await menu(page, "File", "New Project");
+  await dialog.getByText("Discard changes", { exact: true }).click();
+  await expect(page.locator("[data-object]")).toHaveCount(0);
+});
+
+test("Runner viewport pans beyond the right edge and returns after playback", async ({
+  page,
+}) => {
+  await open(page, "infinite-runner");
+  const stage = page.locator(".stage");
+  const b = await stage.boundingBox();
+  await page.keyboard.down("Space");
+  await expect(page.locator(".viewport")).toHaveClass(/hand/);
+  await page.mouse.move(b.x + b.width * 0.8, b.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.25, b.y + 50, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  const p = await stage.boundingBox();
+  expect(p.x).toBeLessThan(b.x - b.width * 0.5);
+  await page.mouse.click(
+    p.x + (p.width * 2160) / 1920,
+    p.y + (p.height * 785) / 1080,
+  );
+  await page.screenshot({ path: "logs/runner-viewport.png" });
+  await expect(page.getByLabel("Object name")).toHaveValue("Tower2x2");
+  await page.getByTitle("Play / Pause timeline").click();
+  await expect
+    .poll(async () => (await stage.boundingBox()).x)
+    .toBeCloseTo(b.x, 0);
+  await page.getByTitle("Stop", { exact: true }).click();
+  await expect
+    .poll(async () => (await stage.boundingBox()).x)
+    .toBeCloseTo(p.x, 0);
+});
+
+test("Tile grid aligns movement and survives a project ZIP", async ({
+  page,
+}) => {
+  await open(page, "browser-lab");
+  await menu(page, "Settings", "Grid & Snapping…");
+  const d = page.getByRole("dialog");
+  await d.getByLabel("Cell width").fill("32");
+  await d.getByLabel("Cell height").fill("16");
+  await d.getByLabel("Offset X").fill("5");
+  await d.getByLabel("Snap to grid").check();
+  await d.getByText("Done", { exact: true }).click();
+  const b = await page.locator(".stage").boundingBox();
+  const x = b.x + b.width / 2 - 30,
+    y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 45, y + 23, { steps: 4 });
+  await page.mouse.up();
+  const wait = page.waitForEvent("download");
+  await page.getByTitle("Save project ZIP").click();
+  const zip = unzipSync(await readFile(await (await wait).path()));
+  const scene = JSON.parse(strFromU8(zip["scene.json"]));
+  expect(scene.editor).toBeUndefined();
+  expect((scene.items[0].x - 5) % 32).toBe(0);
+  expect(scene.items[0].y % 16).toBe(0);
+  expect(JSON.parse(strFromU8(zip["project.json"])).editor.grid).toMatchObject({
+    width: 32,
+    height: 16,
+    x: 5,
+  });
+  await menu(page, "File", "New Project");
+  await expect(page.getByTitle("Snap to grid · 64 × 64")).toBeVisible();
+  await page
+    .locator('input[accept*=".zip"]')
+    .first()
+    .setInputFiles(await (await wait).path());
+  await page
+    .getByRole("dialog")
+    .getByText("Open project", { exact: true })
+    .last()
+    .click();
+  await expect(page.getByTitle("Snap to grid · 32 × 16")).toBeVisible();
+});

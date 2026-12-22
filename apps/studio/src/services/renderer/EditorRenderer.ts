@@ -47,12 +47,20 @@ export function createRenderer(
   let view: ReturnType<typeof player> | undefined;
   function refresh(s: Scene, debug?: string) {
     view?.destroy();
-    app.renderer.resize(s.width, s.height);
-    app.renderer.background.color = s.background;
+
+    // The DOM frame paints the game background. Off-frame pixels stay transparent.
+    app.renderer.background.alpha = 0;
     view = player(s, textures, rigs, debug, false);
     app.stage.addChild(view.container);
   }
   function render(
+    frame: {
+      width: number;
+      height: number;
+      x: number;
+      y: number;
+      scale: number;
+    },
     time: number,
     solo?: string,
     soloTime = 0,
@@ -64,6 +72,10 @@ export function createRenderer(
     syncPhysics?: (view: ReturnType<typeof player>) => void,
   ) {
     if (!view) return;
+    if (app.screen.width !== frame.width || app.screen.height !== frame.height)
+      app.renderer.resize(frame.width, frame.height);
+    app.stage.position.set(frame.x, frame.y);
+    app.stage.scale.set(frame.scale);
     view.seek(time, solo, soloTime);
     applyScriptFrame(view, time, offsets, actions);
     view.simulate(camera && physics ? time : 0);
@@ -91,7 +103,17 @@ export function createRenderer(
         const [w, h] = dimensions(s, node);
         const u = p.x / w + node.anchorX,
           v = p.y / h + node.anchorY;
-        return u >= 0 && u <= 1 && v >= 0 && v <= 1;
+        if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+        if (node.tilemap) {
+          const { columns, rows, cells } = node.tilemap;
+          return (
+            u < 1 &&
+            v < 1 &&
+            cells[Math.floor(v * rows) * columns + Math.floor(u * columns)] !=
+              null
+          );
+        }
+        return true;
       });
   }
   function bounds(s: Scene, item: Item, relative = false) {

@@ -1,3 +1,6 @@
+import { createPreferences } from "./WorkspacePreferences.svelte";
+import { sceneFrame, encompass } from "./ViewportState";
+import { createMarquee, selectable } from "./Marquee.svelte";
 import {
   buildScene,
   defaults,
@@ -235,7 +238,6 @@ export function createSession() {
     zoom = $state.raw(1),
     px = $state.raw(0),
     py = $state.raw(0),
-    grid = $state.raw(false),
     hand = $state.raw(false),
     tab = $state.raw("Assets"),
     message = $state.raw("Loading renderer…");
@@ -439,6 +441,55 @@ export function createSession() {
       );
     else error(e);
   }
+  let saved = $state.raw<{
+    docs: Scene[];
+    sources: typeof sources;
+    enabled: typeof enabled;
+    grid: string;
+  }>();
+  function snapshotState() {
+    return {
+      docs: workspaces.map((w) => w.doc),
+      sources,
+      enabled,
+      grid: JSON.stringify(preferences.grid),
+    };
+  }
+  async function resetProject(close = false) {
+    if (
+      dirty &&
+      !(await ask({
+        title: close ? "Close project" : "New project",
+        message: "Discard unsaved changes?",
+        detail: "Changes in all scenes and scripts will be lost.",
+        action: "Discard changes",
+      }))
+    )
+      return;
+    stop();
+    if (self.MonacoEnvironment)
+      (await import("../scripting/ide")).resetModels();
+    folder = undefined;
+    packageJson = undefined;
+    enabled = [];
+    sources = {};
+    schemas = {};
+    scriptStatus = "";
+    scriptFile = "";
+    scriptTabs = [];
+    logs = [];
+    nativeClipboard = undefined;
+    trusted = true;
+    preferences.set();
+    activate([workspace(blank())], 0);
+    message = "";
+    saved = snapshotState();
+  }
+  function duplicateScene() {
+    const doc = structuredClone(s);
+    doc.name += " Copy";
+    activate([...workspaces, workspace(doc)], slots.length);
+  }
   async function replaceProject(
     name: string,
     load: () => ReturnType<typeof openProject>,
@@ -462,6 +513,7 @@ export function createSession() {
         (await import("../scripting/ide")).resetModels();
       nativeClipboard = undefined;
       loaded.scenes.forEach(upgradeCamera);
+      preferences.set(loaded.editor?.grid);
       enabled = loaded.enabled;
       packageJson = loaded.packageJson;
       sources = loaded.scripts;
@@ -476,6 +528,7 @@ export function createSession() {
         loaded.scenes.map((doc, i) => workspace(doc, loaded.sceneFiles?.[i])),
         loaded.active,
       );
+      saved = snapshotState();
       message = "";
     } catch (err) {
       folderError(err);
@@ -538,6 +591,7 @@ export function createSession() {
       const name = Object.keys(dest.snapshot).length
         ? manifestName(Object.keys(dest.snapshot))
         : "main.project.orbit";
+      const checkpoint = snapshotState();
       const files = projectFiles(
         workspaces.map((w) => w.doc),
         activeScene,
@@ -548,6 +602,7 @@ export function createSession() {
         enabled,
         packageJson,
       );
+      projectIO.writeSettings(files, preferences.grid);
       const retired = Object.keys(dest.snapshot).filter(
         (path) =>
           path.startsWith("scripts/") &&
@@ -566,6 +621,7 @@ export function createSession() {
         return;
       const written = await writeFolder(dest, files, retired);
       folder = dest;
+      saved = checkpoint;
       notify(written ? "Saved to " + dest.handle.name : "Already saved");
     } catch (e) {
       folderError(e);
@@ -793,7 +849,9 @@ export function createSession() {
         sources,
         enabled,
         packageJson,
+        preferences.grid,
       );
+      saved = snapshotState();
     } catch (e) {
       error(e);
     }
@@ -831,6 +889,7 @@ export function createSession() {
         autoStart: false,
         preference: "webgl",
         antialias: true,
+        backgroundAlpha: 0,
       });
       initialized = true;
       if (disposed) {
@@ -839,6 +898,7 @@ export function createSession() {
       }
       host.append(app.canvas);
       activate([workspace(blank())], 0);
+      saved = snapshotState();
       ready = true;
       message = "";
 
@@ -854,10 +914,59 @@ export function createSession() {
       if (initialized) services.dispose();
     };
   });
-  const z = $derived(fitScale(s, vw, vh) * zoom);
+  const z = $derived(fitScale(s, vw, vh) * (playing && !solo ? 1 : zoom));
+  const timelineEdit = $derived(tab === "Timeline" && !playing && !solo);
+  const frame = $derived(
+    sceneFrame(
+      s,
+      vw,
+      vh,
+      z,
+      px,
+      py,
+      playing || (preview && !timelineEdit && !solo && panel !== "Particles"),
+    ),
+  );
+  const marquee = createMarquee();
+  function zoomAt(e: WheelEvent) {
+    if (playing) return;
+    const rect = stage.getBoundingClientRect();
+    const next = Math.min(
+      8,
+      Math.max(0.01, zoom * Math.exp(-e.deltaY * 0.001)),
+    );
+    const dx = e.clientX - rect.left - (s.width * z) / 2,
+      dy = e.clientY - rect.top - (s.height * z) / 2;
+    px += dx * (1 - next / zoom);
+    py += dy * (1 - next / zoom);
+    zoom = next;
+  }
+  function frameAll() {
+    const boxes = posed.items
+      .filter((i) => !i.parent && i.visible)
+      .map((i) => bounds(posed, i));
+    boxes.push({
+      left: 0,
+      top: 0,
+      right: s.width,
+      bottom: s.height,
+      x: s.width / 2,
+      y: s.height / 2,
+      width: s.width,
+      height: s.height,
+    });
+    ({ zoom, px, py } = focusBounds(s, vw, vh, encompass(boxes)));
+  }
+  function selectAll(invert = false) {
+    choose(
+      selectable(s)
+        .map((i) => i.id)
+        .filter((id) => !invert || !selection.includes(id)),
+    );
+  }
   const end = $derived(duration(s));
   let autoKey = $state(false);
-  const timelineEdit = $derived(tab === "Timeline" && !playing && !solo);
+
   const posed = $derived(timelineEdit ? poseAt(s, time) : s);
   let field = $state<Field>("x");
   let length = $state(3);
@@ -1035,6 +1144,7 @@ export function createSession() {
   $effect(() => {
     if (ready && s)
       render(
+        frame,
         time,
         solo ? selected : undefined,
         soloTime,
@@ -1094,7 +1204,15 @@ export function createSession() {
   let collapsed = $state.raw<string[]>([]);
   let layerPanel = $state(false);
   let tool = $state("v");
-  let snap = $state(false);
+  const preferences = createPreferences();
+  const dirty = $derived(
+    !!saved &&
+      (saved.docs.length !== workspaces.length ||
+        saved.docs.some((doc, i) => workspaces[i]?.doc !== doc) ||
+        saved.sources !== sources ||
+        saved.enabled !== enabled ||
+        saved.grid !== JSON.stringify(preferences.grid)),
+  );
 
   const rows = $derived(tree(s, collapsed, true));
   const chosen = $derived(roots(s, selection));
@@ -1366,7 +1484,12 @@ export function createSession() {
   }
   function focusSelected() {
     if (!obj) return;
-    ({ zoom, px, py } = focusBounds(s, vw, vh, bounds(s, obj)));
+    ({ zoom, px, py } = focusBounds(
+      s,
+      vw,
+      vh,
+      encompass(chosen.map((i) => bounds(posed, i))),
+    ));
   }
   function align(axis: "x" | "y", edge: number) {
     if (!chosen.length || chosen.some(blocked)) return;
@@ -1647,6 +1770,7 @@ export function createSession() {
     };
   }
   function dropCue() {
+    marquee.clear();
     if (audioDrag) {
       suppressSoundClick = true;
       saveSound(audioDrag);
@@ -1998,11 +2122,7 @@ export function createSession() {
     if (scene && dt.getData("asset"))
       place(dt.getData("asset"), x, y, dt.getData("orbit-frame") || undefined);
     else
-      importImages(
-        [...dt.files],
-        scene ? Math.max(0, Math.min(s.width, x)) : undefined,
-        Math.max(0, Math.min(s.height, y)),
-      );
+      importImages([...dt.files], scene ? x : undefined, scene ? y : undefined);
   }
   let shapeMenu = $state(false),
     shape = $state<Shape>("Rectangle");
@@ -2066,6 +2186,7 @@ export function createSession() {
     }
     const { clientX: x, clientY: y } = e;
     if (hand || e.button === 1) {
+      if (playing) return;
       const a = px,
         b = py;
       drag = (m) => {
@@ -2081,12 +2202,14 @@ export function createSession() {
       return;
     }
     const target = hit(posed, (x - box.left) / z, (y - box.top) / z);
-    if (e.ctrlKey || e.shiftKey || e.metaKey) {
-      if (target) pick(target.id, e);
+    if (!target || (e.shiftKey && target.tilemap)) {
+      drag = marquee.start(e, stage, z, posed, selection, bounds, choose);
       return;
     }
-    if (!target) {
-      choose([]);
+    if (e.ctrlKey || e.shiftKey || e.metaKey) {
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey)
+        choose([...new Set([...selection, target.id])]);
+      else pick(target.id, e);
       return;
     }
     if (
@@ -2141,9 +2264,9 @@ export function createSession() {
     drag = (m) => {
       let dx = (m.clientX - e.clientX) / z,
         dy = (m.clientY - e.clientY) / z;
-      if (snap && !m.altKey) {
-        dx = Math.round((pivot.x + dx) / 64) * 64 - pivot.x;
-        dy = Math.round((pivot.y + dy) / 64) * 64 - pivot.y;
+      if (preferences.prefs.snap && !m.altKey) {
+        dx = preferences.round(pivot.x + dx, "x") - pivot.x;
+        dy = preferences.round(pivot.y + dy, "y") - pivot.y;
       }
       const a = m.clientX - cx,
         b = m.clientY - cy;
@@ -2170,7 +2293,8 @@ export function createSession() {
                   rotation:
                     mode === "e"
                       ? m.shiftKey
-                        ? Math.round(angle / 15) * 15
+                        ? Math.round(angle / preferences.prefs.angle) *
+                          preferences.prefs.angle
                         : angle
                       : 0,
                   scale: mode === "r" ? scale : 1,
@@ -2359,6 +2483,8 @@ export function createSession() {
       undo,
       duplicate,
       setTool,
+      selectAll,
+      frameAll,
       focusSelected,
       toggle,
       removeAsset,
@@ -2443,6 +2569,11 @@ export function createSession() {
     get selected() {
       return selected;
     },
+    resetProject,
+    duplicateScene,
+    get dirty() {
+      return dirty;
+    },
     get ready() {
       return ready;
     },
@@ -2491,6 +2622,16 @@ export function createSession() {
     set project(value) {
       project = value;
     },
+    preferences,
+    marquee,
+    zoomAt,
+    frameAll,
+    selectAll,
+    copySelection,
+    pasteSelection,
+    get frame() {
+      return frame;
+    },
     get vw() {
       return vw;
     },
@@ -2510,16 +2651,16 @@ export function createSession() {
       zoom = value;
     },
     get px() {
-      return px;
+      return playing && !solo ? 0 : px;
     },
     get py() {
-      return py;
+      return playing && !solo ? 0 : py;
     },
     get grid() {
-      return grid;
+      return preferences.prefs.grid;
     },
     set grid(value) {
-      grid = value;
+      preferences.prefs.grid = value;
     },
     get hand() {
       return hand;
@@ -2845,10 +2986,10 @@ export function createSession() {
       return tool;
     },
     get snap() {
-      return snap;
+      return preferences.prefs.snap;
     },
     set snap(value) {
-      snap = value;
+      preferences.prefs.snap = value;
     },
     get rows() {
       return rows;

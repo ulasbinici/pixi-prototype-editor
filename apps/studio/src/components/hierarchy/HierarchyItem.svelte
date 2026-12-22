@@ -55,6 +55,7 @@
     }}
     ondragend={editor.endMove}
     onclick={(e) => editor.pick(i.id, e)}
+    ondblclick={editor.focusSelected}
   >
     {#if i.tilemap}<Grid2x2 />{:else if cameraOf(i)}<Camera
         color={i.id === editor.s.activeCamera ? "#ffce70" : undefined}

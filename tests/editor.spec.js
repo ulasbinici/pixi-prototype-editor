@@ -160,7 +160,7 @@ test("project folder round trip, external edits and example directory", async ({
   await openExample(page);
   const picker = page.getByLabel("Active scene");
   await picker.selectOption("2");
-  const menu = page.locator(".fileMenu summary");
+  const menu = page.locator(".fileMenu summary").filter({ hasText: "File" });
   await menu.click();
   await page.getByText("Save Project to Folder…", { exact: true }).click();
   await expect(page.locator(".notice")).toHaveText("Saved to OrbitTest");
@@ -1651,7 +1651,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page.getByTitle("Edit sound Portal").click();
   await page.getByLabel("Audio sprite").selectOption("Coin");
   await page.getByText("Save clip").click();
-  await page.getByText("Project", { exact: true }).click();
+  await page.locator(".bottom").getByText("Project", { exact: true }).click();
   await page
     .locator("input[type=file]")
     .last()
@@ -1735,7 +1735,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   const last = (await events()).at(-1);
   expect(last.args[2]).toBeCloseTo(0.4);
   await page.getByTitle("Stop", { exact: true }).click();
-  await page.getByText("Project", { exact: true }).click();
+  await page.locator(".bottom").getByText("Project", { exact: true }).click();
   await page
     .locator("input[type=file]")
     .last()

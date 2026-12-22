@@ -80,7 +80,7 @@ footer span {
 }
 main {
   display: grid;
-  height: max(531px, calc(100dvh - 79px));
+  height: max(510px, calc(100dvh - 100px));
   background: var(--edge);
   gap: 1px;
 }

@@ -20,6 +20,7 @@ test("Package Manager controls standalone build dependencies", async ({
   for (const mode of ["lite", "audio", "physics"]) {
     const audio = mode !== "lite",
       physics = mode === "physics";
+    await page.locator(".menus summary").filter({ hasText: "Project" }).click();
     await page.getByRole("button", { name: "Package Manager" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByPlaceholder("Search packages").fill("audio");
@@ -33,7 +34,7 @@ test("Package Manager controls standalone build dependencies", async ({
       await expect(dialog.getByText("Disable Rapier2D")).toBeVisible();
     }
     await dialog.getByLabel("Close").click();
-    await page.locator("summary").filter({ hasText: "File" }).click();
+    await page.locator(".menus summary").filter({ hasText: "Project" }).click();
     const event = page.waitForEvent("download");
     await page.getByText("Export Developer ZIP").click();
     const files = unzipSync(await readFile(await (await event).path()));

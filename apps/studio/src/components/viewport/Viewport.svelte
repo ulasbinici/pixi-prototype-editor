@@ -14,6 +14,8 @@
   import TextOverlay from "$components/viewport/TextOverlay.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
+  import DesignSurface from "./DesignSurface.svelte";
+  const b = $derived(editor.marquee.box);
   const particleScene = $derived(
     !editor.playing &&
       (editor.panel === "Particles" ||
@@ -49,30 +51,41 @@
     }}
     onpointerleave={() => editor.hover("")}
     ondblclick={editor.startWriting}
-    onwheel={(e) =>
-      (editor.zoom = Math.max(
-        0.1,
-        Math.min(6, editor.zoom * Math.exp(-e.deltaY * 0.001)),
-      ))}
+    onwheel={editor.zoomAt}
     ondrop={(e) => editor.drop(e, true)}
     ondragover={(e) => e.preventDefault()}
   >
     <div
       class="stage"
+      style:background-color={editor.s.background}
       bind:this={editor.stage}
       style:width={editor.s.width * editor.z + "px"}
       style:height={editor.s.height * editor.z + "px"}
       style:transform={"translate(" + editor.px + "px," + editor.py + "px)"}
     >
-      <div class="host" bind:this={editor.host}></div>
-      {#if editor.grid && !editor.preview && !painting}<div
-          class="grid"
-          style:background-size={64 * editor.z + "px " + 64 * editor.z + "px"}
+      <div
+        class="host"
+        bind:this={editor.host}
+        style:left={-editor.frame.x + "px"}
+        style:top={-editor.frame.y + "px"}
+        style:width={editor.frame.clip ? "100%" : editor.frame.width + "px"}
+        style:height={editor.frame.clip ? "100%" : editor.frame.height + "px"}
+      ></div>
+      {#if !editor.frame.clip && editor.preferences.prefs.bounds}<div
+          class="boundary"
         ></div>{/if}
-      {#if (!editor.preview || editor.timelineEdit) && !editor.hand && editor.tool !== "path"}{#each editor.cameraScene.items.filter((i) => cameraOf(i) && i.visible) as item (item.id)}<CameraFrame
+      {#if b}<div
+          class="marquee"
+          style:left={b.left + "px"}
+          style:top={b.top + "px"}
+          style:width={b.width + "px"}
+          style:height={b.height + "px"}
+        ></div>{/if}
+      {#if !editor.frame.clip}<DesignSurface painting={!!painting} />{/if}
+      {#if editor.preferences.prefs.gizmos && (!editor.preview || editor.timelineEdit) && !editor.hand && editor.tool !== "path"}{#each editor.cameraScene.items.filter((i) => cameraOf(i) && i.visible) as item (item.id)}<CameraFrame
             {item}
           />{/each}{/if}
-      {#if !editor.playing && (!editor.preview || editor.timelineEdit || editor.panel === "Particles") && !editor.hand && editor.tool === "v" && !painting}
+      {#if editor.preferences.prefs.gizmos && !editor.playing && (!editor.preview || editor.timelineEdit || editor.panel === "Particles") && !editor.hand && editor.tool === "v" && !painting}
         {#each particleScene.items.filter((i) => i.visible && nativeProps(i, "orbit.particles")) as item (item.id)}
           <EmitterMarker {item} scene={particleScene} />
         {/each}{/if}<SoundOverlay />
@@ -104,6 +117,20 @@
 </section>
 
 <style>
+  .boundary {
+    position: absolute;
+    inset: 0;
+    outline: 1px solid #c6d4ed99;
+    box-shadow: 0 0 0 2px #10151d66;
+    pointer-events: none;
+  }
+  .marquee {
+    position: absolute;
+    border: 1px solid #69e1ca;
+    background: #49dec527;
+    z-index: 12;
+    pointer-events: none;
+  }
   section {
     position: relative;
     min-width: 0;

@@ -9,6 +9,8 @@ type Actions = {
   undo: (redo: boolean) => void;
   duplicate: () => void;
   setTool: (tool: string) => void;
+  selectAll: () => void;
+  frameAll: () => void;
   focusSelected: () => void;
   toggle: () => void;
   removeAsset: () => void;
@@ -84,7 +86,8 @@ export function createShortcuts(state: () => State, actions: Actions) {
     }
     if (e.ctrlKey || e.metaKey) {
       const k = e.key.toLowerCase();
-      if (k === "g") e.shiftKey ? dissolve() : createGroup();
+      if (k === "a") actions.selectAll();
+      else if (k === "g") e.shiftKey ? dissolve() : createGroup();
       else if (k === "c") copySelection();
       else if (k === "v") pasteSelection();
       else if (k === "z") undo(e.shiftKey);
@@ -95,7 +98,8 @@ export function createShortcuts(state: () => State, actions: Actions) {
       e.preventDefault();
     } else if (["v", "w", "e", "r", "p"].includes(e.key.toLowerCase()))
       setTool(e.key.toLowerCase());
-    else if (e.key.toLowerCase() === "f") focusSelected();
+    else if (e.key.toLowerCase() === "f")
+      e.shiftKey ? actions.frameAll() : focusSelected();
     else if (e.code === "Space") {
       toggle();
       e.preventDefault();

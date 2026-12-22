@@ -257,7 +257,7 @@
           <span>{file}</span>
         </button>
       {/each}
-      {#if !selected.length || selected.includes("Scenes")}{#each editor.workspaces as ws, i}
+      {#if selected.includes("Scenes") || (!selected.length && (editor.s.items.length || editor.workspaces.length > 1))}{#each editor.workspaces as ws, i}
           {#if match("Scenes", ws.doc.name)}<button
               title={"Open scene " + ws.doc.name}
               onclick={() => editor.activate(editor.workspaces, i)}

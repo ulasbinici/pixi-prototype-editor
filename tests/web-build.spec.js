@@ -24,7 +24,7 @@ for (const name of ["browser-lab", "infinite-runner", "gameplay-lab"]) {
       .getByText("Open project", { exact: true })
       .last()
       .click();
-    await page.locator(".fileMenu summary").click();
+    await page.locator(".menus summary").filter({ hasText: "Project" }).click();
     await page.getByText("Build Web Game…").click();
     await page.getByLabel("Title", { exact: true }).fill("Web Test");
     const wait = page.waitForEvent("download", { timeout: 18000 });

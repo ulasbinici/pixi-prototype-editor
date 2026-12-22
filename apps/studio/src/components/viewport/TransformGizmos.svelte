@@ -21,7 +21,9 @@
             <button
               class="rotateZone"
               aria-label={"Rotate " + h.dir}
-              title="Rotate · Shift snaps to 15°"
+              title={"Rotate · Shift snaps to " +
+                editor.preferences.prefs.angle +
+                "°"}
               style:left={"calc(" + (h.x + 1) * 50 + "% + " + h.x * 12 + "px)"}
               style:top={"calc(" + (h.y + 1) * 50 + "% + " + h.y * 12 + "px)"}
               onpointerdown={(e) => editor.gesture(e, "e")}
