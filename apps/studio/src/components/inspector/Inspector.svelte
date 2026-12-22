@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cameraOf } from "@orbit/core";
   import TileProperties from "../tiles/TileProperties.svelte";
   import CameraProperties from "./CameraProperties.svelte";
   import RopeProperties from "./RopeProperties.svelte";
@@ -35,7 +36,7 @@
   {:else if editor.obj}
     <div class="panel">
       <div class="identity">
-        {#if editor.obj.camera}<Camera />{:else if editor.obj.rope}<Waves
+        {#if cameraOf(editor.obj)}<Camera />{:else if editor.obj.rope}<Waves
           />{:else if editor.obj.group}<Folder
           />{:else if editor.obj.text !== undefined}<Type
           />{:else if editor.obj.shape}<Shapes />{:else if editor.region}<canvas

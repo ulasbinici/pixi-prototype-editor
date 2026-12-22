@@ -1,3 +1,4 @@
+import { cameraOf } from "@orbit/core";
 import { remapReferences } from "@orbit/core";
 import { tree, type Scene, type Item } from "@orbit/core";
 import { sprite, uid } from "@orbit/core";
@@ -214,9 +215,8 @@ export function paste(s: Scene, source: Scene, ids: string[]) {
         p.instance = instances.get(p.instance)!;
       }
     }
-    if (copy.camera?.target)
-      copy.camera.target =
-        mapping.get(copy.camera.target) ?? copy.camera.target;
+    const cam = cameraOf(copy, true);
+    if (cam?.target) cam.target = mapping.get(cam.target) ?? cam.target;
     if (copy.rope?.source)
       copy.rope.source = mapping.get(copy.rope.source) ?? copy.rope.source;
     copy.id = mapping.get(i.id)!;

@@ -89,6 +89,7 @@ export function upgradeNative(scene: import("../scene/model").Scene) {
     ...scene.items,
     ...(scene.prefabs ?? []).flatMap((p) => p.items),
   ]) {
+    if (i.camera) setCamera(i, i.camera);
     const m = i.tilemap;
     if (m && (m.parallaxX !== undefined || m.parallaxY !== undefined)) {
       if (!i.nativeComponents?.some((c) => c.type === "orbit.parallax"))
@@ -106,4 +107,26 @@ export function upgradeNative(scene: import("../scene/model").Scene) {
       delete m.parallaxY;
     }
   }
+}
+
+export function cameraOf(i?: Item, includeDisabled = false) {
+  const c = i?.nativeComponents?.find((c) => c.type === "orbit.camera");
+  return c
+    ? includeDisabled || c.enabled
+      ? c.properties
+      : undefined
+    : i?.camera;
+}
+export function setCamera(i: Item, properties?: CameraComponent) {
+  delete i.camera;
+  if (i.nativeComponents)
+    i.nativeComponents = i.nativeComponents.filter(
+      (c) => c.type !== "orbit.camera",
+    );
+  if (properties)
+    (i.nativeComponents ??= []).push({
+      type: "orbit.camera",
+      enabled: true,
+      properties,
+    });
 }

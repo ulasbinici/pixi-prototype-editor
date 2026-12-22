@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { cameraOf, setCamera } from "@orbit/core";
   import { Accordion } from "@orbit/editor-ui";
   import { activeCamera, type CameraComponent } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   import { Camera } from "lucide-svelte";
   const editor = useEditor();
   const owner = $derived(editor.obj ?? activeCamera(editor.s));
-  const camera = $derived(owner?.camera);
+  const camera = $derived(cameraOf(owner));
   function change(patch: Partial<CameraComponent>) {
     if (owner && camera)
       editor.edit({ camera: { ...camera, ...patch } }, owner.id);
@@ -26,7 +27,7 @@
           onchange={(e) =>
             editor.update((s) => (s.activeCamera = e.currentTarget.value))}
         >
-          {#each editor.s.items.filter((i) => i.camera) as item}<option
+          {#each editor.s.items.filter((i) => cameraOf(i)) as item}<option
               value={item.id}
             >
               {item.name}
@@ -35,12 +36,14 @@
       </label>
       <button onclick={() => editor.select(owner?.id)}>Select camera</button>
     {/if}
-  {:else if !camera}
+  {:else if !camera && cameraOf(owner, true)}<p>
+      Camera disabled
+    </p>{:else if !camera}
     <button
       onclick={() =>
         editor.update((s) => {
           const item = s.items.find((i) => i.id === editor.obj!.id)!;
-          item.camera = { zoom: 1, offsetX: 0, offsetY: 0 };
+          setCamera(item, { zoom: 1, offsetX: 0, offsetY: 0 });
           s.activeCamera ??= item.id;
         })}
     >

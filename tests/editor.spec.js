@@ -1885,7 +1885,9 @@ test("Studio camera frame, undo and scene JSON", async ({ page }) => {
   );
   expect(saved.camera).toBeUndefined();
   expect(
-    saved.items.find((i) => i.id === saved.activeCamera).camera,
+    saved.items
+      .find((i) => i.id === saved.activeCamera)
+      .nativeComponents.find((c) => c.type === "orbit.camera").properties,
   ).toMatchObject({ target: "Scout", zoom: 3, offsetX: 60 });
   await page.getByTitle("Show scene", { exact: true }).click();
   await page.getByRole("button", { name: "Add camera", exact: true }).click();

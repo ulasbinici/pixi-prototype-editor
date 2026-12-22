@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cameraOf } from "@orbit/core";
   import {
     Type,
     Shapes,
@@ -54,7 +55,7 @@
     ondragend={editor.endMove}
     onclick={(e) => editor.pick(i.id, e)}
   >
-    {#if i.tilemap}<Grid2x2 />{:else if i.camera}<Camera
+    {#if i.tilemap}<Grid2x2 />{:else if cameraOf(i)}<Camera
         color={i.id === editor.s.activeCamera ? "#ffce70" : undefined}
       />{:else if i.group}<Folder
       />{:else if editor.s.assets.find((a) => a.id === i.asset)?.spine}<Bone

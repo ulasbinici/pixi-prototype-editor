@@ -1,3 +1,4 @@
+import { cameraOf } from "../components/native";
 import type { Scene, Item, ConfigValue } from "./model";
 import { uid } from "../utils";
 import { tree } from "./graph";
@@ -21,7 +22,8 @@ function mapped(
 ) {
   const copy = structuredClone(node);
   delete copy.prefab;
-  if (copy.camera?.target) copy.camera.target = ids.get(copy.camera.target);
+  const cam = cameraOf(copy, true);
+  if (cam?.target) cam.target = ids.get(cam.target);
   if (copy.rope?.source) copy.rope.source = ids.get(copy.rope.source);
   copy.id = ids.get(node.id)!;
   copy.parent = node.parent ? ids.get(node.parent) : undefined;

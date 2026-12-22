@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cameraOf } from "@orbit/core";
   import { activeCamera, cameraPose, type Item } from "@orbit/core";
   import { world } from "$editor/scene";
   import { Video } from "lucide-svelte";
@@ -6,7 +7,7 @@
   const editor = useEditor();
   let { item }: { item: Item } = $props();
   const scene = $derived(editor.cameraScene);
-  const camera = $derived(item.camera!);
+  const camera = $derived(cameraOf(item)!);
   const selected = $derived(editor.obj?.id === item.id);
   const active = $derived(activeCamera(scene)?.id === item.id);
   const pose = $derived(
@@ -29,7 +30,7 @@
     e.preventDefault();
     const id = item.id,
       base = editor.s.items.find((i) => i.id === id)!,
-      initial = base.camera!,
+      initial = cameraOf(base)!,
       z = editor.z;
     if (!selected) editor.pick(id, e);
     if (!corner && !initial.target) {

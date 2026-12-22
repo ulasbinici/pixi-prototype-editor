@@ -1,3 +1,4 @@
+import { cameraOf } from "@orbit/core";
 import { ComponentRegistry, resolveValue } from "@orbit/sdk";
 import type { Scene } from "@orbit/core";
 import { AudioPlayer } from "@orbit/runtime";
@@ -117,7 +118,7 @@ export function runScripts(
         const item = scene.items.find((i) => i.id === id);
         if (!item) throw Error("Missing scene target");
         if (op === "camera" || op === "cameraZoom") {
-          if (!item.camera) throw Error("No camera on " + item.name);
+          if (!cameraOf(item)) throw Error("No camera on " + item.name);
           if (op === "camera") camera.id = id;
           else {
             const zoom = args[0];

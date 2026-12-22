@@ -1,3 +1,4 @@
+import { cameraOf, setCamera } from "@orbit/core";
 import type { CollisionKind } from "@orbit/core";
 import type { TileTool } from "../tools/tileStroke";
 import { createTilemap, tileRegions as getRegions } from "@orbit/core";
@@ -919,17 +920,16 @@ export function createSession() {
     }
   }
   function commitScene(next: Scene, record: boolean) {
-    for (const i of next.items)
-      if (
-        i.camera?.target &&
-        !next.items.some((t) => t.id === i.camera?.target)
-      )
-        delete i.camera.target;
+    for (const i of next.items) {
+      const c = cameraOf(i, true);
+      if (c?.target && !next.items.some((t) => t.id === c.target))
+        delete c.target;
+    }
     if (
       next.activeCamera &&
-      !next.items.some((i) => i.camera && i.id === next.activeCamera)
+      !next.items.some((i) => cameraOf(i) && i.id === next.activeCamera)
     )
-      next.activeCamera = next.items.find((i) => i.camera)?.id;
+      next.activeCamera = next.items.find((i) => cameraOf(i))?.id;
     check(next);
     if (record) {
       ({ past, future } = recordChange(past, s));
@@ -948,14 +948,11 @@ export function createSession() {
     select(s.items.find((i) => i.id === selected)?.id);
   }
   function edit(values: Partial<Item>, id = selected, record = true) {
-    update(
-      (d) =>
-        Object.assign(
-          d.items.find((i) => i.id === id)!,
-          values,
-        ),
-      record,
-    );
+    update((d) => {
+      const i = d.items.find((i) => i.id === id)!;
+      Object.assign(i, values);
+      if ("camera" in values) setCamera(i, values.camera);
+    }, record);
   }
   let selection = $state.raw<string[]>([]);
   let collapsed = $state.raw<string[]>([]);
@@ -2528,7 +2525,7 @@ export function createSession() {
           "Tile layer " + (d.items.filter((i) => i.tilemap).length + 1);
         delete layer.prefab;
         delete layer.components;
-        delete layer.camera;
+        setCamera(layer);
         delete layer.motion;
         delete layer.keyed;
         layer.tilemap!.cells.fill(null);

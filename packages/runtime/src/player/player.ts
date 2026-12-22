@@ -1,3 +1,4 @@
+import { cameraOf } from "@orbit/core";
 import { renderTiles } from "../components/tilemap";
 import {
   activeCamera,
@@ -179,7 +180,7 @@ export function player(
   ) {
     const item = override?.id ? activeCamera(s, override.id) : current;
     if (!item && !s.camera) return;
-    const c = item?.camera;
+    const c = cameraOf(item);
     const target = nodes.get(c?.target ?? item?.id ?? s.camera?.target ?? "");
     const point = target ? container.toLocal(target.pivot, target) : undefined;
     const settings =

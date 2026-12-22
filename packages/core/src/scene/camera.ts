@@ -1,3 +1,4 @@
+import { cameraOf, setCamera } from "../components/native";
 import { sprite } from "./factory";
 import type { Scene } from "./model";
 export type Camera2D = {
@@ -21,12 +22,12 @@ export function createCamera(scene: Scene): Camera2D {
 export type CameraComponent = Omit<Camera2D, "x" | "y">;
 export function addCamera(s: Scene, settings = createCamera(s)) {
   const { x, y, ...camera } = settings;
-  const count = s.items.filter((i) => i.camera).length;
+  const count = s.items.filter((i) => cameraOf(i)).length;
   const item = {
     ...sprite("", count ? "Camera " + (count + 1) : "Camera", x, y),
     group: true,
-    camera,
   };
+  setCamera(item, camera);
   s.items.push(item);
   s.activeCamera = item.id;
   return item;
@@ -38,17 +39,19 @@ export function upgradeCamera(s: Scene) {
   }
 }
 export function activeCamera(s: Scene, id = s.activeCamera) {
-  return s.items.find((i) => i.camera && (!id || i.id === id));
+  return s.items.find((i) => cameraOf(i) && (!id || i.id === id));
 }
 export function validateCamera(s: Scene) {
   if (s.activeCamera !== undefined && (!s.activeCamera || !activeCamera(s)))
     throw Error("Missing active camera");
-  for (const i of s.items)
-    if (i.camera !== undefined) {
-      if (!i.camera || i.camera.target === i.id || s.camera !== undefined)
+  for (const i of s.items) {
+    const c = cameraOf(i, true);
+    if (c !== undefined) {
+      if (!c || c.target === i.id || s.camera !== undefined)
         throw Error("Invalid camera component");
-      checkCamera(s, { ...i.camera, x: i.x, y: i.y });
+      checkCamera(s, { ...c, x: i.x, y: i.y });
     }
+  }
   checkCamera(s, s.camera);
 }
 function checkCamera(s: Scene, c?: Camera2D) {
