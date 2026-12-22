@@ -67,6 +67,24 @@ test("Workspace settings, marquee and unsaved project guard", async ({
   await dialog.getByText("Done", { exact: true }).click();
   await menu(page, "View", "Show Rulers");
   await expect(page.locator(".ruler")).toHaveCount(2);
+  for (const axis of ["vertical", "horizontal"]) {
+    const fits = await page.locator(".ruler." + axis).evaluate((ruler) => {
+      const box = ruler.getBoundingClientRect();
+      const labels = Array.from(ruler.querySelectorAll("span"));
+      return (
+        labels.length > 0 &&
+        labels.every((label) => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const text = range.getBoundingClientRect();
+          return ruler.classList.contains("vertical")
+            ? text.left >= box.left && text.right <= box.right
+            : text.top >= box.top && text.bottom <= box.bottom;
+        })
+      );
+    });
+    expect(fits, axis + " ruler labels").toBe(true);
+  }
   const b = await page.locator(".stage").boundingBox();
   await page.mouse.click(b.x + 5, b.y + 5);
   await page.mouse.move(b.x + 10, b.y + 10);

@@ -280,8 +280,8 @@
     top: 0;
     left: 0;
     background: #191d25;
-    color: #b7c0ce;
-    font: 10px monospace;
+    color: #cbd5e3;
+    font: 11px/1 monospace;
     overflow: hidden;
     z-index: 9;
   }
@@ -295,15 +295,22 @@
     height: 100%;
     border-right: 1px solid #424959;
   }
-  span {
+  .ruler span {
     position: absolute;
-    padding: 2px 4px;
+    display: flex;
+    align-items: center;
+    padding-inline: 4px;
+    pointer-events: none;
+  }
+  .horizontal span {
+    top: 0;
+    height: 100%;
     border-left: 1px solid #677284;
   }
   .vertical span {
+    left: 0;
+    width: 100%;
     writing-mode: vertical-rl;
     border-top: 1px solid #677284;
-    border-left: none;
-    padding: 4px 2px;
   }
 </style>
