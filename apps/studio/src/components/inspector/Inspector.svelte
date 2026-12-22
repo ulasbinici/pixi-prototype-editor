@@ -121,7 +121,7 @@
                 </option>{/if}{/each}
           </select>
         {/if}
-        <CameraProperties />
+        {#if cameraOf(editor.obj, true)}<CameraProperties />{/if}
         <Accordion title="Transform"><TransformProperties /></Accordion>
         <Accordion title="Appearance"><AppearanceProperties /></Accordion>
         <Accordion title="Components"><ComponentList /></Accordion>

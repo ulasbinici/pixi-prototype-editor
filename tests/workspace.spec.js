@@ -52,6 +52,12 @@ test("workspace resizes, wraps assets and switches between code and scene", asyn
   await expect(right.getByLabel("Add Component")).toBeVisible();
   await transform.click();
   await expect(right.getByLabel("Parent", { exact: true })).toBeVisible();
+  const camera = right.locator("summary").filter({ hasText: "Camera 2D" });
+  await expect(camera).toHaveCount(0);
+  await right.getByLabel("Add Component").selectOption("orbit.camera");
+  await expect(camera).toBeVisible();
+  await right.getByRole("button", { name: "Remove camera", exact: true }).click();
+  await expect(camera).toHaveCount(0);
   await page.locator(".atlasTile").filter({ hasText: "Orbit FX" }).dblclick();
   await expect(page.locator(".frameTile")).toHaveCount(60);
   const visibleRows = await page.locator(".assets").evaluate((el) => {

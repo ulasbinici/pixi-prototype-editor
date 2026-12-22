@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { cameraOf, setCamera } from "@orbit/core";
+  import { cameraOf } from "@orbit/core";
   import { Accordion } from "@orbit/editor-ui";
   import { activeCamera, type CameraComponent } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
@@ -36,19 +36,8 @@
       </label>
       <button onclick={() => editor.select(owner?.id)}>Select camera</button>
     {/if}
-  {:else if !camera && cameraOf(owner, true)}<p>
-      Camera disabled
-    </p>{:else if !camera}
-    <button
-      onclick={() =>
-        editor.update((s) => {
-          const item = s.items.find((i) => i.id === editor.obj!.id)!;
-          setCamera(item, { zoom: 1, offsetX: 0, offsetY: 0 });
-          s.activeCamera ??= item.id;
-        })}
-    >
-      Attach camera
-    </button>
+  {:else if !camera}
+    <p>Camera disabled</p>
   {:else if owner?.id !== activeCamera(editor.s)?.id}
     <button onclick={() => editor.update((s) => (s.activeCamera = owner!.id))}>
       Make active
