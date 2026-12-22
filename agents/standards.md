@@ -33,4 +33,4 @@ Preserve stable IDs and relative project paths. Keep atlas metadata in the separ
 
 ## Inspector rows
 
-Use `.propertyRows` for stacked settings. Put label text before its control, including checkboxes. Align fields with `--property-label` and keep action buttons in separate rows. Use `.props` for transform and animation values with the same alignment.
+Use `.propertyRows` for stacked settings. Put label text before its control, including checkboxes. Align fields and key buttons with the responsive `--property-label` column. Let long labels wrap when the available space runs out. Keep action buttons in separate rows. Use `.props` for transform and animation values with the same alignment.

@@ -781,6 +781,18 @@ test("draw and animate vector shapes", async ({ page }) => {
   expect(Math.max(...fields) - Math.min(...fields)).toBeLessThan(1);
   const key = await page.getByTitle("Keyframe Width").boundingBox();
   expect(key.x + key.width).toBeLessThan(fields[0]);
+  const stroke = page.locator(".graphics span").filter({ hasText: /stroke width/i });
+  const narrow = await stroke.boundingBox();
+  const splitter = await page.getByRole("button", { name: "Resize Inspector" }).boundingBox();
+  const x = splitter.x + splitter.width / 2;
+  const y = splitter.y + splitter.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 120, y, { steps: 6 });
+  await page.mouse.up();
+  const wide = await stroke.boundingBox();
+  expect(wide.width).toBeGreaterThan(narrow.width);
+  expect(wide.height).toBe((await page.locator(".graphics span").first().boundingBox()).height);
   await page.getByTitle("Keyframe Width").click();
   await page.getByLabel("Playhead seconds").fill("1");
   await page.getByLabel("Playhead seconds").press("Tab");

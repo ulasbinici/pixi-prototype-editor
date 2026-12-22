@@ -224,7 +224,7 @@ input[type="color"] {
   padding: 2px;
 }
 .panel {
-  --property-label: 88px;
+  --property-label: clamp(88px, 40%, 148px);
 }
 .props,
 .propertyRows {
