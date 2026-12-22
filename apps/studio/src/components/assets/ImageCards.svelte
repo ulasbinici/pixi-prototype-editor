@@ -3,9 +3,10 @@
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const { sources: imagesById } = editor.services.assets;
+  let { match }: { match: (kind: string, name: string) => boolean } = $props();
 </script>
 
-{#each editor.s.assets as a}
+{#each (editor.s.assets ?? []).filter( (x) => match(x.spine ? "Spine" : x.frames ? "Sheets" : "Images", x.name) ) as a}
   {#if a.frames}
     <button
       class="atlasTile"

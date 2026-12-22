@@ -5,9 +5,10 @@
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const { audioBank } = editor.services.assets;
+  let { match }: { match: (kind: string, name: string) => boolean } = $props();
 </script>
 
-{#each editor.s.sounds ?? [] as asset}
+{#each (editor.s.sounds ?? []).filter((x) => match("Audio", x.name)) as asset}
   <button
     class="soundTile"
     draggable={!asset.map}

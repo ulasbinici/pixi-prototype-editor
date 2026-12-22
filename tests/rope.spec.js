@@ -22,8 +22,10 @@ test("edit a mesh rope and add a new one", async ({ page }) => {
     .getByRole("button", { name: "Open project", exact: true })
     .click();
 
+  await page.getByRole("button", { name: "Project", exact: true }).click();
   await page.getByRole("button", { name: "Scripts", exact: true }).click();
-  await expect(page.locator(".console")).toContainText("No errors", {
+  await page.locator(".assets button[title^='Open ']").first().click();
+  await expect(page.locator(".diagnostic")).toContainText("No errors", {
     timeout: 10000,
   });
   await page.getByTitle("Play continuously / Pause").click();

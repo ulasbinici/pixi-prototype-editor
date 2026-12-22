@@ -63,7 +63,7 @@ export function check(s: Scene) {
         (b) =>
           !b ||
           typeof b.script !== "string" ||
-          !/^[A-Za-z_]\w*\.ts$/.test(b.script) ||
+          !/^(?:[A-Za-z_]\w*\/)*[A-Za-z_]\w*\.ts$/.test(b.script) ||
           typeof b.enabled !== "boolean" ||
           !b.values ||
           typeof b.values !== "object" ||

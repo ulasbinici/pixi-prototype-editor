@@ -8,6 +8,13 @@
   import FontCards from "$components/assets/FontCards.svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
+  let {
+    match,
+    children,
+  }: {
+    match: (kind: string, name: string) => boolean;
+    children: import("svelte").Snippet;
+  } = $props();
 </script>
 
 {#key editor.sheetId}
@@ -19,23 +26,24 @@
     {:else if editor.sheet}
       <AtlasFrames />
     {:else}
-      {#each editor.s.prefabs ?? [] as p}
-        {@const root = p.items.find((n) => !n.parent)!}
+      {#each (editor.s.prefabs ?? []).filter( (p) => match("Prefabs", p.items.find((n) => !n.parent)?.name ?? "") ) as p}
         <button
-          title={"Drag prefab onto scene · " + root.name}
+          title={"Drag prefab onto scene · " +
+            p.items.find((n) => !n.parent)!.name}
           draggable="true"
           aria-pressed={editor.pickedAsset === p.id}
           onclick={() => (editor.pickedAsset = p.id)}
           ondragstart={(e) => e.dataTransfer?.setData("orbit-prefab", p.id)}
         >
           <Box size={32} color="#85baff" /> <small>Prefab</small><span>
-            {root.name}
+            {p.items.find((n) => !n.parent)!.name}
           </span>
         </button>
       {/each}
-      <AudioCards />
-      <ImageCards />
-      <FontCards />
+      <AudioCards {match} />
+      <ImageCards {match} />
+      <FontCards {match} />
+      {@render children()}
       <button class="import" onclick={() => editor.files.click()}>
         <ImagePlus /> Browse
       </button>{/if}

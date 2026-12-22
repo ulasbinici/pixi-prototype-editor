@@ -19,14 +19,14 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 | Local folders | `services/project/folder.ts` | Browser directory handles, folder reads and writes |
 | Sound | `components/inspector/SoundFields.svelte`, `components/dialogs/SoundClipModal.svelte`, `Waveform` from `Studio UI` | Inspector controls, clip editing dialog and waveform visualization |
 | Shared presentation | `Modal` from [editor-ui](../apps/studio/src/components/ui/index.ts), `styles/index.css` | Dialog shell and global styling. Check global selectors when changing markup |
-| Script authoring | `components/scripts/ScriptPanel.svelte`, `scripting/ide.ts`, `scripting/types.worker.js` | Source editor, Monaco integration and TypeScript worker |
+| Script authoring | `components/assets/ProjectBrowser.svelte`, `scripting/ide.ts`, `scripting/types.worker.js` | Source editor, Monaco integration and TypeScript worker |
 | Script contracts | `scripting/model.ts`, `scripting/orbit.d.ts` | Field metadata, source template and author-facing API declarations |
 | Script playback | `scripting/play.ts`, `scripting/sandbox.ts`, `scripting/runner.js` | Preparation, execution bridge and worker-side behavior |
 
 ### Workspace layout
 
 - `components/layout/WorkspaceLayout.svelte` owns the grid and stores panel sizes under `orbit.studio.layout.v1` in browser storage. `PanelDivider.svelte` handles pointer capture, arrow keys and reset. Keep size preferences out of exported data.
-- `components/viewport/ViewportToolbar.svelte` switches between Scene and open script tabs. The viewport keeps Pixi mounted during code edits. `components/scripts/ScriptEditor.svelte` owns Monaco and diagnostics. `ScriptPanel.svelte` keeps the file list and Console in the bottom panel.
+- `components/viewport/ViewportToolbar.svelte` switches between Scene and open script tabs. The viewport keeps Pixi mounted during code edits. `components/scripts/ScriptEditor.svelte` owns Monaco and diagnostics. ProjectBrowser owns file navigation and script actions. BottomPanel owns Console.
 - Inspector sections use the shared `Accordion` control. `styles/panels.css` controls wrapping for asset cards and nested browsers.
 - Run `npm test -- tests/workspace.spec.js` after building to verify the grid, saved dimensions, accordion behavior, asset rows and editor tabs.
 
@@ -138,3 +138,5 @@ Core `components/particles.ts` owns limits, presets, validation and birth times.
 Core `components/behaviors.ts` describes behavior fields, groups, defaults and validation. Add runtime evaluation in `components/particleBehaviors.ts` and check fixed-time results and serialization. Studio `components/particles/BehaviorList.svelte` builds property cards from the registry. `components/viewport/EmitterMarker.svelte` handles spawn point edits. `components/layout/ToolWindow.svelte` hosts the particle and tile tools independently of the selected bottom tab.
 
 Studio and the Platform Game build share script metadata assembly in `apps/studio/src/scripting/bindings.ts`, isolated execution in `scripting/play.ts` and pose application in `services/renderer/EditorRenderer.ts`. The example-specific standalone host and bundler live in `example-projects/platform-game/standalone/`. Only the reviewed example is compiled there. The runtime scene loader never executes project code.
+
+Studio local play starts in `components/layout/PlaybackControls.svelte`. The editor session sends the active scene snapshot to a same-origin player tab. `App.svelte` renders the viewport and dialogs there. Keep script trust checks in the player.

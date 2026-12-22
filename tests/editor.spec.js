@@ -36,8 +36,7 @@ test("Studio starts with a blank project and never fetches example resources", a
   );
   await expect(page.getByLabel("Active scene")).toContainText("Untitled");
   await expect(page.locator(".row, .assetBadge")).toHaveCount(0);
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
-  await expect(page.locator(".library button.active")).toHaveCount(0);
+  await expect(page.locator(".assets [title^='Open ']")).toHaveCount(0);
   const saved = page.waitForEvent("download");
   await page.getByTitle("Save project ZIP").click();
   const data = unzipSync(await readFile(await (await saved).path()));
@@ -70,8 +69,10 @@ test("TypeScript playground bindings, click, compile and stop", async ({
   await page.goto("http://localhost/");
   await openExample(page);
   await page.getByLabel("Active scene").selectOption("2");
+  await page.getByRole("button", { name: "Project", exact: true }).click();
   await page.getByRole("button", { name: "Scripts", exact: true }).click();
-  await expect(page.locator(".console")).toContainText("No errors", {
+  await page.locator(".assets button[title^='Open ']").first().click();
+  await expect(page.locator(".diagnostic")).toContainText("No errors", {
     timeout: 10000,
   });
   await page.screenshot({ path: "test-results/scripts.png" });
@@ -95,6 +96,8 @@ test("TypeScript playground bindings, click, compile and stop", async ({
   await expect(page.locator(".console")).toContainText("SHOOT shoot");
   await page.getByTitle("Stop", { exact: true }).click();
   await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByRole("button", { name: "Project", exact: true }).click();
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
   await page.getByLabel("Script name").fill("Spin");
   await page.getByTitle("Create TypeScript file").click();
   await page.getByLabel("Add Component").selectOption("Spin.ts");
@@ -104,11 +107,11 @@ test("TypeScript playground bindings, click, compile and stop", async ({
   await page.locator(".monaco-editor .view-lines").click();
   await page.keyboard.press("Control+End");
   await page.keyboard.insertText('\nconst broken: number = "oops";');
-  await expect(page.locator(".console")).toContainText("not assignable");
+  await expect(page.locator(".diagnostic")).toContainText("not assignable");
   await page.keyboard.press("Control+End");
   await page.keyboard.press("Shift+Home");
   await page.keyboard.press("Backspace");
-  await expect(page.locator(".console")).toContainText("No errors");
+  await expect(page.locator(".diagnostic")).toContainText("No errors");
   await page.keyboard.press("Control+End");
   await page.keyboard.insertText("\n// roundtrip");
   const saved = page.waitForEvent("download");
@@ -126,7 +129,7 @@ test("TypeScript playground bindings, click, compile and stop", async ({
     .click();
   await page.getByTitle("Play continuously / Pause").click();
   await page.getByRole("dialog").getByText("Trust and run").click();
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Console", exact: true }).click();
   await expect(page.locator(".console")).toContainText(
     "Run · Spine Boy Playground",
   );
@@ -781,9 +784,13 @@ test("draw and animate vector shapes", async ({ page }) => {
   expect(Math.max(...fields) - Math.min(...fields)).toBeLessThan(1);
   const key = await page.getByTitle("Keyframe Width").boundingBox();
   expect(key.x + key.width).toBeLessThan(fields[0]);
-  const stroke = page.locator(".graphics span").filter({ hasText: /stroke width/i });
+  const stroke = page
+    .locator(".graphics span")
+    .filter({ hasText: /stroke width/i });
   const narrow = await stroke.boundingBox();
-  const splitter = await page.getByRole("button", { name: "Resize Inspector" }).boundingBox();
+  const splitter = await page
+    .getByRole("button", { name: "Resize Inspector" })
+    .boundingBox();
   const x = splitter.x + splitter.width / 2;
   const y = splitter.y + splitter.height / 2;
   await page.mouse.move(x, y);
@@ -792,7 +799,9 @@ test("draw and animate vector shapes", async ({ page }) => {
   await page.mouse.up();
   const wide = await stroke.boundingBox();
   expect(wide.width).toBeGreaterThan(narrow.width);
-  expect(wide.height).toBe((await page.locator(".graphics span").first().boundingBox()).height);
+  expect(wide.height).toBe(
+    (await page.locator(".graphics span").first().boundingBox()).height,
+  );
   await page.getByTitle("Keyframe Width").click();
   await page.getByLabel("Playhead seconds").fill("1");
   await page.getByLabel("Playhead seconds").press("Tab");
@@ -1638,7 +1647,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   await page.getByTitle("Edit sound Portal").click();
   await page.getByLabel("Audio sprite").selectOption("Coin");
   await page.getByText("Save clip").click();
-  await page.getByText("Assets", { exact: true }).click();
+  await page.getByText("Project", { exact: true }).click();
   await page
     .locator("input[type=file]")
     .last()
@@ -1722,7 +1731,7 @@ test("sound clips use the right sprite, stop and survive reload", async ({
   const last = (await events()).at(-1);
   expect(last.args[2]).toBeCloseTo(0.4);
   await page.getByTitle("Stop", { exact: true }).click();
-  await page.getByText("Assets", { exact: true }).click();
+  await page.getByText("Project", { exact: true }).click();
   await page
     .locator("input[type=file]")
     .last()
@@ -1923,7 +1932,7 @@ test("Studio camera frame, undo and scene JSON", async ({ page }) => {
   await page.getByTitle("Undo", { exact: true }).click();
   await expect(zoom).toHaveValue("1");
   await page.getByLabel("Active scene").selectOption("1");
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Console", exact: true }).click();
   await page.getByTitle("Play continuously / Pause").click();
   await page.getByRole("dialog").getByText("Trust and run").click();
   await expect(page.locator(".console")).toContainText("Dolly active", {
@@ -2386,12 +2395,18 @@ test("Floating emitter edits independent behaviors and origin with undo", async 
   const shape = panel.getByLabel("Spawn shape", { exact: true });
   await expect(shape).toHaveValue("Point");
   await shape.selectOption("Rectangle");
-  await expect(page.locator(".spawn-guide rect")).toHaveAttribute("width", "100");
+  await expect(page.locator(".spawn-guide rect")).toHaveAttribute(
+    "width",
+    "100",
+  );
   await shape.selectOption("Torus");
   await panel.getByLabel("Inner radius").fill("25");
   await panel.getByLabel("Inner radius").press("Tab");
   await expect(page.locator(".spawn-guide circle")).toHaveAttribute("r", "25");
-  await expect(page.locator(".spawn-guide ellipse")).toHaveAttribute("rx", "80");
+  await expect(page.locator(".spawn-guide ellipse")).toHaveAttribute(
+    "rx",
+    "80",
+  );
   await shape.selectOption("Point");
   await expect(page.locator(".spawn-guide")).toHaveCount(0);
   const picker = panel.getByLabel("Add behavior");
@@ -2415,14 +2430,16 @@ test("Floating emitter edits independent behaviors and origin with undo", async 
   expect(errors).toEqual([]);
 });
 
-test("Creek camera follows the playable route and clamps at both ends", async ({page}) => {
+test("Creek camera follows the playable route and clamps at both ends", async ({
+  page,
+}) => {
   const root = "example-projects/platform-game/";
   const manifest = "demo.project.orbit";
   const data = { [manifest]: await readFile(root + manifest) };
   for (const f of JSON.parse(data[manifest].toString()).files)
     data[f] = await readFile(root + f);
   const entry = await openRuntime(page, data);
-  const result = await page.evaluate(async file => {
+  const result = await page.evaluate(async (file) => {
     const { loadProjectScene } = await import("./" + file);
     const v = await loadProjectScene("demo.project.orbit");
     const jumps = [305, 1050, 1540, 1760, 1970];
@@ -2433,10 +2450,15 @@ test("Creek camera follows the playable route and clamps at both ends", async ({
         const body = v.getBody("Hero");
         if (body.y > 260) throw Error("Fell into water at " + body.x);
         const scroll = Math.min(1920, Math.max(0, body.x - 248));
-        error = Math.max(error, Math.abs(v.container.x + scroll), Math.abs(v.container.y));
-        if (body.x >= 2400) return {error, jumps, end:v.container.x};
-        v.moveX("Hero",220);
-        if (body.x >= jumps[0] && body.grounded && v.jump("Hero",510)) jumps.shift();
+        error = Math.max(
+          error,
+          Math.abs(v.container.x + scroll),
+          Math.abs(v.container.y),
+        );
+        if (body.x >= 2400) return { error, jumps, end: v.container.x };
+        v.moveX("Hero", 220);
+        if (body.x >= jumps[0] && body.grounded && v.jump("Hero", 510))
+          jumps.shift();
       }
       throw Error("Finish unreachable");
     } finally {

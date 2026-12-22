@@ -27,7 +27,7 @@ export function validateProjectPaths(paths: string[]) {
       typeof path !== "string" ||
       (!orbitManifest.test(path) &&
         !orbitScene.test(path) &&
-        !/^(?:package\.json|project\.json|scripts\/[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)?[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
+        !/^(?:package\.json|project\.json|scripts\/(?:[A-Za-z_]\w*\/)*[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)?[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
           path,
         ))
     )
@@ -202,7 +202,7 @@ export async function readProjectFiles(
   }
   const scripts: Record<string, string> = {};
   for (const [path, bytes] of Object.entries(files)) {
-    if (/^scripts\/[A-Za-z_]\w*\.ts$/.test(path))
+    if (/^scripts\/(?:[A-Za-z_]\w*\/)*[A-Za-z_]\w*\.ts$/.test(path))
       scripts[path.slice(8)] = decode(bytes);
   }
   return {

@@ -40,9 +40,15 @@ export async function openFolder(handle: Directory): Promise<Folder> {
     : [];
   try {
     const dir = (await handle.getDirectoryHandle("scripts")) as Directory;
-    for await (const f of dir.values())
-      if (f.kind === "file" && /^[A-Za-z_]\w*\.ts$/.test(f.name))
-        scripts.push("scripts/" + f.name);
+    async function scan(parent: Directory, prefix: string) {
+      for await (const f of parent.values()) {
+        if (f.kind === "file" && /^[A-Za-z_]\w*\.ts$/.test(f.name))
+          scripts.push(prefix + f.name);
+        if (f.kind === "directory" && /^[A-Za-z_]\w*$/.test(f.name))
+          await scan(f as Directory, prefix + f.name + "/");
+      }
+    }
+    await scan(dir, "scripts/");
   } catch (e) {
     if (!(e instanceof DOMException && e.name === "NotFoundError")) throw e;
   }
@@ -57,7 +63,11 @@ function same(a: Uint8Array, b?: Uint8Array) {
   return !!b && a.length === b.length && a.every((byte, i) => byte === b[i]);
 }
 
-export async function writeFolder(folder: Folder, files: Files) {
+export async function writeFolder(
+  folder: Folder,
+  files: Files,
+  retired: string[] = [],
+) {
   const { handle, snapshot } = folder;
   const name = manifestName(Object.keys(files));
   const paths = Object.keys(files).filter((path) => path !== name);
@@ -67,8 +77,20 @@ export async function writeFolder(folder: Folder, files: Files) {
     for await (const _ of handle.values())
       throw Error("Save As needs an empty folder. Choose a new folder.");
   }
+  validateProjectPaths(retired);
+  async function checkRetired(path: string) {
+    if (
+      !path.startsWith("scripts/") ||
+      !path.endsWith(".ts") ||
+      !snapshot[path] ||
+      Object.hasOwn(files, path) ||
+      !same(await bytes(await fileAt(handle, path)), snapshot[path])
+    )
+      throw Error("Changed outside Orbit: " + path);
+  }
+  for (const path of retired) await checkRetired(path);
   const changed: string[] = [];
-  // Check all targets before starting writes. Never delete unrelated or obsolete files.
+  // Check all targets before starting writes. Only explicitly retired scripts may be removed.
   for (const path of paths) {
     let disk: Uint8Array | undefined;
     try {
@@ -95,5 +117,14 @@ export async function writeFolder(folder: Folder, files: Files) {
       throw e;
     }
   }
-  return changed.length;
+  for (const path of retired) {
+    await checkRetired(path);
+    const parts = path.split("/");
+    const file = parts.pop()!;
+    let parent: FileSystemDirectoryHandle = handle;
+    for (const dir of parts) parent = await parent.getDirectoryHandle(dir);
+    await parent.removeEntry(file);
+    delete snapshot[path];
+  }
+  return changed.length + retired.length;
 }

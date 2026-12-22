@@ -24,6 +24,7 @@
 </script>
 
 <div
+  data-object={i.id}
   class={[
     "row",
     {

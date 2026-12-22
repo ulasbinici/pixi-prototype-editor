@@ -319,6 +319,38 @@ export function createSession() {
     scriptFile = name;
     tab = "Scripts";
   }
+  function reviseScript(file: string, to?: string) {
+    const docs = workspaces.flatMap((w) => [w.doc, ...w.past, ...w.future]);
+    const refs = docs
+      .flatMap((d) => [
+        ...d.items,
+        ...(d.prefabs ?? []).flatMap((p) => p.items),
+      ])
+      .flatMap((i) => i.components ?? [])
+      .filter((c) => c.script === file);
+    if (!to && refs.length)
+      return "Script in use in a scene, prefab or undo history";
+    if (!Object.hasOwn(sources, file) || run || compiling) return "Unavailable";
+    const next = { ...sources };
+    const plugins = { ...schemas };
+    if (to) {
+      next[to] = next[file];
+      for (const c of refs) c.script = to;
+      // Refresh raw scene references so the Inspector sees renamed bindings.
+      if (refs.length) {
+        s = structuredClone(s);
+        slots = [...slots];
+      }
+    }
+    delete next[file];
+    delete plugins[file];
+    closeScript(file);
+    sources = next;
+    schemas = plugins;
+    if (scriptFile === file) scriptFile = Object.keys(next)[0] ?? "";
+    if (to) showScript(to);
+    return "";
+  }
   function changeScript(name: string, code: string) {
     stop();
     const next = { ...schemas };
@@ -479,7 +511,8 @@ export function createSession() {
           },
           Array.from(paths.keys()).filter(
             (k) =>
-              k === "package.json" || /^scripts\/[A-Za-z_]\w*\.ts$/.test(k),
+              k === "package.json" ||
+              /^scripts\/(?:[A-Za-z_]\w*\/)*[A-Za-z_]\w*\.ts$/.test(k),
           ),
           manifestName(paths.keys()),
         );
@@ -509,7 +542,23 @@ export function createSession() {
         enabled,
         packageJson,
       );
-      const written = await writeFolder(dest, files);
+      const retired = Object.keys(dest.snapshot).filter(
+        (path) =>
+          path.startsWith("scripts/") &&
+          path.endsWith(".ts") &&
+          !Object.hasOwn(files, path),
+      );
+      if (
+        retired.length &&
+        !(await ask({
+          title: "Sync script changes",
+          message: "Remove old script files from disk?",
+          detail: retired.join(", "),
+          action: "Save and remove",
+        }))
+      )
+        return;
+      const written = await writeFolder(dest, files, retired);
       folder = dest;
       notify(written ? "Saved to " + dest.handle.name : "Already saved");
     } catch (e) {
@@ -517,6 +566,61 @@ export function createSession() {
     } finally {
       saving = false;
     }
+  }
+  const demo = location.hash === "#play" && !!window.opener;
+  function openPreview() {
+    const target = window.open(location.pathname + "#play", "_blank");
+    if (!target) return notify("Allow popups to open the player");
+    function clean() {
+      window.removeEventListener("message", receive);
+      clearTimeout(timer);
+    }
+    function receive(e: MessageEvent) {
+      if (
+        e.origin !== location.origin ||
+        e.source !== target ||
+        e.data !== "orbit-ready"
+      )
+        return;
+      clean();
+      try {
+        const files = projectFiles([s], 0, sources, true, enabled, packageJson);
+        target?.postMessage({ files }, location.origin);
+      } catch (err) {
+        target?.close();
+        folderError(err);
+      }
+    }
+    const timer = setTimeout(clean, 60000);
+    window.addEventListener("message", receive);
+  }
+  function receivePreview() {
+    const source = window.opener;
+    const receive = async (e: MessageEvent) => {
+      if (e.source !== source || e.origin !== location.origin || !e.data?.files)
+        return;
+      window.removeEventListener("message", receive);
+      window.opener = null;
+      try {
+        const loaded = await readProjectFiles(e.data.files);
+        trusted = false;
+        enabled = loaded.enabled;
+        packageJson = loaded.packageJson;
+        sources = loaded.scripts;
+        loaded.scenes.forEach(upgradeCamera);
+        activate(
+          loaded.scenes.map((doc) => workspace(doc)),
+          loaded.active,
+        );
+        document.title = s.name + " · Orbit Play";
+        message = "";
+        await toggle(true);
+      } catch (err) {
+        error(err);
+      }
+    };
+    window.addEventListener("message", receive);
+    source.postMessage("orbit-ready", location.origin);
   }
   async function exportDeveloperProject() {
     fileMenu.open = false;
@@ -715,6 +819,7 @@ export function createSession() {
       activate([workspace(blank())], 0);
       ready = true;
       message = "";
+      if (demo) receivePreview();
       loop(performance.now());
     }
     init().catch((e) => (message = "Renderer: " + String(e)));
@@ -727,7 +832,9 @@ export function createSession() {
       if (initialized) services.dispose();
     };
   });
-  const z = $derived(fitScale(s, vw, vh) * zoom);
+  const z = $derived(
+    demo ? Math.min(vw / s.width, vh / s.height) : fitScale(s, vw, vh) * zoom,
+  );
   const end = $derived(duration(s));
   let autoKey = $state(false);
   const timelineEdit = $derived(tab === "Timeline" && !playing && !solo);
@@ -1167,6 +1274,35 @@ export function createSession() {
     slot = -1;
   }
   function dropRow(e: DragEvent) {
+    const script = e.dataTransfer?.getData("orbit-script");
+    if (script) {
+      const id = (e.target as HTMLElement).closest<HTMLElement>("[data-object]")
+        ?.dataset.object;
+      const item = s.items.find((n) => n.id === id);
+      const defs = schemas[script]?.components;
+      if (!item || blocked(item) || playing || !defs?.length)
+        return notify("Choose an editable object and a valid script");
+      select(item.id);
+      if (defs.length > 1)
+        return notify("Choose a component from Add Component");
+      const def = defs[0];
+      if (def)
+        edit(
+          {
+            components: [
+              ...(item.components ?? []),
+              {
+                script,
+                ...(def.legacy ? {} : { component: def.name }),
+                enabled: true,
+                values: {},
+              },
+            ],
+          },
+          item.id,
+        );
+      return;
+    }
     if (!moving) return;
     locateSlot(e);
     const reference = rows[slot - (afterRow ? 1 : 0)]?.item;
@@ -2145,7 +2281,7 @@ export function createSession() {
         stop();
         logLine(reason);
         notify(reason.slice(0, 120));
-        tab = "Scripts";
+        tab = "Console";
       };
       try {
         const build = await prepare(
@@ -2155,6 +2291,7 @@ export function createSession() {
         );
         if (version !== generation) return;
         run = runScripts(audioBank, s, build, () => time, logLine, failed);
+        if (tab === "Scripts") tab = "Console";
         logLine("Run · " + s.name);
       } catch (e) {
         failed(String(e));
@@ -2474,6 +2611,7 @@ export function createSession() {
     },
     storeFields,
     showScript,
+    reviseScript,
     changeScript,
     componentChange,
 
@@ -2503,6 +2641,8 @@ export function createSession() {
     importDirectory,
     saveFolder,
     exportDeveloperProject,
+    demo,
+    openPreview,
     saveCurrent,
     stop,
     select,

@@ -86,7 +86,7 @@ test("component lab edits groups, runs trusted actions and restores references f
   await flight.getByText("+ Add route").click();
   await flight.getByLabel("dx").fill("42");
   await flight.getByLabel("dx").press("Tab");
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Console", exact: true }).click();
   await launch.click();
   await page.getByRole("dialog").getByText("Trust and run").click();
   await expect(page.locator(".console")).toContainText("Flight started 3", {
@@ -248,7 +248,7 @@ test("Native Lab exposes registered components and runs trusted drift", async ({
   await page.getByLabel("Enable Parallax").uncheck();
   await page.getByTitle("Undo", { exact: true }).click();
   await expect(page.getByLabel("Enable Parallax")).toBeChecked();
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Console", exact: true }).click();
   await page.getByTitle("Play continuously / Pause").click();
   await page.getByRole("dialog").getByText("Trust and run").click();
   await expect(page.locator(".console")).toContainText(
@@ -279,7 +279,7 @@ test("Gameplay Lab routes keyboard and contacts to trusted Walker", async ({
     .getByRole("button", { name: "Open project", exact: true })
     .click();
 
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Console", exact: true }).click();
   await page.getByTitle("Play continuously / Pause").click();
   await page.getByRole("dialog").getByText("Trust and run").click();
   const log = page.locator(".console");
@@ -349,7 +349,7 @@ test("Skybridge Creek drives Spine animation from player input", async ({
     .getByRole("button", { name: "Open project", exact: true })
     .click();
 
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Console", exact: true }).click();
   await page.getByTitle("Play continuously / Pause").click();
   await page.getByRole("dialog").getByText("Trust and run").click();
   const log = page.locator(".console");
@@ -404,7 +404,7 @@ test("Night Relay starts, jumps, collides and retries", async ({ page }) => {
     .getByRole("button", { name: "Open project", exact: true })
     .click();
 
-  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByRole("button", { name: "Console", exact: true }).click();
   await page.getByTitle("Play continuously / Pause").click();
   await page.getByRole("dialog").getByText("Trust and run").click();
   const log = page.locator(".console");

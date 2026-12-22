@@ -3,9 +3,10 @@
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const { fontPreview } = editor.services.assets;
+  let { match }: { match: (kind: string, name: string) => boolean } = $props();
 </script>
 
-{#each editor.s.fonts ?? [] as font}
+{#each (editor.s.fonts ?? []).filter((x) => match("Fonts", x.name)) as font}
   <button
     class="fontTile"
     aria-pressed={editor.pickedAsset === font.id}
