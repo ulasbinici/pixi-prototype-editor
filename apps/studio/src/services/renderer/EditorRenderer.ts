@@ -38,6 +38,7 @@ export function createRenderer(
     offsets?: Map<string, ScriptPose>,
     actions?: Map<string, ScriptAnimation>,
     camera = false,
+    override?: { id?: string; zooms: Map<string, number> },
   ) {
     if (!view) return;
     view.seek(time, solo, soloTime);
@@ -54,11 +55,11 @@ export function createRenderer(
       if (a.loop || t < a.duration)
         view?.overrides.get(id)?.(t, a.name, a.loop);
     });
-    view.applyCamera(camera);
+    view.applyCamera(camera, override);
     app.render();
   }
   function hit(s: Scene, x: number, y: number) {
-    if (view && s.camera) {
+    if (view) {
       x = (x - view.container.x) / view.container.scale.x;
       y = (y - view.container.y) / view.container.scale.y;
     }

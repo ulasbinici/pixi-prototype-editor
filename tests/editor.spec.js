@@ -1878,6 +1878,56 @@ test("Studio camera frame, undo and scene JSON", async ({ page }) => {
   const saved = JSON.parse(
     await readFile(await (await download).path(), "utf8"),
   );
-  expect(saved.camera).toMatchObject({ target: "Scout", zoom: 3, offsetX: 60 });
+  expect(saved.camera).toBeUndefined();
+  expect(
+    saved.items.find((i) => i.id === saved.activeCamera).camera,
+  ).toMatchObject({ target: "Scout", zoom: 3, offsetX: 60 });
+  await page.getByTitle("Show scene", { exact: true }).click();
+  await page.getByRole("button", { name: "Add camera", exact: true }).click();
+  await expect(frame).toHaveCount(2);
+  const corner = page.getByTitle("Resize camera 1", { exact: true });
+  const box = await corner.boundingBox();
+  await page.mouse.move(box.x + 6, box.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 65, box.y + 39, { steps: 4 });
+  await page.mouse.up();
+  await expect(zoom).not.toHaveValue("1");
+  await page.getByTitle("Undo", { exact: true }).click();
+  await expect(zoom).toHaveValue("1");
+  await page.getByLabel("Active scene").selectOption("1");
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByTitle("Play continuously / Pause").click();
+  await page.getByRole("dialog").getByText("Trust and run").click();
+  await expect(page.locator(".console")).toContainText("Dolly active", {
+    timeout: 12000,
+  });
+  await page.getByTitle("Stop", { exact: true }).click();
   expect(errors).toEqual([]);
+});
+
+test("camera switching, path playback and zoom overrides in runtime", async ({
+  page,
+}) => {
+  const root = "example-projects/camera-lab/";
+  const name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const path of JSON.parse(data[name].toString()).files)
+    data[path] = await readFile(root + path);
+  const entry = await openRuntime(page, data);
+  const result = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const v = await loadProjectScene("demo.project.orbit", 1);
+    const id = v.getActiveCamera();
+    v.setActiveCamera("dolly");
+    v.setCameraZoom(2.5);
+    const xs = [0, 4, 0].map((t) => {
+      v.seek(t);
+      return Math.round(v.container.x);
+    });
+    v.setActiveCamera("tracking");
+    const zoom = v.container.scale.x;
+    v.destroy();
+    return { id, xs, zoom };
+  }, entry.fileName);
+  expect(result).toEqual({ id: "tracking", xs: [-210, -1710, -210], zoom: 2 });
 });

@@ -38,6 +38,8 @@ declare module "orbit" {
     readonly id: string;
     x: number;
     y: number;
+    activateCamera(id?: string): void;
+    setCameraZoom(zoom: number, id?: string): void;
     rotation: number;
     alpha: number;
     readonly props: Values<P>;

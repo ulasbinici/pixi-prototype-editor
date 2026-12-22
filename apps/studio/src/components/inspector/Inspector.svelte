@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CameraProperties from "./CameraProperties.svelte";
   import RopeProperties from "./RopeProperties.svelte";
   import PathProperties from "./PathProperties.svelte";
   import { Accordion } from "@orbit/editor-ui";
@@ -8,6 +9,7 @@
     Shapes,
     Film,
     Folder,
+    Camera,
     SlidersHorizontal,
   } from "lucide-svelte";
   import TextProperties from "$components/inspector/TextProperties.svelte";
@@ -32,7 +34,8 @@
   {:else if editor.obj}
     <div class="panel">
       <div class="identity">
-        {#if editor.obj.rope}<Waves />{:else if editor.obj.group}<Folder
+        {#if editor.obj.camera}<Camera />{:else if editor.obj.rope}<Waves
+          />{:else if editor.obj.group}<Folder
           />{:else if editor.obj.text !== undefined}<Type
           />{:else if editor.obj.shape}<Shapes />{:else if editor.region}<canvas
             class="thumb"
@@ -115,6 +118,7 @@
                 </option>{/if}{/each}
           </select>
         {/if}
+        <CameraProperties />
         <Accordion title="Transform"><TransformProperties /></Accordion>
         <Accordion title="Appearance"><AppearanceProperties /></Accordion>
         <Accordion title="Components"><ComponentList /></Accordion>

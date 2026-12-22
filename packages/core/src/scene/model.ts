@@ -105,6 +105,7 @@ export type Playback = {
 };
 export type Prefab = { id: string; items: Item[]; clips: Clip[] };
 export type Item = {
+  camera?: import("./camera").CameraComponent;
   ropeStart?: number;
   ropeEnd?: number;
   ropeProgress?: number;
@@ -186,6 +187,8 @@ export type Clip = {
   ease: string;
 };
 export type Scene = {
+  activeCamera?: string;
+  /** Legacy v0.9.0 scene camera. */
   camera?: import("./camera").Camera2D;
   prefabs?: Prefab[];
   sounds?: SoundAsset[];

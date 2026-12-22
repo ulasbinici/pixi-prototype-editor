@@ -9,6 +9,7 @@
     LockOpen,
     Image as Picture,
     Folder,
+    Camera,
   } from "lucide-svelte";
   import { type Item } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
@@ -52,7 +53,9 @@
     ondragend={editor.endMove}
     onclick={(e) => editor.pick(i.id, e)}
   >
-    {#if i.group}<Folder
+    {#if i.camera}<Camera
+        color={i.id === editor.s.activeCamera ? "#ffce70" : undefined}
+      />{:else if i.group}<Folder
       />{:else if editor.s.assets.find((a) => a.id === i.asset)?.spine}<Bone
       />{:else if i.text !== undefined}<Type />{:else if i.shape}<Shapes
       />{:else}<Picture />{/if}<span>

@@ -21,6 +21,7 @@ function mapped(
 ) {
   const copy = structuredClone(node);
   delete copy.prefab;
+  if (copy.camera?.target) copy.camera.target = ids.get(copy.camera.target);
   if (copy.rope?.source) copy.rope.source = ids.get(copy.rope.source);
   copy.id = ids.get(node.id)!;
   copy.parent = node.parent ? ids.get(node.parent) : undefined;

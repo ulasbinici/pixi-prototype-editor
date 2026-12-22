@@ -62,3 +62,9 @@ Run initializes enabled bindings in an isolated worker after the project trust c
 4. Pause retains instances. Stop requests `onDisable` and `onDestroy`, releases the sandbox and restores the editor pose. Cleanup is synchronous and time-limited.
 
 See the [typed API](src/api.d.ts) and [example walkthrough](../../example-projects/component-lab/README.md). The standalone scene player does not execute project scripts.
+
+## Camera control
+
+Call `ctx.activateCamera()` to switch to the camera on this object or pass a camera owner's ID. Use `ctx.setCameraZoom(zoom, id?)` for values from 0.1 to 10. Without an ID both calls target the script host. A component on a different object can pass a scene reference's ID. Use `ctx.x` and `ctx.y` to offset a camera's local timeline or path pose in Object transform mode. Follow mode uses its target instead. Commands affect the running preview only.
+
+See [Camera Cuts](../../example-projects/camera-lab/scripts/CameraCuts.ts).

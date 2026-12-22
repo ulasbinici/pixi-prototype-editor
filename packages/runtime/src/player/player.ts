@@ -1,4 +1,4 @@
-import { cameraPose } from "@orbit/core";
+import { activeCamera, cameraPose } from "@orbit/core";
 import { createRope } from "../components/rope";
 import { motionPose } from "../animation/path";
 import { rigNode, type Resource } from "../components/spine";
@@ -134,11 +134,29 @@ export function player(
   }
   for (const layer of layers.values()) container.addChild(layer);
   const timeline = createTimeline(s, states);
-  function applyCamera(enabled = true) {
-    if (!s.camera) return;
-    const target = s.camera.target ? nodes.get(s.camera.target) : undefined;
+  let current = activeCamera(s);
+  const zooms = new Map<string, number>();
+  function applyCamera(
+    enabled = true,
+    override?: { id?: string; zooms: Map<string, number> },
+  ) {
+    const item = override?.id ? activeCamera(s, override.id) : current;
+    if (!item && !s.camera) return;
+    const c = item?.camera;
+    const target = nodes.get(c?.target ?? item?.id ?? s.camera?.target ?? "");
     const point = target ? container.toLocal(target.pivot, target) : undefined;
-    const pose = enabled ? cameraPose(s, point) : { x: 0, y: 0, zoom: 1 };
+    const settings =
+      item && c
+        ? {
+            ...c,
+            x: item.x,
+            y: item.y,
+            zoom: override?.zooms.get(item.id) ?? zooms.get(item.id) ?? c.zoom,
+          }
+        : s.camera;
+    const pose = enabled
+      ? cameraPose(s, point, settings)
+      : { x: 0, y: 0, zoom: 1 };
     container.position.set(pose.x, pose.y);
     container.scale.set(pose.zoom);
   }
@@ -164,6 +182,25 @@ export function player(
   return {
     container,
     applyCamera,
+    getActiveCamera: () => current?.id,
+    setActiveCamera(id: string) {
+      const item = activeCamera(s, id);
+      if (!id || !item) throw Error("Unknown camera");
+      current = item;
+      applyCamera();
+    },
+    setCameraZoom(zoom: number, id = current?.id) {
+      if (
+        !id ||
+        !activeCamera(s, id) ||
+        !Number.isFinite(zoom) ||
+        zoom < 0.1 ||
+        zoom > 10
+      )
+        throw Error("Invalid camera zoom");
+      zooms.set(id, zoom);
+      applyCamera();
+    },
     sprites,
     nodes,
     overrides,

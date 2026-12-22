@@ -46,11 +46,13 @@
           class="grid"
           style:background-size={64 * editor.z + "px " + 64 * editor.z + "px"}
         ></div>{/if}
-      {#if editor.s.camera && (!editor.preview || editor.timelineEdit) && !editor.obj}<CameraFrame
-        />{/if}
+      {#if (!editor.preview || editor.timelineEdit) && !editor.hand && editor.tool !== "path"}{#each editor.cameraScene.items.filter((i) => i.camera && i.visible) as item (item.id)}<CameraFrame
+            {item}
+          />{/each}{/if}
       <SoundOverlay />
       {#if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathOverlay
-        />{:else}<TransformGizmos />{/if}
+        />{:else if !editor.obj?.camera || !editor.obj.group}<TransformGizmos
+        />{/if}
       <TextOverlay />
       {#if !editor.s.items.length && !editor.s.audioClips?.length && editor.ready}<div
           class="empty"

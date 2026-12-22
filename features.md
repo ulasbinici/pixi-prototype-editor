@@ -118,3 +118,9 @@ Sonraki geliştirmeler
 ## v0.9.0 · Camera System
 
 Choose Scene → Camera 2D → Add camera. Set a fixed center or follow a target pivot with offsets in world pixels. Zoom ranges from 0.1 to 10. Optional world bounds limit travel. The gold frame previews the view while editing. Play applies it and Stop restores the editing view. Deleting a target restores fixed positioning. See [Camera Lab](example-projects/camera-lab/README.md).
+
+## v0.9.1 · Camera components
+
+Add camera creates a container with a Camera 2D component. Attach camera adds it to an existing object. Removing a component preserves its owner. Use Scene → Active camera or Make active on a camera. The selected camera and the active camera may differ. One camera renders at a time.
+
+Select a camera by its hierarchy row or viewport label. Drag its center to move it, or drag any corner to zoom about the center at a fixed aspect ratio. Choose Object transform for motion paths and position keys. Follow uses the target pivot and world-space offsets instead. Studio upgrades legacy scene cameras when opening projects. See [Camera Lab](example-projects/camera-lab/README.md).

@@ -7,6 +7,12 @@ const console = {
     commands.push(["log", args.map(String).join(" ").slice(0, 400)]),
 };
 class Component {
+  activateCamera(id = this.id) {
+    commands.push(["camera", id]);
+  }
+  setCameraZoom(zoom, id = this.id) {
+    commands.push(["cameraZoom", id, zoom]);
+  }
   x = 0;
   y = 0;
   rotation = 0;
@@ -119,6 +125,7 @@ self.onmessage = ({ data }) => {
         if (!(obj instanceof Component))
           throw Error(binding.script + " must extend Component");
         obj.name = binding.name;
+        obj.id = binding.id;
         for (const { kind, name, value } of binding.fields) {
           if (kind === "Spine")
             obj[name] = value ? new Spine(value) : undefined;

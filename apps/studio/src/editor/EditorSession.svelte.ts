@@ -1,3 +1,4 @@
+import { upgradeCamera, addCamera } from "@orbit/core";
 import {
   activeModules,
   moduleIds,
@@ -414,6 +415,7 @@ export function createSession() {
       if (tab === "Scripts") tab = "Assets";
       if (self.MonacoEnvironment)
         (await import("../scripting/ide")).resetModels();
+      loaded.scenes.forEach(upgradeCamera);
       enabled = loaded.enabled;
       packageJson = loaded.packageJson;
       sources = loaded.scripts;
@@ -896,6 +898,7 @@ export function createSession() {
         run?.poses,
         run?.actions,
         preview && !timelineEdit && !solo,
+        run?.camera,
       );
   });
   function update(fn: (d: Scene) => void, record = true) {
@@ -908,11 +911,17 @@ export function createSession() {
     }
   }
   function commitScene(next: Scene, record: boolean) {
+    for (const i of next.items)
+      if (
+        i.camera?.target &&
+        !next.items.some((t) => t.id === i.camera?.target)
+      )
+        delete i.camera.target;
     if (
-      next.camera?.target &&
-      !next.items.some((i) => i.id === next.camera?.target)
+      next.activeCamera &&
+      !next.items.some((i) => i.camera && i.id === next.activeCamera)
     )
-      delete next.camera.target;
+      next.activeCamera = next.items.find((i) => i.camera)?.id;
     check(next);
     if (record) {
       ({ past, future } = recordChange(past, s));
@@ -2413,6 +2422,10 @@ export function createSession() {
     },
     set autoKey(value) {
       autoKey = value;
+    },
+    createCamera() {
+      update((d) => addCamera(d));
+      select(s.activeCamera);
     },
     get cameraScene() {
       return posed;

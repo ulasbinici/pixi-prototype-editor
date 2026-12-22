@@ -18,6 +18,8 @@ declare module "orbit" {
     /** Offset from the timeline pose, in local pixels. */
     x: number;
     y: number;
+    activateCamera(id?: string): void;
+    setCameraZoom(zoom: number, id?: string): void;
     rotation: number;
     alpha: number;
     onAwake?(): void;

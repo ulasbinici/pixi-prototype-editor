@@ -1,36 +1,64 @@
 <script lang="ts">
   import { Accordion } from "@orbit/editor-ui";
-  import { createCamera, type Camera2D } from "@orbit/core";
+  import { activeCamera, type CameraComponent } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   import { Camera } from "lucide-svelte";
   const editor = useEditor();
-  const camera = $derived(editor.s.camera);
-  function change(patch: Partial<Camera2D>) {
-    editor.update((d) => {
-      if (d.camera) Object.assign(d.camera, patch);
-    });
+  const owner = $derived(editor.obj ?? activeCamera(editor.s));
+  const camera = $derived(owner?.camera);
+  function change(patch: Partial<CameraComponent>) {
+    if (owner && camera)
+      editor.edit({ camera: { ...camera, ...patch } }, owner.id);
   }
-  const labels = {
-    x: "Center X",
-    y: "Center Y",
-    offsetX: "Offset X",
-    offsetY: "Offset Y",
-    zoom: "Zoom",
-  };
-  const center = ["x", "y", "zoom"] as const;
+  const labels = { offsetX: "Offset X", offsetY: "Offset Y", zoom: "Zoom" };
+  const center = ["zoom"] as const;
   const offset = ["offsetX", "offsetY", "zoom"] as const;
   const edges = ["x", "y", "width", "height"] as const;
 </script>
 
 <Accordion title="Camera 2D">
-  {#if camera}
+  {#if !editor.obj}
+    <button onclick={editor.createCamera}><Camera /> Add camera</button>
+    {#if owner}
+      <label>
+        Active camera<select
+          value={owner.id}
+          onchange={(e) =>
+            editor.update((s) => (s.activeCamera = e.currentTarget.value))}
+        >
+          {#each editor.s.items.filter((i) => i.camera) as item}<option
+              value={item.id}
+            >
+              {item.name}
+            </option>{/each}
+        </select>
+      </label>
+      <button onclick={() => editor.select(owner?.id)}>Select camera</button>
+    {/if}
+  {:else if !camera}
+    <button
+      onclick={() =>
+        editor.update((s) => {
+          const item = s.items.find((i) => i.id === editor.obj!.id)!;
+          item.camera = { zoom: 1, offsetX: 0, offsetY: 0 };
+          s.activeCamera ??= item.id;
+        })}
+    >
+      Attach camera
+    </button>
+  {:else if owner?.id !== activeCamera(editor.s)?.id}
+    <button onclick={() => editor.update((s) => (s.activeCamera = owner!.id))}>
+      Make active
+    </button>
+  {:else}<p>Active camera</p>{/if}
+  {#if camera && owner}
     <label>
       Follow<select
         value={camera.target ?? ""}
         onchange={(e) => change({ target: e.currentTarget.value || undefined })}
       >
-        <option value="">Fixed position</option>
-        {#each editor.s.items as item}
+        <option value="">Object transform</option>
+        {#each editor.s.items.filter((i) => i.id !== owner?.id) as item}
           <option value={item.id}>{item.name}</option>
         {/each}
       </select>
@@ -77,23 +105,21 @@
         </label>
       {/each}
     {/if}
-    <p>Press Play to see the camera. Stop to edit the scene.</p>
-    <button
-      onclick={() =>
-        editor.update((d) => {
-          delete d.camera;
-        })}
-    >
+    {#if camera.target}<p>
+        Follow overrides the camera object's position and motion path. Drag the
+        camera to adjust its offset.
+      </p>
+    {:else}<p>Move the object, animate its position or draw a motion path.</p>
+      <button
+        onclick={() => {
+          editor.select(owner?.id);
+          editor.setTool("path");
+        }}
+      >
+        Draw camera path
+      </button>{/if}
+    <button onclick={() => editor.edit({ camera: undefined }, owner?.id)}>
       Remove camera
-    </button>
-  {:else}
-    <button
-      onclick={() =>
-        editor.update((d) => {
-          d.camera = createCamera(d);
-        })}
-    >
-      <Camera /> Add camera
     </button>
   {/if}
 </Accordion>

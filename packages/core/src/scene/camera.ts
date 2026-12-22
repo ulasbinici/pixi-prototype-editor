@@ -1,3 +1,4 @@
+import { sprite } from "./factory";
 import type { Scene } from "./model";
 export type Camera2D = {
   x: number;
@@ -17,8 +18,40 @@ export function createCamera(scene: Scene): Camera2D {
     offsetY: 0,
   };
 }
+export type CameraComponent = Omit<Camera2D, "x" | "y">;
+export function addCamera(s: Scene, settings = createCamera(s)) {
+  const { x, y, ...camera } = settings;
+  const count = s.items.filter((i) => i.camera).length;
+  const item = {
+    ...sprite("", count ? "Camera " + (count + 1) : "Camera", x, y),
+    group: true,
+    camera,
+  };
+  s.items.push(item);
+  s.activeCamera = item.id;
+  return item;
+}
+export function upgradeCamera(s: Scene) {
+  if (s.camera) {
+    addCamera(s, s.camera);
+    delete s.camera;
+  }
+}
+export function activeCamera(s: Scene, id = s.activeCamera) {
+  return s.items.find((i) => i.camera && (!id || i.id === id));
+}
 export function validateCamera(s: Scene) {
-  const c = s.camera;
+  if (s.activeCamera !== undefined && (!s.activeCamera || !activeCamera(s)))
+    throw Error("Missing active camera");
+  for (const i of s.items)
+    if (i.camera !== undefined) {
+      if (!i.camera || i.camera.target === i.id || s.camera !== undefined)
+        throw Error("Invalid camera component");
+      checkCamera(s, { ...i.camera, x: i.x, y: i.y });
+    }
+  checkCamera(s, s.camera);
+}
+function checkCamera(s: Scene, c?: Camera2D) {
   if (c === undefined) return;
   if (
     !c ||
@@ -41,8 +74,11 @@ function limit(center: number, start: number, size: number, view: number) {
     ? start + size / 2
     : Math.min(start + size - view / 2, Math.max(start + view / 2, center));
 }
-export function cameraPose(s: Scene, target?: { x: number; y: number }) {
-  const c = s.camera;
+export function cameraPose(
+  s: Scene,
+  target?: { x: number; y: number },
+  c = s.camera,
+) {
   if (!c) return { x: 0, y: 0, zoom: 1 };
   const { zoom, bounds: b } = c;
   let x = target ? target.x + c.offsetX : c.x,

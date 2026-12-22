@@ -2,7 +2,7 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.9.0 · Camera System**
+**Current milestone: v0.9.1 · Camera System**
 
 **Next milestone: v0.10 · Tilemap Editor**
 
@@ -21,6 +21,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.8.6–10 | Path sampling, mesh ropes, animated trails and reveals | [Particle Tail](example-projects/particle-tail/README.md) |
 | v0.8.11–17 | Module manifests, optional providers, Package Manager, npm dependency sync and developer ZIP | [Project workflow](README.md) |
 | v0.9.0 | Fixed or tracking camera, offsets, zoom, world bounds, editor framing and standalone playback | [Camera Lab](example-projects/camera-lab/README.md) |
+| v0.9.1 | Multiple camera components, framing gizmos, motion paths and script-driven cuts | [Camera Cuts](example-projects/camera-lab/README.md) |
 
 ## Planned
 

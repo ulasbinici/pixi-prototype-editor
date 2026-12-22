@@ -30,6 +30,7 @@ export function check(s: Scene) {
     check({
       ...s,
       camera: undefined,
+      activeCamera: undefined,
       prefabs: undefined,
       items: p.items,
       clips: p.clips,

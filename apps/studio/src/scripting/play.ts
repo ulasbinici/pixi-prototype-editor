@@ -67,6 +67,9 @@ export function runScripts(
   log: (line: string) => void,
   fail: (reason: string) => void,
 ) {
+  const camera: { id?: string; zooms: Map<string, number> } = {
+    zooms: new Map(),
+  };
   const poses = new Map<string, ScriptPose>(),
     actions = new Map<string, ScriptAnimation>();
   const audio = new AudioPlayer();
@@ -113,6 +116,22 @@ export function runScripts(
         }
         const item = scene.items.find((i) => i.id === id);
         if (!item) throw Error("Missing scene target");
+        if (op === "camera" || op === "cameraZoom") {
+          if (!item.camera) throw Error("No camera on " + item.name);
+          if (op === "camera") camera.id = id;
+          else {
+            const zoom = args[0];
+            if (
+              typeof zoom !== "number" ||
+              !Number.isFinite(zoom) ||
+              zoom < 0.1 ||
+              zoom > 10
+            )
+              throw Error("Invalid camera zoom");
+            camera.zooms.set(id, zoom);
+          }
+          continue;
+        }
         if (op === "pose") {
           if (args.length !== 4 || !args.every(Number.isFinite))
             throw Error("Invalid transform on " + item.name);
@@ -151,6 +170,7 @@ export function runScripts(
   );
   return {
     ...worker,
+    camera,
     poses,
     actions,
     pause: () => audio.stop(),
