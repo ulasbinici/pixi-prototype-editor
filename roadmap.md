@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.10.6 · Level export verification**
+**Current milestone: v0.10.7 · Native component registry**
 
-**Next milestone: v0.10.7 · Native component registry**
+**Next milestone: v0.10.8 · Component Inspector and actions**
 
 ## Completed
 
@@ -30,12 +30,12 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.10.4 | Tile layers, parallax and reusable terrain atlas | [Tilemap Lab](example-projects/tilemap-lab/README.md) |
 | v0.10.5 | Tile collision metadata and editing overlay | [Collision Lab](example-projects/tilemap-lab_collision/README.md) |
 | v0.10.6 | Level export verification | [Features](features.md) |
+| v0.10.7 | Native component registry | [Features](features.md) |
 
 ## Planned
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.10.7 | Native component registry | Validate native data. |
 | v0.10.8 | Component Inspector and actions | Manage attached behavior. |
 | v0.10.9 | Parallax component | Scroll any scene node. |
 | v0.10.10 | Camera component | Migrate camera settings. |

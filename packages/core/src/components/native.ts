@@ -1,0 +1,85 @@
+import type { Item } from "../scene/model";
+import type { CameraComponent } from "../scene/camera";
+export type Parallax = {
+  factorX: number;
+  factorY: number;
+  offsetX: number;
+  offsetY: number;
+};
+export type NativeProps = {
+  "orbit.parallax": Parallax;
+  "orbit.camera": CameraComponent;
+};
+export type NativeType = keyof NativeProps;
+export type NativeComponent = {
+  [K in NativeType]: { type: K; enabled: boolean; properties: NativeProps[K] };
+}[NativeType];
+export const nativeRegistry = {
+  "orbit.parallax": {
+    label: "Parallax",
+    category: "Rendering",
+    defaults: { factorX: 1, factorY: 1, offsetX: 0, offsetY: 0 },
+  },
+  "orbit.camera": {
+    label: "Camera",
+    category: "Camera",
+    defaults: { zoom: 1, offsetX: 0, offsetY: 0 },
+  },
+} satisfies {
+  [K in NativeType]: {
+    label: string;
+    category: string;
+    defaults: NativeProps[K];
+  };
+};
+export const nativeTypes = Object.keys(nativeRegistry) as NativeType[];
+export function makeNative(type: NativeType): NativeComponent {
+  return {
+    type,
+    enabled: true,
+    properties: { ...nativeRegistry[type].defaults },
+  } as NativeComponent;
+}
+export function nativeProps<K extends NativeType>(
+  item: Item | undefined,
+  type: K,
+): NativeProps[K] | undefined {
+  return item?.nativeComponents?.find((c) => c.type === type && c.enabled)
+    ?.properties as NativeProps[K] | undefined;
+}
+export function checkNative(item: Item) {
+  const list = item.nativeComponents;
+  if (list === undefined) return;
+  if (!Array.isArray(list)) throw Error("Invalid native components");
+  const seen = new Set();
+  for (const c of list) {
+    if (
+      !c ||
+      !nativeTypes.includes(c.type) ||
+      seen.has(c.type) ||
+      typeof c.enabled !== "boolean" ||
+      !c.properties ||
+      typeof c.properties !== "object" ||
+      Array.isArray(c.properties)
+    )
+      throw Error("Invalid or duplicate native component");
+    seen.add(c.type);
+    const p = c.properties;
+    if (![p.offsetX, p.offsetY].every(Number.isFinite))
+      throw Error("Invalid component offset");
+    if (
+      c.type === "orbit.parallax" &&
+      ![c.properties.factorX, c.properties.factorY].every(
+        (v) => Number.isFinite(v) && v >= 0 && v <= 4,
+      )
+    )
+      throw Error("Invalid parallax factor");
+    if (
+      c.type === "orbit.camera" &&
+      (!Number.isFinite(c.properties.zoom) ||
+        c.properties.zoom < 0.1 ||
+        c.properties.zoom > 10)
+    )
+      throw Error("Invalid camera zoom");
+  }
+}

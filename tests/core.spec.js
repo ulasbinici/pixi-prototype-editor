@@ -1,3 +1,4 @@
+import { makeNative, blank, sprite } from "@orbit/core";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import {
@@ -133,4 +134,20 @@ test("Collision Lab export reopens with all layers, camera, atlas and collision 
   expect(
     scene.items.find((i) => i.id === "Terrain").tilemap.collisions,
   ).toContain("Hazard");
+});
+
+test("native components reject duplicates and invalid values", () => {
+  const s = blank(),
+    i = {
+      ...sprite("", "Root", 0, 0),
+      group: true,
+      nativeComponents: [makeNative("orbit.parallax")],
+    };
+  s.items.push(i);
+  check(s);
+  i.nativeComponents.push(makeNative("orbit.parallax"));
+  expect(() => check(s)).toThrow(/duplicate/);
+  i.nativeComponents.pop();
+  i.nativeComponents[0].properties.factorX = Infinity;
+  expect(() => check(s)).toThrow(/parallax/);
 });
