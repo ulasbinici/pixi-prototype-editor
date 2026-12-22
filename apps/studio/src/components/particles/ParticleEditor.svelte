@@ -10,7 +10,7 @@
     type EmitterSettings,
   } from "@orbit/core";
   import { saveBlob } from "../../services/project/files";
-  import { Download, Upload, Play, Pause, Square } from "lucide-svelte";
+  import { Download, Upload, Play, Pause, Plus, Square } from "lucide-svelte";
   const editor = useEditor();
   const owner = $derived(editor.obj);
   const component = $derived(
@@ -262,12 +262,12 @@
         {/each}
       </BehaviorList>
     </div>
-  {:else}<div class="empty">
+  {:else}<div class="emitter-actions">
       {#if owner}<button onclick={() => editor.addEmitter(false)}>
           Add Particle Emitter to {owner.name}
         </button>{/if}
       <button onclick={() => editor.addEmitter(true)}>
-        New Particle Emitter
+        <Plus />New Particle Emitter
       </button>
     </div>
   {/if}
@@ -281,22 +281,37 @@
     padding: 0 12px 12px;
     background: transparent;
   }
-  .controls,
-  .empty {
+  .controls {
     display: flex;
     align-items: center;
     gap: 5px;
     padding: 10px 0;
     flex-wrap: wrap;
-  }
-  .controls {
     position: sticky;
     top: 0;
     background: #1c2029;
     z-index: 1;
   }
-  .empty {
-    flex-direction: column;
+  .emitter-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 12px;
+  }
+  .emitter-actions button {
+    justify-content: center;
+    min-height: 34px;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .emitter-actions button:last-child {
+    color: var(--mint);
+    border: 1px dashed #49766e;
+    background: #203738;
+  }
+  .emitter-actions button:last-child:hover {
+    background: #28504c;
   }
   strong {
     width: 100%;
