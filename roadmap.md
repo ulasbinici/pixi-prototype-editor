@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.13.1 · Particle behaviors and floating tools**
+**Current milestone: v0.14.0 · Skybridge Creek level and parallax**
 
-**Next milestone: v0.14 · Platform Game**
+**Next milestone: v0.14.1 · Platform Game**
 
 ## Completed
 
@@ -42,6 +42,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.12.0 | Held keys, horizontal movement, grounded jumps and contact events for trusted scripts | [Gameplay Lab](example-projects/gameplay-lab/README.md) |
 | v0.13.0 | Particle Editor, deterministic trails, bursts, lifetime controls and reusable presets | [Particle Lab](example-projects/particle-lab/README.md) |
 | v0.13.1 | Independent behavior cards, editable spawn origins and floating particle and tile tools | [Particle Lab](example-projects/particle-lab/README.md) |
+| v0.14.0 | Level design | [Skybridge Creek](example-projects/platform-game/README.md), tileset and parallax |
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
@@ -49,10 +50,20 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.14 | Platform Game | Build a playable Spine Boy example with jumping, shooting, enemies and scrolling scenery. |
+| v0.14.1 | Character | Spine Boy idle, run and jump |
+| v0.14.2 | Camera | Follow and level bounds |
+| v0.14.3 | Shooting | Projectiles and hits |
+| v0.14.4 | Enemies | Patrol and attack prefabs |
+| v0.14.5 | Health | Damage, death and respawn |
+| v0.14.6 | Collectibles | Coins, score and HUD |
+| v0.14.7 | Feedback | Particles and sound |
+| v0.14.8 | Game flow | Finish, game over and restart |
+| v0.14.9 | Distribution | Verify export and standalone build |
+| v0.15 | Editor productivity | Asset folders and search, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
+| v0.16 | Web preview and sharing | Publish versioned read-only previews with shareable URLs |
+| v0.17 | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
+| v0.18 | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |
 
-## Longer-term ideas
-
-Shareable browser previews, VS Code and Cursor integration, and optional slot prototyping frameworks are unassigned. Keep game-specific frameworks outside Core.
+Keep game-specific frameworks outside Core.
 
 Update this file when a milestone ships or priorities change. Move verified work to Completed, link its example, and adjust the current and next milestones.
