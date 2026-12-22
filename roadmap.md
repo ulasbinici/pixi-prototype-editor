@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.10.12 · Script component access**
+**Current milestone: v0.10.13 · Package Manager component catalog**
 
-**Next milestone: v0.10.13 · Package Manager component catalog**
+**Next milestone: v0.10.14 · Component example and migration tests**
 
 ## Completed
 
@@ -36,12 +36,12 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.10.10 | Camera component | [Features](features.md) |
 | v0.10.11 | Runtime component lifecycle | [Features](features.md) |
 | v0.10.12 | Script component access | [Features](features.md) |
+| v0.10.13 | Package Manager component catalog | [Features](features.md) |
 
 ## Planned
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.10.13 | Package Manager component catalog | Discover provided types. |
 | v0.10.14 | Component example and migration tests | Verify older files. |
 | v0.11 | Physics — Rapier2D | Enable an optional physics provider for bodies, colliders and platform contacts. Keep it out of other builds. |
 | v0.12 | Gameplay SDK | Give trusted components input, movement and collision APIs. |

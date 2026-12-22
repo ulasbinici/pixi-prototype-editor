@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { catalog } from "@orbit/core";
+  import { catalog, nativeTypes, nativeRegistry } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   import { X, Package } from "lucide-svelte";
   const editor = useEditor();
@@ -11,6 +11,19 @@
   let filter = $state("All");
   const entries = $derived(
     [
+      ...nativeTypes.map((type) => ({
+        id: null,
+        active: true,
+        label: nativeRegistry[type].label,
+        name: type,
+        version: "Built-in",
+        description: nativeRegistry[type].category + " component",
+        users: editor.workspaces.flatMap(({ doc }) =>
+          doc.items
+            .filter((i) => i.nativeComponents?.some((c) => c.type === type))
+            .map((i) => doc.name + " / " + i.name),
+        ),
+      })),
       ...[
         {
           name: "pixi.js",
@@ -62,7 +75,7 @@
   <div class="filters">
     <input
       type="search"
-      placeholder="Search packages"
+      placeholder="Search packages and components"
       aria-label="Search packages"
       bind:value={search}
     />
