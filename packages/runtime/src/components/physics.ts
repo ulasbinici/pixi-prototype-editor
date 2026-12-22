@@ -4,7 +4,14 @@ import type { RigidBody } from "@dimforge/rapier2d-compat";
 import { runtimePlugins } from "../plugins";
 const ppm = 100,
   hz = 60;
-type Surface = { id: string; kind: CollisionKind };
+type Surface = { id: string; kind: CollisionKind; sensor: boolean };
+export type BodyState = {
+  x: number;
+  y: number;
+  velocityX: number;
+  velocityY: number;
+  grounded: boolean;
+};
 export type PhysicsContact = { a: Surface; b: Surface; started: boolean };
 export function createPhysics(scene: Scene, nodes: Map<string, Container>) {
   const R = runtimePlugins.get("physics");
@@ -66,7 +73,7 @@ export function createPhysics(scene: Scene, nodes: Map<string, Container>) {
         if (kind === "One-way")
           d.setActiveHooks(R.ActiveHooks.FILTER_CONTACT_PAIRS);
         const c = world.createCollider(d, body);
-        surfaces.set(c.handle, { id: i.id, kind });
+        surfaces.set(c.handle, { id: i.id, kind, sensor: c.isSensor() });
         if (kind === "One-way") tops.set(c.handle, (i.y + y * sy) / ppm - hh);
       };
       const m = i.tilemap;
@@ -112,7 +119,59 @@ export function createPhysics(scene: Scene, nodes: Map<string, Container>) {
         : R.SolverFlags.COMPUTE_IMPULSE;
     },
   };
+
+  function grounded(body: RigidBody) {
+    if (!body.numColliders() || body.linvel().y < -0.05) return false;
+    const own = body.collider(0);
+    let supported = false;
+    world.contactPairsWith(own, (other) =>
+      world.contactPair(own, other, (m, flipped) => {
+        if (
+          m.normal().y * (flipped ? -1 : 1) > 0.55 &&
+          m.numSolverContacts() > 0
+        )
+          supported = true;
+      }),
+    );
+    return supported;
+  }
+  function getBody(id: string): BodyState | undefined {
+    const body = bodies.get(id)?.body;
+    if (!body) return;
+    const p = body.translation(),
+      v = body.linvel();
+    return {
+      x: p.x * ppm,
+      y: p.y * ppm,
+      velocityX: v.x * ppm,
+      velocityY: v.y * ppm,
+      grounded: grounded(body),
+    };
+  }
+  function moveX(id: string, speed: number) {
+    const body = bodies.get(id)?.body;
+    if (!body || !Number.isFinite(speed) || Math.abs(speed) > 10000)
+      return false;
+    body.setLinvel({ x: speed / ppm, y: body.linvel().y }, true);
+    return true;
+  }
+  function jump(id: string, speed: number) {
+    const body = bodies.get(id)?.body;
+    if (
+      !body ||
+      !Number.isFinite(speed) ||
+      speed <= 0 ||
+      speed > 10000 ||
+      !grounded(body)
+    )
+      return false;
+    body.setLinvel({ x: body.linvel().x, y: -speed / ppm }, true);
+    return true;
+  }
   return {
+    getBody,
+    moveX,
+    jump,
     get tick() {
       return tick;
     },

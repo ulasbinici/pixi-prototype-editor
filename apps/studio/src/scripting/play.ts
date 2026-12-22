@@ -1,3 +1,4 @@
+import type { player, BodyState } from "@orbit/runtime";
 import { nativeProps, type Parallax, cameraOf } from "@orbit/core";
 import { ComponentRegistry, resolveValue } from "@orbit/sdk";
 import type { Scene } from "@orbit/core";
@@ -80,6 +81,8 @@ export function runScripts(
     zooms: new Map(),
     parallax: new Map(),
   };
+  const controls = new Map<string, { moveX?: number; jump?: number }>();
+  const scripted = new Set(build.bindings.map((b) => b.id));
   const poses = new Map<string, ScriptPose>(),
     actions = new Map<string, ScriptAnimation>();
   const audio = new AudioPlayer();
@@ -126,6 +129,21 @@ export function runScripts(
         }
         const item = scene.items.find((i) => i.id === id);
         if (!item) throw Error("Missing scene target");
+        if (op === "moveX" || op === "jump") {
+          const speed = args[0];
+          if (
+            !scripted.has(id) ||
+            !nativeProps(item, "orbit.rigidbody2d")?.dynamic ||
+            args.length !== 1 ||
+            typeof speed !== "number" ||
+            !Number.isFinite(speed) ||
+            Math.abs(speed) > 10000 ||
+            (op === "jump" && speed <= 0)
+          )
+            throw Error("Invalid " + op + " on " + item.name);
+          controls.set(id, { ...controls.get(id), [op]: speed });
+          continue;
+        }
         if (op === "parallax") {
           if (
             !nativeProps(item, "orbit.parallax") ||
@@ -196,7 +214,42 @@ export function runScripts(
     camera,
     poses,
     actions,
-    pause: () => audio.stop(),
+
+    syncPhysics(view: ReturnType<typeof player>) {
+      const bodies = new Map<string, BodyState>();
+      for (const id of scripted) {
+        const current = view.getBody(id);
+        if (!current) continue;
+        const command = controls.get(id);
+        if (command?.moveX !== undefined) view.moveX(id, command.moveX);
+        if (command?.jump !== undefined) view.jump(id, command.jump);
+        controls.delete(id);
+        bodies.set(id, command ? view.getBody(id)! : current);
+      }
+      worker.setBodies(bodies);
+      for (const { a, b, started } of view.getContacts()) {
+        for (const [self, other] of [
+          [a, b],
+          [b, a],
+        ]) {
+          if (scripted.has(self.id))
+            worker.event(
+              started ? "onCollisionEnter" : "onCollisionExit",
+              self.id,
+              JSON.stringify({
+                otherId: other.id,
+                kind: other.kind,
+                sensor: self.sensor || other.sensor,
+              }),
+            );
+        }
+      }
+    },
+    pause() {
+      audio.stop();
+      controls.clear();
+      worker.event("clearKeys");
+    },
     dispose() {
       audio.stop();
       worker.dispose();

@@ -238,6 +238,9 @@ export function player(
     container,
     applyCamera,
     simulate,
+    getBody: (id: string) => physics?.getBody(id),
+    moveX: (id: string, speed: number) => physics?.moveX(id, speed) ?? false,
+    jump: (id: string, speed: number) => physics?.jump(id, speed) ?? false,
     getContacts: () => physics?.contacts ?? [],
     getActiveCamera: () => current?.id,
     setActiveCamera(id: string) {

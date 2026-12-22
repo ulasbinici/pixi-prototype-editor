@@ -909,6 +909,7 @@ export function createSession() {
         preview && !timelineEdit && !solo,
         run?.camera,
         continuous,
+        run?.syncPhysics,
       );
   });
   function update(fn: (d: Scene) => void, record = true) {

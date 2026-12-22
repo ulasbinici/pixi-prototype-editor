@@ -73,3 +73,15 @@ See [Camera Cuts](../../example-projects/camera-lab/scripts/CameraCuts.ts).
 ### Native components
 
 In Studio Play, `ctx.getComponent("orbit.parallax")` and `ctx.getComponent("orbit.camera")` return snapshots of enabled components on the same object, or undefined. Use `ctx.setParallax({ factorX: 0.3 })` (factors 0–4, offsets in pixels) or `ctx.setCameraZoom(2)` to override playback. Stop discards overrides.
+
+## Gameplay SDK · v0.12.0
+
+Use continuous playback with a trusted script. See [Walker.ts](../../example-projects/gameplay-lab/scripts/Walker.ts) for an editable example.
+
+- `ctx.isKeyDown("ArrowLeft")` reads held keys using case-insensitive KeyboardEvent.key values. Use a single space for Space. The held set clears on pause and window blur. For single presses use onKeyDown.
+- `ctx.body` is the latest dynamic body snapshot. It is undefined until simulation starts or when no dynamic body exists. Positions are world pixels, velocities are pixels per second and positive Y points down.
+- `ctx.moveX(speed)` sets horizontal velocity. Send zero on release. `ctx.jump(speed)` requests an upward jump. The physics step checks for ground support and rejects air jumps. Use a positive jump speed. Both commands require an enabled dynamic Rigidbody2D and accept speeds up to 10,000 px/s in magnitude.
+- `onCollisionEnter(ctx, hit)` and `onCollisionExit(ctx, hit)` receive the other object's ID, its collision kind and whether either side is a sensor. Each collider pair can produce its own events, including separate runs in the same tilemap. The worker processes events before onUpdate.
+- Commands travel asynchronously. The latest command per kind and body is applied after simulation for the next step. Use body.grounded for feedback. Do not assume a command changed the current snapshot.
+
+Standalone hosts can call `view.getBody(id)`, `view.moveX(id, speed)`, `view.jump(id, speed)` and `view.getContacts()` after simulation begins. Movement calls return whether the request was accepted. Bind input in the host. Stop and backward seeks rebuild simulation without replaying historical user input.

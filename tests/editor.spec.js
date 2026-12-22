@@ -2124,3 +2124,43 @@ test("Studio Physics Lab loads Rapier only on continuous play", async ({
   await page.getByTitle("Stop", { exact: true }).click();
   expect(errors).toEqual([]);
 });
+
+test("Gameplay SDK moves grounded bodies and rejects air jumps", async ({
+  page,
+}) => {
+  const root = "example-projects/physics-lab/",
+    name = "demo.project.orbit";
+  const data = { [name]: await readFile(root + name) };
+  for (const f of JSON.parse(data[name].toString()).files)
+    data[f] = await readFile(root + f);
+  const entry = await openRuntime(page, data);
+  const result = await page.evaluate(async (file) => {
+    const { loadProjectScene } = await import("./" + file);
+    const v = await loadProjectScene("demo.project.orbit");
+
+    v.seek(1.5);
+    const floor = v.getBody("Ground").grounded,
+      platform = v.getBody("Landing").grounded;
+    const moved = v.moveX("Ground", 100),
+      jump = v.jump("Ground", 350),
+      double = v.jump("Ground", 350);
+    v.seek(1.7);
+    const air = v.getBody("Ground");
+    v.seek(0.1);
+    const reset = v.getBody("Ground");
+    v.destroy();
+    return { floor, platform, moved, jump, double, air, reset };
+  }, entry.fileName);
+  expect(result).toMatchObject({
+    floor: true,
+    platform: true,
+    moved: true,
+    jump: true,
+    double: false,
+    air: { grounded: false },
+    reset: { grounded: false },
+  });
+  expect(result.air.x).toBeCloseTo(100, 0);
+  expect(result.air.y).toBeLessThan(210);
+  expect(result.reset.x).toBeCloseTo(80, 0);
+});

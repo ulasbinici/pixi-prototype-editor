@@ -10,3 +10,5 @@ export type { Scene, Item, Asset } from "@orbit/core";
 export * from "./animation/path";
 export * from "./assets/AssetManager";
 export * from "./plugins";
+
+export type { BodyState, PhysicsContact } from "./components/physics";

@@ -1,4 +1,16 @@
 declare module "orbit" {
+  export interface BodyState {
+    x: number;
+    y: number;
+    velocityX: number;
+    velocityY: number;
+    grounded: boolean;
+  }
+  export interface Collision {
+    otherId: string;
+    kind: "Solid" | "One-way" | "Hazard" | "Trigger";
+    sensor: boolean;
+  }
   export interface SceneObject {
     readonly name: string;
     readonly id: string;
@@ -38,9 +50,7 @@ declare module "orbit" {
     readonly id: string;
     x: number;
     y: number;
-    getComponent(
-      type: "orbit.parallax",
-    ):
+    getComponent(type: "orbit.parallax"):
       | Readonly<{
           factorX: number;
           factorY: number;
@@ -48,9 +58,7 @@ declare module "orbit" {
           offsetY: number;
         }>
       | undefined;
-    getComponent(
-      type: "orbit.camera",
-    ):
+    getComponent(type: "orbit.camera"):
       | Readonly<{
           zoom: number;
           offsetX: number;
@@ -66,6 +74,10 @@ declare module "orbit" {
         offsetY: number;
       }>,
     ): void;
+    readonly body: Readonly<BodyState> | undefined;
+    isKeyDown(key: string): boolean;
+    moveX(speed: number): void;
+    jump(speed: number): void;
     activateCamera(id?: string): void;
     setCameraZoom(zoom: number, id?: string): void;
     rotation: number;
@@ -87,6 +99,8 @@ declare module "orbit" {
     onPointerUp?(ctx: Context<P>): void;
     onPointerOver?(ctx: Context<P>): void;
     onPointerOut?(ctx: Context<P>): void;
+    onCollisionEnter?(ctx: Context<P>, hit: Collision): void;
+    onCollisionExit?(ctx: Context<P>, hit: Collision): void;
     onKeyDown?(ctx: Context<P>, key: string): void;
     onKeyUp?(ctx: Context<P>, key: string): void;
     onUpdate?(ctx: Context<P>, dt: number): void;

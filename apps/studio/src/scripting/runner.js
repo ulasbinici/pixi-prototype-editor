@@ -7,7 +7,23 @@ const console = {
     commands.push(["log", args.map(String).join(" ").slice(0, 400)]),
 };
 const nativeById = new Map();
+
+const held = new Set();
+let bodies = new Map();
 class Component {
+  isKeyDown(key) {
+    return held.has(key.toLowerCase());
+  }
+  get body() {
+    return bodies.get(this.id);
+  }
+  moveX(speed) {
+    commands.push(["moveX", this.id, speed]);
+  }
+  jump(speed) {
+    commands.push(["jump", this.id, speed]);
+  }
+
   getComponent(type) {
     const c = nativeById
       .get(this.id)
@@ -163,7 +179,19 @@ self.onmessage = ({ data }) => {
       for (const event of ["onAwake", "onEnable", "onStart"])
         for (const i of instances) invoke(i, event);
     }
+    if (data.bodies) bodies = data.bodies;
     for (const [event, id, arg] of data.events ?? []) {
+      if (event === "clearKeys") {
+        held.clear();
+        continue;
+      }
+      if (event === "onKeyDown") held.add(arg.toLowerCase());
+      if (event === "onKeyUp") held.delete(arg.toLowerCase());
+      if (event === "onCollisionEnter" || event === "onCollisionExit") {
+        const hit = JSON.parse(arg);
+        for (const i of instances) if (i.id === id) invoke(i, event, hit);
+        continue;
+      }
       for (const i of instances)
         if (!id || i.id === id) {
           if (event === "action") {

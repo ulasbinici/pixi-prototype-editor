@@ -4,6 +4,7 @@
 </script>
 
 <svelte:window
+  onblur={() => editor.run?.event("clearKeys")}
   onkeyup={(e) => {
     if (editor.playing) editor.run?.event("onKeyUp", "", e.key);
   }}

@@ -126,3 +126,7 @@ Package Manager reads the built-in catalog in `components/layout/PackageManager.
 ### Physics
 
 Core defines physics components in `components/native.ts` and detects package usage in `project/modules.ts`. Runtime initializes Rapier through `plugins.ts`. Its `components/physics.ts` owns world creation, tile collider runs, stepping, contact events and cleanup. The player applies simulated positions before camera tracking. Studio starts physics in continuous playback through EditorSession and EditorRenderer. Verify both bundle inclusion and exclusion in `tests/packages.spec.js` and playback in `tests/editor.spec.js`.
+
+### Gameplay
+
+EditorEvents and Shortcuts forward keyboard changes. The sandbox worker tracks held keys in `scripting/runner.js`. Studio validates commands in `scripting/play.ts` and exchanges snapshots and contacts through EditorRenderer after simulation. Runtime owns movement and support detection in `components/physics.ts`. Keep game rules in project scripts. See Gameplay Lab, tests/sdk.spec.js and tests/editor.spec.js.

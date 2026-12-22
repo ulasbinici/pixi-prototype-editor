@@ -258,3 +258,73 @@ test("Native Lab exposes registered components and runs trusted drift", async ({
   await page.getByTitle("Stop", { exact: true }).click();
   expect(errors).toEqual([]);
 });
+
+test("Gameplay Lab routes keyboard and contacts to trusted Walker", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/gameplay-lab");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+
+  await page.getByRole("button", { name: "Scripts", exact: true }).click();
+  await page.getByTitle("Play continuously / Pause").click();
+  await page.getByRole("dialog").getByText("Trust and run").click();
+  const log = page.locator(".console");
+  await expect(log).toContainText("Enter Terrain Solid", { timeout: 12000 });
+  await page.keyboard.press("Space");
+  await expect(log).toContainText("Jump requested");
+  await expect(log).toContainText("Exit Terrain Solid");
+  await expect
+    .poll(
+      async () =>
+        ((await log.textContent()) ?? "").split("Enter Terrain Solid").length -
+        1,
+    )
+    .toBeGreaterThanOrEqual(2);
+  await page.keyboard.down("ArrowRight");
+  await expect(log).toContainText("Enter Terrain Hazard", { timeout: 6000 });
+  await page.keyboard.up("ArrowRight");
+  await page.getByTitle("Stop", { exact: true }).click();
+  expect(errors).toEqual([]);
+});
+
+test("held input is case insensitive and reset on focus loss", async () => {
+  const replies = [];
+  const self = { postMessage: (data) => replies.push(data) };
+  const probe = {
+    name: "Probe",
+    onUpdate(ctx) {
+      ctx.moveX(ctx.isKeyDown("d") ? 180 : 0);
+    },
+  };
+  runInNewContext(
+    await readFile("apps/studio/src/scripting/runner.js", "utf8"),
+    { self, authoring: {}, modules: { "Probe.ts": probe } },
+  );
+  self.onmessage({
+    data: {
+      init: [{ id: "p", script: "Probe.ts", component: "Probe", fields: [] }],
+    },
+  });
+  const step = (events) => {
+    self.onmessage({ data: { events, dt: 1 / 60 } });
+    return replies.at(-1).find((c) => c[0] === "moveX")[2];
+  };
+  expect(step([["onKeyDown", "", "D"]])).toBe(180);
+  expect(step([])).toBe(180);
+  expect(step([["onKeyUp", "", "d"]])).toBe(0);
+  expect(step([["onKeyDown", "", "d"], ["clearKeys"]])).toBe(0);
+});

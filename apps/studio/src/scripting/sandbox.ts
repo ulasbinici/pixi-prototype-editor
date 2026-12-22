@@ -1,3 +1,4 @@
+import type { BodyState } from "@orbit/runtime";
 import authoring from "@orbit/sdk/authoring?raw";
 import runner from "./runner.js?raw";
 // Only this fixed bridge runs in the opaque frame. Source travels by MessagePort,
@@ -50,6 +51,7 @@ export function sandbox(
     stopping = false,
     elapsed = 0;
   let events: EventCall[] = [];
+  let bodies = new Map<string, BodyState>();
   let timeout = setTimeout(() => fail("Script startup timed out"), 5000);
   function close() {
     closed = true;
@@ -61,7 +63,7 @@ export function sandbox(
     if (closed || waiting) return;
     waiting = true;
     timeout = setTimeout(() => fail("Script timed out"), 2000);
-    port1.postMessage({ dt: elapsed, events });
+    port1.postMessage({ dt: elapsed, events, bodies });
     elapsed = 0;
     events = [];
   }
@@ -100,6 +102,9 @@ export function sandbox(
   frame.srcdoc = bridge;
   document.body.append(frame);
   return {
+    setBodies(next: Map<string, BodyState>) {
+      bodies = next;
+    },
     tick(dt: number) {
       elapsed += dt;
       flush();

@@ -18,9 +18,7 @@ declare module "orbit" {
     /** Offset from the timeline pose, in local pixels. */
     x: number;
     y: number;
-    getComponent(
-      type: "orbit.parallax",
-    ):
+    getComponent(type: "orbit.parallax"):
       | Readonly<{
           factorX: number;
           factorY: number;
@@ -28,9 +26,7 @@ declare module "orbit" {
           offsetY: number;
         }>
       | undefined;
-    getComponent(
-      type: "orbit.camera",
-    ):
+    getComponent(type: "orbit.camera"):
       | Readonly<{
           zoom: number;
           offsetX: number;
@@ -46,6 +42,10 @@ declare module "orbit" {
         offsetY: number;
       }>,
     ): void;
+    readonly body: Readonly<BodyState> | undefined;
+    isKeyDown(key: string): boolean;
+    moveX(speed: number): void;
+    jump(speed: number): void;
     activateCamera(id?: string): void;
     setCameraZoom(zoom: number, id?: string): void;
     rotation: number;
@@ -59,6 +59,8 @@ declare module "orbit" {
     onPointerUp?(): void;
     onPointerOver?(): void;
     onPointerOut?(): void;
+    onCollisionEnter?(hit: Collision): void;
+    onCollisionExit?(hit: Collision): void;
     onKeyDown?(key: string): void;
     onKeyUp?(key: string): void;
     onDisable?(): void;

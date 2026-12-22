@@ -40,6 +40,7 @@ export function createRenderer(
     camera = false,
     override?: { id?: string; zooms: Map<string, number> },
     physics = false,
+    syncPhysics?: (view: ReturnType<typeof player>) => void,
   ) {
     if (!view) return;
     view.seek(time, solo, soloTime);
@@ -57,6 +58,7 @@ export function createRenderer(
         view?.overrides.get(id)?.(t, a.name, a.loop);
     });
     view.simulate(camera && physics ? time : 0);
+    if (camera && physics) syncPhysics?.(view);
     view.applyCamera(camera, override);
     app.render();
   }

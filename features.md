@@ -160,3 +160,7 @@ Collider2D uses a box centered on the pivot with local width and height, frictio
 Use Play continuously in Studio. Timeline preview leaves physics off. Stop restores the authored pose. In the standalone player, use play or seek and inspect getContacts() after each advance. Try [Physics Lab](example-projects/physics-lab/README.md).
 
 The first version uses root objects, axis-aligned boxes, locked rotation and fixed terrain. Keep collider layers at world parallax and avoid animating physics positions. Put animated artwork under a root body. Gameplay input and script callbacks are planned for the Gameplay SDK.
+
+## v0.12.0 · Gameplay SDK
+
+[Gameplay Lab](example-projects/gameplay-lab/README.md) combines keyboard movement, grounded jumps, a tracking camera and contact callbacks. Select Hero to edit speed and jumpSpeed. Use Play continuously for scripts. The [SDK guide](packages/sdk/README.md) covers both script and standalone APIs.
