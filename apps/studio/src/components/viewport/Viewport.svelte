@@ -82,13 +82,14 @@
           style:height={b.height + "px"}
         ></div>{/if}
       {#if !editor.frame.clip}<DesignSurface painting={!!painting} />{/if}
-      {#if editor.preferences.prefs.gizmos && (!editor.preview || editor.timelineEdit) && !editor.hand && editor.tool !== "path"}{#each editor.cameraScene.items.filter((i) => cameraOf(i) && i.visible) as item (item.id)}<CameraFrame
+      {#if editor.preferences.prefs.gizmos && editor.preferences.prefs.cameras && (!editor.preview || editor.timelineEdit) && !editor.hand && editor.tool !== "path"}{#each editor.cameraScene.items.filter((i) => cameraOf(i) && i.visible) as item (item.id)}<CameraFrame
             {item}
           />{/each}{/if}
-      {#if editor.preferences.prefs.gizmos && !editor.playing && (!editor.preview || editor.timelineEdit || editor.panel === "Particles") && !editor.hand && editor.tool === "v" && !painting}
+      {#if editor.preferences.prefs.gizmos && editor.preferences.prefs.emitters && !editor.playing && (!editor.preview || editor.timelineEdit || editor.panel === "Particles") && !editor.hand && editor.tool === "v" && !painting}
         {#each particleScene.items.filter((i) => i.visible && nativeProps(i, "orbit.particles")) as item (item.id)}
           <EmitterMarker {item} scene={particleScene} />
-        {/each}{/if}<SoundOverlay />
+        {/each}{/if}{#if editor.preferences.prefs.gizmos && editor.preferences.prefs.sounds}<SoundOverlay
+        />{/if}
       {#if painting}{#key editor.obj?.id}<TileOverlay
           />{/key}{:else if editor.tool === "path" && editor.obj && !editor.preview && !editor.hand && !editor.blocked(editor.obj)}<PathOverlay
         />{:else if !cameraOf(editor.obj) || !editor.obj?.group}<TransformGizmos

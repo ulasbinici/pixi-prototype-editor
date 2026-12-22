@@ -2,11 +2,13 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.16.18 · Multi-edit**
+**Current milestone: v0.16.19 · Context tools**
 
-**Next milestone: v0.16.19 · Context tools**
+**Next milestone: v0.16.20 · Workspace**
 
 ## Completed
+
+- v0.16.19 · Context tools · Context menus, smart guides and gizmo filters
 
 - v0.16.18 · Multi-edit · Shared inspector values and distribution tools
 
@@ -98,7 +100,6 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.16.19 | Context tools | Context menus, smart guides and gizmo filters |
 | v0.16.20 | Workspace | Command palette, keyboard customization and named layouts |
 | Backlog | Editor productivity | Physical media folders, hierarchy menus, component clipboard, docking, saved layouts, shortcuts, Inspector consistency and more particle behaviors |
 | Backlog | Optional hosting integration | Hosted projects and share links remain out of scope for local builds |

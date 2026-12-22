@@ -146,9 +146,32 @@ export function commands(
         run: () => (p.bounds = !p.bounds),
       },
       {
-        label: "Camera & Emitter Icons",
+        label: "Smart Guides",
+        checked: p.smart,
+        run: () => (p.smart = !p.smart),
+      },
+      {
+        label: "Show Gizmos",
         checked: p.gizmos,
         run: () => (p.gizmos = !p.gizmos),
+      },
+      {
+        label: "Camera Icons",
+        checked: p.cameras,
+        run: () => (p.cameras = !p.cameras),
+        disabled: !p.gizmos,
+      },
+      {
+        label: "Emitter Icons",
+        checked: p.emitters,
+        run: () => (p.emitters = !p.emitters),
+        disabled: !p.gizmos,
+      },
+      {
+        label: "Sound Icons",
+        checked: p.sounds,
+        run: () => (p.sounds = !p.sounds),
+        disabled: !p.gizmos,
       },
     ],
     Settings: [

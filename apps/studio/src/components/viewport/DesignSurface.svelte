@@ -102,6 +102,15 @@
       style:background={grid}
       style:opacity={p.opacity / 100}
     ></div>{/if}
+  {#each editor.alignment as line}
+    <div
+      class="smart"
+      style:left={line.axis === "x" ? position(line) + "px" : "0"}
+      style:top={line.axis === "y" ? position(line) + "px" : "0"}
+      style:width={line.axis === "x" ? "1px" : "100%"}
+      style:height={line.axis === "y" ? "1px" : "100%"}
+    ></div>
+  {/each}
   {#if p.rulers}
     <button
       title="Drag down to create a horizontal guide"
@@ -195,6 +204,11 @@
 </div>
 
 <style>
+  .smart {
+    position: absolute;
+    background: #ff65bb;
+    z-index: 6;
+  }
   .surface {
     position: absolute;
     overflow: hidden;

@@ -1,5 +1,5 @@
 import { pickTarget } from "./Marquee.svelte";
-import { Guides } from "./Guides.svelte";
+import { Guides, smartAlignment, type Guide } from "./Guides.svelte";
 import { createPreferences } from "./WorkspacePreferences.svelte";
 import { sceneFrame, encompass } from "./ViewportState";
 import { createMarquee, selectable } from "./Marquee.svelte";
@@ -822,6 +822,7 @@ export function createSession() {
         : [];
     layerPanel = false;
     debugRig = "";
+    alignment = [];
     drag = undefined;
     s = current.doc;
     fit();
@@ -1817,6 +1818,7 @@ export function createSession() {
       saveSound(audioDrag);
       audioDrag = undefined;
     }
+    alignment = [];
     drag = undefined;
     if (!movingCue) return;
     const { key, c, t } = movingCue;
@@ -2218,6 +2220,27 @@ export function createSession() {
       }
     };
   }
+  function contextPick(e: MouseEvent) {
+    const rect = stage.getBoundingClientRect();
+    const p = preferences.prefs;
+    const child = hit(
+      posed,
+      (e.clientX - rect.left) / z,
+      (e.clientY - rect.top) / z,
+      p.skipTiles,
+    );
+    if (!child) {
+      choose([]);
+      return;
+    }
+    if (
+      ![child, ...ancestors(s, child)].some((i) => selection.includes(i.id))
+    ) {
+      choose([pickTarget(posed, child, p.selectGroups && !e.altKey).id]);
+      revealRevision++;
+    }
+  }
+  let alignment = $state<Guide[]>([]);
   function pointer(e: PointerEvent) {
     if (!ready) return;
     if (run && playing && e.button === 0) {
@@ -2314,6 +2337,21 @@ export function createSession() {
       activeField = field;
     const ids = new Map<string, string>();
     const pivot = world(origin, items.at(-1)!.id);
+    const smart =
+      preferences.prefs.smart && mode !== "r" && mode !== "e"
+        ? (() => {
+            const excluded = new Set(
+              subtree(origin, selection).map((i) => i.id),
+            );
+            const others = selectable(origin).filter(
+              (i) => !excluded.has(i.id) && !i.tilemap,
+            );
+            return smartAlignment(
+              bounds(origin, items.at(-1)!),
+              others.map((i) => bounds(origin, i)),
+            );
+          })()
+        : undefined;
     const box = stage.getBoundingClientRect();
     const cx = box.left + pivot.x * z,
       cy = box.top + pivot.y * z;
@@ -2322,12 +2360,22 @@ export function createSession() {
     drag = (m) => {
       let dx = (m.clientX - e.clientX) / z,
         dy = (m.clientY - e.clientY) / z;
+      alignment = [];
       if (!m.altKey && mode !== "e" && mode !== "r") {
         const p = preferences.prefs;
-        const snap = (axis: "x" | "y", value: number) =>
-          (p.guides && p.snapGuides
-            ? slots[activeScene].guides.nearest(axis, value, 6 / z)
-            : undefined) ?? (p.snap ? preferences.round(value, axis) : value);
+        const snap = (axis: "x" | "y", value: number) => {
+          const guide =
+            p.guides && p.snapGuides
+              ? slots[activeScene].guides.nearest(axis, value, 6 / z)
+              : undefined;
+          if (guide !== undefined) return guide;
+          const match = smart?.(axis, value - pivot[axis], 5 / z);
+          if (match) {
+            alignment.push({ axis, value: match.value });
+            return value + match.adjust;
+          }
+          return p.snap ? preferences.round(value, axis) : value;
+        };
         dx = snap("x", pivot.x + dx) - pivot.x;
         dy = snap("y", pivot.y + dy) - pivot.y;
       }
@@ -2756,6 +2804,7 @@ export function createSession() {
       return drag;
     },
     set drag(value) {
+      if (!value) alignment = [];
       drag = value;
     },
     fit,
@@ -3309,6 +3358,10 @@ export function createSession() {
     },
     set shape(value) {
       shape = value;
+    },
+    contextPick,
+    get alignment() {
+      return alignment;
     },
     pointer,
     get handles() {

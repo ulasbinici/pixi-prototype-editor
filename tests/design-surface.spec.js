@@ -247,3 +247,18 @@ test("shared inspector applies alpha as one undoable change", async ({
   await menu(page, "Edit", "Undo");
   await expect(field).not.toHaveValue("0.42");
 });
+
+test("scene context menu targets the object under the pointer", async ({
+  page,
+}) => {
+  await open(page, "browser-lab");
+  await menu(page, "View", "Smart Guides");
+  const b = await page.locator(".stage").boundingBox();
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, {
+    button: "right",
+  });
+  const actions = page.getByRole("group", { name: "Scene actions" });
+  await expect(actions).toBeVisible();
+  await actions.getByText("Frame All").click();
+  await expect(actions).toHaveCount(0);
+});
