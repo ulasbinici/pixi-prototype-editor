@@ -86,7 +86,10 @@ export function runScripts(
     zooms: new Map(),
     parallax: new Map(),
   };
-  const controls = new Map<string, { moveX?: number; jump?: number }>();
+  const controls = new Map<
+    string,
+    { moveX?: number; jump?: number; teleport?: [number, number] }
+  >();
   const scripted = new Set(build.bindings.map((b) => b.id));
   const poses = new Map<string, ScriptPose>(),
     actions = new Map<string, ScriptAnimation>();
@@ -134,6 +137,22 @@ export function runScripts(
         }
         const item = scene.items.find((i) => i.id === id);
         if (!item) throw Error("Missing scene target");
+        if (op === "teleport") {
+          if (
+            !scripted.has(id) ||
+            !nativeProps(item, "orbit.rigidbody2d")?.dynamic ||
+            args.length !== 2 ||
+            !args.every(
+              (v) =>
+                typeof v === "number" &&
+                Number.isFinite(v) &&
+                Math.abs(v) <= 1e6,
+            )
+          )
+            throw Error("Invalid teleport on " + item.name);
+          controls.set(id, { teleport: [Number(args[0]), Number(args[1])] });
+          continue;
+        }
         if (op === "moveX" || op === "jump") {
           const speed = args[0];
           if (
@@ -246,6 +265,7 @@ export function runScripts(
         const current = view.getBody(id);
         if (!current) continue;
         const command = controls.get(id);
+        if (command?.teleport) view.teleport(id, ...command.teleport);
         if (command?.moveX !== undefined) view.moveX(id, command.moveX);
         if (command?.jump !== undefined) view.jump(id, command.jump);
         controls.delete(id);

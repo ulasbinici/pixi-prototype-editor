@@ -26,6 +26,9 @@ class Component {
   display(id, x, y, alpha = 1, flipX = false) {
     commands.push(["display", id, x, y, alpha, flipX]);
   }
+  teleport(x, y) {
+    commands.push(["teleport", this.id, x, y]);
+  }
   moveX(speed) {
     commands.push(["moveX", this.id, speed]);
   }

@@ -89,3 +89,5 @@ Standalone hosts can call `view.getBody(id)`, `view.moveX(id, speed)`, `view.jum
 Use ctx.display(id, dx, dy, alpha, flipX) each update to pose a scene object relative to its authored position, multiply opacity (0–1) and mirror its X axis. Physics controls dynamic body positions. Use one display writer per target.
 
 ctx.instances(prefabId) lists top-level prefab roots with their IDs and authored X/Y positions at startup.
+
+ctx.teleport(x, y) repositions the bound dynamic body in world pixels and clears velocity. Standalone hosts can use view.teleport(id, x, y).

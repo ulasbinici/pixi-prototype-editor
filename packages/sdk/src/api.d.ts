@@ -84,6 +84,7 @@ declare module "orbit" {
       alpha?: number,
       flipX?: boolean,
     ): void;
+    teleport(x: number, y: number): void;
     moveX(speed: number): void;
     jump(speed: number): void;
     activateCamera(id?: string): void;

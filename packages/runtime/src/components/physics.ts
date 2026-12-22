@@ -170,6 +170,18 @@ export function createPhysics(scene: Scene, nodes: Map<string, Container>) {
   }
   return {
     getBody,
+    teleport(id: string, x: number, y: number) {
+      const entry = bodies.get(id);
+      if (
+        !entry ||
+        ![x, y].every((v) => Number.isFinite(v) && Math.abs(v) <= 1e6)
+      )
+        return false;
+      entry.body.setTranslation({ x: x / ppm, y: y / ppm }, true);
+      entry.body.setLinvel({ x: 0, y: 0 }, true);
+      entry.node.position.set(x, y);
+      return true;
+    },
     moveX,
     jump,
     get tick() {

@@ -14,6 +14,10 @@ class Game {
     alive: boolean;
   }[];
   hit = false;
+  lives = 3;
+  invulnerable = 0;
+  checkpoint = 80;
+  death = 0;
   facing = 1;
   cooldown = 0;
   shots: (Shot | null)[] = Array(6).fill(null);
@@ -38,8 +42,40 @@ export default defineComponent({
     const direction = Number(right) - Number(left);
     ctx.moveX(direction * ctx.props.speed);
     if (!ctx.body) return;
+    g.invulnerable = Math.max(0, g.invulnerable - dt);
+    if (g.death || !g.lives) {
+      for (const bot of g.guards)
+        ctx.display(bot.id, bot.dx, 0, bot.alive ? 1 : 0, bot.dir > 0);
+      g.hit = false;
+    }
+    if (g.death > 0) {
+      ctx.moveX(0);
+      g.death = Math.max(0, g.death - dt);
+      if (!g.death && g.lives > 0) {
+        ctx.teleport(g.checkpoint, 226);
+        g.invulnerable = 1.6;
+        ctx.state.clip = "";
+        console.log("Respawn", g.checkpoint);
+      }
+      return;
+    }
+    if (!g.lives) {
+      ctx.moveX(0);
+      return;
+    }
+    if (ctx.body.x < 16 && direction < 0) ctx.moveX(0);
+    if (ctx.body.grounded) {
+      for (const px of [545, 1320, 2115])
+        if (ctx.body.x >= px) g.checkpoint = px;
+    }
     if (direction) g.facing = direction;
-    ctx.display(ctx.id, 0, 0, 1, g.facing < 0);
+    ctx.display(
+      ctx.id,
+      0,
+      0,
+      g.invulnerable && Math.floor(g.invulnerable * 10) % 2 ? 0.45 : 1,
+      g.facing < 0,
+    );
     const { x, y } = ctx.body;
     g.cooldown -= dt;
     if ((ctx.isKeyDown("j") || ctx.isKeyDown("f")) && g.cooldown <= 0) {
@@ -89,6 +125,17 @@ export default defineComponent({
       }
       ctx.display(bot.id, bot.dx, 0, bot.alive ? 1 : 0, bot.dir > 0);
     }
+    const fell = y > 272;
+    if (fell || (g.hit && !g.invulnerable)) {
+      g.lives--;
+      g.death = 0.85;
+      g.shots.fill(null);
+      ctx.moveX(0);
+      ctx.props.actor?.play("death", { loop: false });
+      console.log("Lives", g.lives);
+    }
+    g.hit = false;
+    if (g.death) return;
     const clip =
       g.cooldown > 0.1
         ? "shoot"
@@ -104,12 +151,13 @@ export default defineComponent({
     }
   },
   onKeyDown(ctx, key) {
+    const game = ctx.state.game as Game;
+    if (!game.lives || game.death) return;
     if ((key === " " || key === "ArrowUp") && ctx.body?.grounded) {
       ctx.jump(ctx.props.jumpSpeed);
     }
   },
   onCollisionEnter(ctx, hit) {
-    if (hit.kind === "Hazard")
-      console.log("Water! Stop and play again to retry.");
+    if (hit.kind === "Hazard") (ctx.state.game as Game).hit = true;
   },
 });

@@ -271,6 +271,8 @@ export function player(
     applyCamera,
     simulate,
     getBody: (id: string) => physics?.getBody(id),
+    teleport: (id: string, x: number, y: number) =>
+      physics?.teleport(id, x, y) ?? false,
     moveX: (id: string, speed: number) => physics?.moveX(id, speed) ?? false,
     jump: (id: string, speed: number) => physics?.jump(id, speed) ?? false,
     getContacts: () => physics?.contacts ?? [],

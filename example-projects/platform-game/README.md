@@ -2,7 +2,7 @@
 
 Open this folder in Studio with demo.project.orbit. Choose Play continuously and review the script trust prompt before running.
 
-Move with A/D or the arrow keys. Jump with Space or Up. The 80-column course has three water crossings. Take the high route over the last channel. Stop and play again after a fall.
+Move with A/D or the arrow keys. Jump with Space or Up. The 80-column course has three water crossings. Take the high route over the last channel. Water and sentries cost a life. Reach the far bank to activate each checkpoint. You have three lives and 1.6 seconds of protection after respawn.
 
 Terrain owns solid ground, one-way ledges and water sensors. Clouds, Summits, Foothills, Woodland and Foreground have independent parallax factors. The camera follows Hero across a 2560 × 352 world. Each screen is 640 × 352.
 
