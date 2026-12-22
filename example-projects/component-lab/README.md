@@ -39,3 +39,7 @@ To try a second instance, select **Destination**, choose **Add Component → Mot
 - [Audio map](audio/orbit.json) describes regions in the bundled WAV. The three PNG images are in [assets](assets/).
 
 Choose **File → Download ZIP** to experiment on a copy. Reopen it with **Open Project ZIP…**. Source code and Inspector overrides travel together. **Export JSON** alone does not package scripts or media. See the [SDK guide](../../packages/sdk/README.md) for the authoring API.
+
+## Package Manager
+
+Open Package Manager and expand Audio to see the sound resource that requires it. The developer export includes @pixi/sound and omits Spine. Compare with motion-lab.

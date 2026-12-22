@@ -65,3 +65,22 @@ test("package sync preserves developer scripts and overrides", () => {
   expect(b.scripts.dev).toBe("custom");
   expect(syncPackage(b, [])).toEqual(b);
 });
+
+for (const [folder, file, modules] of [
+  ["motion-lab", "demo", []],
+  ["component-lab", "lab", ["audio"]],
+]) {
+  test(folder + " declares the dependencies of its resources", async () => {
+    const files = await loadFolderFiles(
+      (path) => readFile("example-projects/" + folder + "/" + path),
+      [],
+      file + ".project.orbit",
+    );
+    const project = await readProjectFiles(files);
+    expect(project.enabled).toEqual([]);
+    expect(project.modules).toEqual(modules);
+    expect(project.packageJson).toEqual(
+      syncPackage({ private: true }, modules),
+    );
+  });
+}

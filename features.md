@@ -104,3 +104,13 @@ Sonraki geliştirmeler
 - Sahnedeki Particle nesnesinden ayrı bir düzenleme paneli aç. İlk örnek hareket eden Sprite’ın arkasında kalan yıldız izi olsun.
 - Önce tek emitter ile doku, yayılım açısı, hız, ömür, üretim sıklığı ve burst ayarla. Renk, boyut ve alpha değişimini parçacığın ömrüne göre eğrilerle düzenle.
 - Sonra çoklu emitter, preset kaydetme, Timeline senkronizasyonu ve filtre sırası ekle. Aynı efekti farklı sahnelerde kullanabil.
+
+## v0.8.11–v0.8.17 · Project dependencies
+
+- v0.8.11 records inferred and explicitly enabled modules on project manifests.
+- v0.8.12 registers optional runtime providers.
+- v0.8.13 adds Package Manager beside File.
+- v0.8.14 synchronizes managed npm dependencies on folder save.
+- v0.8.15 loads Audio and Spine on demand.
+- v0.8.16 exports a Vite developer ZIP with selected providers.
+- v0.8.17 compares [Motion Lab](example-projects/motion-lab/README.md) and [Component Lab](example-projects/component-lab/README.md).

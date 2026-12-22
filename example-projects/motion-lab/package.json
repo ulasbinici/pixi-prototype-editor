@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "dependencies": {
+    "pixi.js": "^8.24.0",
+    "gsap": "^3.15.1"
+  },
+  "orbit": {
+    "managedDependencies": {
+      "pixi.js": "^8.24.0",
+      "gsap": "^3.15.1"
+    }
+  }
+}

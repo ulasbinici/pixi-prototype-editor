@@ -14,6 +14,11 @@
     "audio/orbit.wav",
     "audio/orbit.json",
     "scripts/FlightKit.ts",
-    "scripts/Beacon.ts"
-  ]
+    "scripts/Beacon.ts",
+    "package.json"
+  ],
+  "modules": [
+    "audio"
+  ],
+  "enabled": []
 }

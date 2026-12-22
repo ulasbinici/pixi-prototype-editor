@@ -11,6 +11,9 @@
     "assets/nebula.png",
     "assets/rocket.png",
     "assets/saturn.png",
-    "assets/moon.png"
-  ]
+    "assets/moon.png",
+    "package.json"
+  ],
+  "modules": [],
+  "enabled": []
 }
