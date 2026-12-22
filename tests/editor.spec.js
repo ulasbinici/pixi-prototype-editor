@@ -1861,18 +1861,23 @@ test("Studio camera frame, undo and scene JSON", async ({ page }) => {
     .click();
   await page.getByTitle("Show scene", { exact: true }).click();
   const frame = page.locator(".cameraFrame");
-  await expect(frame).toContainText("2×");
+  await expect(frame.locator(".corner")).toHaveCount(0);
+  await expect(frame).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await frame.getByTitle("Select camera · Camera").click();
+  await expect(frame.locator(".corner")).toHaveCount(4);
+  await expect(frame).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(frame.locator(".marker")).toHaveAccessibleName(/2×/);
   const zoom = page.getByRole("spinbutton", { name: "Zoom", exact: true });
   await zoom.fill("3");
   await zoom.press("Tab");
-  await expect(frame).toContainText("3×");
+  await expect(frame.locator(".marker")).toHaveAccessibleName(/3×/);
   await page.getByTitle("Play / Pause timeline").click();
   await expect(frame).toHaveCount(0);
   await page.getByTitle("Stop", { exact: true }).click();
   await page.getByText("Remove camera", { exact: true }).click();
   await expect(frame).toHaveCount(0);
   await page.getByTitle("Undo", { exact: true }).click();
-  await expect(frame).toContainText("3×");
+  await expect(frame.locator(".marker")).toHaveAccessibleName(/3×/);
   const download = page.waitForEvent("download");
   await page.getByText("Export JSON").click();
   const saved = JSON.parse(
@@ -1887,7 +1892,7 @@ test("Studio camera frame, undo and scene JSON", async ({ page }) => {
   await expect(frame).toHaveCount(2);
   const corner = page.getByTitle("Resize camera 1", { exact: true });
   const box = await corner.boundingBox();
-  await page.mouse.move(box.x + 6, box.y + 6);
+  await page.mouse.move(box.x + 13, box.y + 13);
   await page.mouse.down();
   await page.mouse.move(box.x + 65, box.y + 39, { steps: 4 });
   await page.mouse.up();

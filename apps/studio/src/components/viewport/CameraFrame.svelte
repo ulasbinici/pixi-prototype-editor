@@ -1,7 +1,7 @@
 <script lang="ts">
   import { activeCamera, cameraPose, type Item } from "@orbit/core";
   import { world } from "$editor/scene";
-  import { Camera } from "lucide-svelte";
+  import { Video } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   let { item }: { item: Item } = $props();
@@ -73,34 +73,38 @@
 </script>
 
 <div
-  class={["cameraFrame", { active, selected }]}
+  class={["cameraFrame", { isLive: active, isChosen: selected }]}
   style:left={-pose.x * scale + "px"}
   style:top={-pose.y * scale + "px"}
   style:width={scene.width * scale + "px"}
   style:height={scene.height * scale + "px"}
 >
   <button
-    class="tag"
-    title={"Select camera · " + item.name}
+    class="marker"
+    title={selected ? "Move camera" : "Select camera · " + item.name}
+    aria-label={item.name + " · " + pose.zoom + "×"}
     disabled={editor.blocked(item)}
     onpointerdown={(e) => begin(e)}
     onclick={(e) => {
       if (!e.detail) editor.select(item.id);
     }}
   >
-    <Camera size={14} />{item.name} · {pose.zoom}×
+    <Video size={17} fill="currentColor" />
   </button>
-  {#if selected && !editor.blocked(item)}
-    <button class="move" title="Move camera" onpointerdown={(e) => begin(e)}>
-      <Camera size={18} />
-    </button>
+  {#if selected}
     {#each corners as corner, i}
       <button
         class="corner"
+        disabled={editor.blocked(item)}
         title={"Resize camera " + (i + 1)}
         style:left={corner[0] > 0 ? "100%" : "0"}
         style:top={corner[1] > 0 ? "100%" : "0"}
         style:cursor={i % 2 ? "nesw-resize" : "nwse-resize"}
+        style:transform={"translate(-50%, -50%) scale(" +
+          -corner[0] +
+          "," +
+          -corner[1] +
+          ")"}
         onpointerdown={(e) => begin(e, corner)}
       ></button>
     {/each}
@@ -110,59 +114,65 @@
 <style>
   .cameraFrame {
     position: absolute;
-    box-sizing: border-box;
-    border: 1px dashed currentColor;
     pointer-events: none;
-    color: #9aaac5;
-    opacity: 0.7;
+    background: transparent;
+    color: #c3d3ec;
   }
-  .active {
+  .isLive {
     color: #ffce70;
-    opacity: 1;
   }
-  .selected {
-    border: 2px solid;
-    opacity: 1;
+  .isChosen {
     z-index: 2;
   }
   button {
     pointer-events: auto;
     position: absolute;
     touch-action: none;
-    cursor: move;
-    border-radius: 4px;
-    background: #141822ed;
     color: inherit;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     padding: 0;
+    border: 0;
+    display: grid;
+    place-items: center;
   }
-  .tag {
-    top: 7px;
-    left: 7px;
-    font: 11px monospace;
-    padding: 4px 7px;
-    gap: 5px;
-    white-space: nowrap;
-  }
-  .move,
-  .corner {
-    transform: translate(-50%, -50%);
-    border: 1px solid currentColor;
-  }
-  .move {
+  .marker {
     top: 50%;
     left: 50%;
-    width: 32px;
-    height: 32px;
+    transform: translate(-50%, calc(-50% - 26px));
+    cursor: pointer;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
+    background: #11162588;
+    filter: drop-shadow(0 1px 2px #000a);
   }
-  .corner {
-    width: 12px;
-    height: 12px;
-    background: currentColor;
-    border: 1px solid #141822;
-    border-radius: 2px;
+  .isChosen .marker {
+    cursor: move;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 1px currentColor;
+  }
+  .marker:hover {
+    background: #151920e0;
+  }
+  .corner,
+  .corner:hover {
+    width: 24px;
+    height: 24px;
+    background: transparent;
+  }
+  .corner::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 26px;
+    height: 20px;
+    border-top: 3px solid currentColor;
+    border-left: 3px solid currentColor;
+    border-top-left-radius: 3px;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px #000c);
+  }
+  .corner:hover::before {
+    color: white;
   }
 </style>
