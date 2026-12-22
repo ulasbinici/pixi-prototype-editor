@@ -56,11 +56,16 @@ export async function prepare(scene: Scene, sources: Sources) {
     code,
     bindings,
     resources: {
-      items: scene.items.map(({ id, name, nativeComponents }) => ({
-        id,
-        name,
-        nativeComponents,
-      })),
+      items: scene.items.map(
+        ({ id, name, nativeComponents, x, y, prefab, parent }) => ({
+          x,
+          y,
+          prefabId: !parent ? prefab?.id : undefined,
+          id,
+          name,
+          nativeComponents,
+        }),
+      ),
       assets: scene.assets.map(({ id, name, path }) => ({ id, name, path })),
     },
   };

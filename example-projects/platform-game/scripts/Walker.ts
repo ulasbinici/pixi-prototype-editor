@@ -2,6 +2,18 @@ import { defineComponent, number, spine } from "orbit";
 
 type Shot = { x: number; y: number; vx: number };
 class Game {
+  constructor(roots: { id: string; x: number; y: number }[]) {
+    this.guards = roots.map((p) => ({ ...p, dx: 0, dir: -1, alive: true }));
+  }
+  guards: {
+    id: string;
+    x: number;
+    y: number;
+    dx: number;
+    dir: number;
+    alive: boolean;
+  }[];
+  hit = false;
   facing = 1;
   cooldown = 0;
   shots: (Shot | null)[] = Array(6).fill(null);
@@ -16,7 +28,7 @@ export default defineComponent({
     jumpSpeed: number(510, { min: 100, max: 800 }),
   },
   onStart(ctx) {
-    ctx.state.game = new Game();
+    ctx.state.game = new Game(ctx.instances("Sentry"));
   },
   onUpdate(ctx, dt) {
     const g = ctx.state.game as Game;
@@ -52,6 +64,31 @@ export default defineComponent({
         live ? 1 : 0,
       );
     });
+    for (const bot of g.guards) {
+      if (bot.alive) {
+        const distance = x - bot.x - bot.dx;
+        const attack = Math.abs(distance) < 110 && Math.abs(y - bot.y) < 48;
+        if (attack) bot.dir = Math.sign(distance) || bot.dir;
+        bot.dx += dt * bot.dir * (attack ? 122 : 43);
+        if (Math.abs(bot.dx) >= 54) {
+          bot.dx = Math.sign(bot.dx) * 54;
+          bot.dir = -Math.sign(bot.dx);
+        }
+        const shot = g.shots.findIndex(
+          (b) =>
+            b &&
+            Math.abs(b.x - bot.x - bot.dx) < 26 &&
+            Math.abs(b.y - bot.y) < 18,
+        );
+        if (shot >= 0) {
+          bot.alive = false;
+          g.shots[shot] = null;
+          console.log("Sentry down", bot.id);
+        } else if (Math.abs(distance) < 28 && Math.abs(y - bot.y) < 42)
+          g.hit = true;
+      }
+      ctx.display(bot.id, bot.dx, 0, bot.alive ? 1 : 0, bot.dir > 0);
+    }
     const clip =
       g.cooldown > 0.1
         ? "shoot"

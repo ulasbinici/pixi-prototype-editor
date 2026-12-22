@@ -13,3 +13,5 @@ Hero uses the Spine Boy rig copied from Space Example. Walker selects idle, run 
 Creek Camera looks 72 pixels ahead to the right. Its bounds lock vertical movement and clamp horizontal scrolling to 0–1920 pixels. The runtime route test jumps near world X 305, 1050, 1540, 1760 and 1970 at 220 px/s.
 
 Hold J or F to shoot in the last facing direction. Six pooled bolts are parked above the stage when idle.
+
+Sentry prefab roots patrol 54 pixels either side of their authored position and rush nearby players. Place another instance at ground height to add a guard. Bolts destroy a guard on contact.

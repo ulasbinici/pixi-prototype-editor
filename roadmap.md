@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.14.3 · Pooled projectiles and directional shooting**
+**Current milestone: v0.14.4 · Sentry prefab patrol and attack**
 
-**Next milestone: v0.14.4 · Platform Game**
+**Next milestone: v0.14.5 · Platform Game**
 
 ## Completed
 
@@ -46,6 +46,7 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.14.1 | Character | Spine Boy idle, run and jump |
 | v0.14.2 | Camera | Follow and level bounds |
 | v0.14.3 | Shooting | Projectiles and hits |
+| v0.14.4 | Enemies | Patrol and attack prefabs |
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
@@ -53,7 +54,6 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.14.4 | Enemies | Patrol and attack prefabs |
 | v0.14.5 | Health | Damage, death and respawn |
 | v0.14.6 | Collectibles | Coins, score and HUD |
 | v0.14.7 | Feedback | Particles and sound |

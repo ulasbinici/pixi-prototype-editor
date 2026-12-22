@@ -362,6 +362,7 @@ test("Skybridge Creek drives Spine animation from player input", async ({
   await expect(log).toContainText(/Hero idle[\s\S]*Hero jump[\s\S]*Hero run/);
   await page.keyboard.down("j");
   await expect(log).toContainText("Bolt fired");
+  await expect(log).toContainText("Sentry down");
   await page.keyboard.up("j");
   await page.getByTitle("Stop", { exact: true }).click();
   expect(errors).toEqual([]);

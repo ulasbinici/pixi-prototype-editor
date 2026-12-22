@@ -6,6 +6,7 @@ const console = {
   log: (...args) =>
     commands.push(["log", args.map(String).join(" ").slice(0, 400)]),
 };
+const roots = [];
 const nativeById = new Map();
 
 const held = new Set();
@@ -16,6 +17,11 @@ class Component {
   }
   get body() {
     return bodies.get(this.id);
+  }
+  instances(prefabId) {
+    return roots
+      .filter((n) => n.prefabId === prefabId)
+      .map(({ id, x, y }) => ({ id, x, y }));
   }
   display(id, x, y, alpha = 1, flipX = false) {
     commands.push(["display", id, x, y, alpha, flipX]);
@@ -140,6 +146,8 @@ self.onmessage = ({ data }) => {
       return;
     }
     if (data.init) {
+      for (const item of data.resources?.items ?? [])
+        if (item.prefabId) roots.push(item);
       for (const item of data.resources?.items ?? [])
         nativeById.set(item.id, item.nativeComponents ?? []);
       for (const binding of data.init) {
