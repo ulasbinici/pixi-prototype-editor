@@ -17,3 +17,5 @@ Hold J or F to shoot in the last facing direction. Six pooled bolts are parked a
 Sentry prefab roots patrol 54 pixels either side of their authored position and rush nearby players. Place another instance at ground height to add a guard. Bolts destroy a guard on contact.
 
 Each gold token is worth 100 points. The fixed HUD shows remaining lives and the score. Ten tokens are available across both routes. Collected tokens persist after a fall.
+
+Fire, jump and pickup cues use the local Orbit audio sprite. The Flash group moves a looping spark emitter to the latest hit or pickup and fades it over 300 ms.

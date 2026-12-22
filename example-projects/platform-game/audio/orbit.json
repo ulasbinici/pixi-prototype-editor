@@ -1,0 +1,8 @@
+{
+  "spritemap": {
+    "Laser": { "start": 0, "end": 0.5 },
+    "Coin": { "start": 0.5, "end": 1 },
+    "Launch": { "start": 1, "end": 1.5 },
+    "Portal": { "start": 1.5, "end": 2, "loop": true }
+  }
+}

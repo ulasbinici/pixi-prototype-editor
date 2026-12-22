@@ -1,4 +1,4 @@
-import { defineComponent, number, spine } from "orbit";
+import { defineComponent, number, spine, audio } from "orbit";
 
 type Shot = { x: number; y: number; vx: number };
 class Game {
@@ -14,6 +14,7 @@ class Game {
     alive: boolean;
   }[];
   coins: { id: string; x: number; y: number; taken: boolean }[] = [];
+  flash = { x: 0, y: 0, time: 0 };
   score = 0;
   hit = false;
   lives = 3;
@@ -30,6 +31,9 @@ export default defineComponent({
   category: "Gameplay",
   properties: {
     actor: spine(),
+    fire: audio(),
+    pickup: audio(),
+    launch: audio(),
     speed: number(220, { min: 0, max: 600 }),
     jumpSpeed: number(510, { min: 100, max: 800 }),
   },
@@ -46,6 +50,8 @@ export default defineComponent({
     const direction = Number(right) - Number(left);
     ctx.moveX(direction * ctx.props.speed);
     if (!ctx.body) return;
+    g.flash.time = Math.max(0, g.flash.time - dt);
+    ctx.display("Flash", g.flash.x, g.flash.y + 100, g.flash.time / 0.3);
     for (const coin of g.coins) {
       if (
         g.lives &&
@@ -55,6 +61,8 @@ export default defineComponent({
         Math.abs(coin.y - ctx.body.y) < 36
       ) {
         coin.taken = true;
+        g.flash = { x: coin.x, y: coin.y, time: 0.3 };
+        ctx.props.pickup?.play();
         g.score += 100;
         console.log("Score", g.score);
       }
@@ -105,6 +113,7 @@ export default defineComponent({
       if (slot >= 0) {
         g.shots[slot] = { x: x + g.facing * 22, y: y + 6, vx: g.facing * 560 };
         g.cooldown = 0.26;
+        ctx.props.fire?.play();
         console.log("Bolt fired");
       }
     }
@@ -140,6 +149,7 @@ export default defineComponent({
         );
         if (shot >= 0) {
           bot.alive = false;
+          g.flash = { x: bot.x + bot.dx, y: bot.y, time: 0.3 };
           g.shots[shot] = null;
           console.log("Sentry down", bot.id);
         } else if (Math.abs(distance) < 28 && Math.abs(y - bot.y) < 42)
@@ -177,6 +187,7 @@ export default defineComponent({
     if (!game.lives || game.death) return;
     if ((key === " " || key === "ArrowUp") && ctx.body?.grounded) {
       ctx.jump(ctx.props.jumpSpeed);
+      ctx.props.launch?.play();
     }
   },
   onCollisionEnter(ctx, hit) {

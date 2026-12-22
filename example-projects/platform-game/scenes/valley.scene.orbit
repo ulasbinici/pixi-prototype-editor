@@ -37,6 +37,11 @@
         "width": 453.21664013235636,
         "height": 654.7978318908758
       }
+    },
+    {
+      "id": "spark",
+      "name": "Spark",
+      "path": "assets/spark.png"
     }
   ],
   "items": [
@@ -2563,7 +2568,19 @@
           "component": "Walker",
           "enabled": true,
           "values": {
-            "actor": "Hero"
+            "actor": "Hero",
+            "fire": {
+              "$ref": "AudioClip",
+              "id": "orbit/Laser"
+            },
+            "pickup": {
+              "$ref": "AudioClip",
+              "id": "orbit/Coin"
+            },
+            "launch": {
+              "$ref": "AudioClip",
+              "id": "orbit/Launch"
+            }
           }
         }
       ],
@@ -5037,6 +5054,153 @@
           }
         }
       ]
+    },
+    {
+      "id": "Flash",
+      "name": "Flash",
+      "x": 0,
+      "y": -100,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "group": true
+    },
+    {
+      "id": "Sparks",
+      "name": "Sparks",
+      "x": 0,
+      "y": 0,
+      "scale": 1,
+      "rotation": 0,
+      "alpha": 1,
+      "asset": "",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "tint": "#ffffff",
+      "blend": "normal",
+      "visible": true,
+      "locked": false,
+      "group": true,
+      "parent": "Flash",
+      "nativeComponents": [
+        {
+          "type": "orbit.particles",
+          "enabled": true,
+          "properties": {
+            "texture": "spark",
+            "frame": "",
+            "loop": true,
+            "start": 0,
+            "duration": 1,
+            "rate": 90,
+            "burst": 4,
+            "life": 0.28,
+            "seed": 17,
+            "angle": 180,
+            "spread": 360,
+            "offsetX": 0,
+            "offsetY": 0,
+            "behaviors": [
+              {
+                "type": "moveAcceleration",
+                "enabled": true,
+                "config": {
+                  "minStart": 92.3,
+                  "maxStart": 191.70000000000002,
+                  "x": 0,
+                  "y": 75
+                }
+              },
+              {
+                "type": "rotation",
+                "enabled": true,
+                "config": {
+                  "minStart": 0,
+                  "maxStart": 0,
+                  "minSpeed": 160,
+                  "maxSpeed": 160,
+                  "accel": 0
+                }
+              },
+              {
+                "type": "color",
+                "enabled": true,
+                "config": {
+                  "color": [
+                    {
+                      "time": 0,
+                      "value": "#fff9d6"
+                    },
+                    {
+                      "time": 0.5,
+                      "value": "#8effde"
+                    },
+                    {
+                      "time": 1,
+                      "value": "#6e78ff"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "scale",
+                "enabled": true,
+                "config": {
+                  "size": [
+                    {
+                      "time": 0,
+                      "value": 9.120000000000001
+                    },
+                    {
+                      "time": 0.5,
+                      "value": 6.84
+                    },
+                    {
+                      "time": 1,
+                      "value": 0
+                    }
+                  ],
+                  "minMult": 1
+                }
+              },
+              {
+                "type": "alpha",
+                "enabled": true,
+                "config": {
+                  "alpha": [
+                    {
+                      "time": 0,
+                      "value": 1
+                    },
+                    {
+                      "time": 0.5,
+                      "value": 0.85
+                    },
+                    {
+                      "time": 1,
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "blendMode",
+                "enabled": true,
+                "config": {
+                  "mode": "add"
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "clips": [],
@@ -5243,6 +5407,15 @@
         }
       ],
       "clips": []
+    }
+  ],
+  "sounds": [
+    {
+      "id": "orbit",
+      "name": "orbit.wav",
+      "path": "audio/orbit.wav",
+      "map": "audio/orbit.json",
+      "duration": 2
     }
   ]
 }
