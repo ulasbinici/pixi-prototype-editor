@@ -6,7 +6,7 @@
 </script>
 
 {#if editor.ready && (!editor.preview || editor.timelineEdit)}
-  {#each editor.outlines as o}
+  {#each editor.outlines.filter((o) => o.width || o.height) as o}
     <div
       class="bounds"
       style:left={o.left * editor.z + "px"}

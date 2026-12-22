@@ -43,6 +43,8 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.13.0 | Particle Editor, deterministic trails, bursts, lifetime controls and reusable presets | [Particle Lab](example-projects/particle-lab/README.md) |
 | v0.13.1 | Independent behavior cards, editable spawn origins and floating particle and tile tools | [Particle Lab](example-projects/particle-lab/README.md) |
 
+Empty emitters use their origin marker without a zero-area selection rectangle.
+
 ## Planned
 
 | Version | Milestone | First use case |

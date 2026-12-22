@@ -1,6 +1,6 @@
 import { world, drawOrder, ancestors, subtree, matrix } from "$editor/scene";
 import type { Item } from "@orbit/core";
-import { Application, MeshRope } from "pixi.js";
+import { Application, MeshRope, Point } from "pixi.js";
 import { makeText, player } from "@orbit/runtime";
 import { geometry, sequenceAt, type Scene } from "@orbit/core";
 import { playback } from "@orbit/core";
@@ -105,7 +105,9 @@ export function createRenderer(
         );
       });
     if (!points.length)
-      points.push(matrix(world(s, item.id)).apply({ x: 0, y: 0 }));
+      points.push(
+        relative ? new Point() : matrix(world(s, item.id)).apply({ x: 0, y: 0 }),
+      );
     const xs = points.map((p) => p.x),
       ys = points.map((p) => p.y);
     const left = Math.min(...xs),

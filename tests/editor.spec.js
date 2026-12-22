@@ -2340,6 +2340,8 @@ test("Floating emitter edits independent behaviors and origin with undo", async 
   await page.getByText("New Particle Emitter", { exact: true }).click();
   const panel = page.getByRole("region", { name: "Particle Editor" });
   const marker = page.getByTitle("Move emitter · Particle Emitter");
+  await expect(marker).toBeVisible();
+  await expect(page.locator(".bounds")).toHaveCount(0);
   async function drag(el, x, y) {
     const box = await el.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
