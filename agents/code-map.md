@@ -104,3 +104,7 @@ Studio `components/layout/PackageManager.svelte` shows the project catalog, filt
 Core owns camera validation and framing in `packages/core/src/scene/camera.ts`. Runtime applies it in `player/player.ts`. Studio edits the scene via `CameraProperties.svelte`, previews the frame via `CameraFrame.svelte` and applies camera transforms after script offsets in `EditorRenderer.ts`.
 
 Camera components live on scene items. Studio migrates legacy scene cameras on open. Core resolves the active camera and remaps prefab references. Studio script commands travel through `scripting/runner.js` and `scripting/play.ts` and are applied after object poses. Runtime exposes per-player camera selection and zoom overrides.
+
+## Tilemaps
+
+Core owns tilemap data, validation and source slicing in `packages/core/src/scene/tilemap.ts`. Runtime builds a container of painted cells in `packages/runtime/src/components/tilemap.ts`. The player disposes the shared frame textures.

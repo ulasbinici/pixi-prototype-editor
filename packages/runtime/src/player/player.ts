@@ -1,3 +1,4 @@
+import { renderTiles } from "../components/tilemap";
 import { activeCamera, cameraPose } from "@orbit/core";
 import { createRope } from "../components/rope";
 import { motionPose } from "../animation/path";
@@ -31,6 +32,7 @@ export function player(
   autoCamera = true,
 ) {
   check(s);
+  const ownedTiles: Texture[] = [];
   const regions = new Map<string, Map<string, Texture>>();
   for (const a of s.assets)
     if (a.frames) {
@@ -101,15 +103,17 @@ export function player(
       throw Error("Missing texture: " + i.name);
     if (i.rope) ropes.set(i.id, createRope(i, texture));
     const p = parent.addChild(
-      i.rope
-        ? ropes.get(i.id)!.mesh
-        : i.group
-          ? new Container()
-          : i.shape
-            ? new Graphics()
-            : i.text !== undefined
-              ? makeText(i)
-              : (skeleton ?? animated ?? new Sprite(texture!)),
+      i.tilemap
+        ? renderTiles(i, atlas!, texture!, ownedTiles)
+        : i.rope
+          ? ropes.get(i.id)!.mesh
+          : i.group
+            ? new Container()
+            : i.shape
+              ? new Graphics()
+              : i.text !== undefined
+                ? makeText(i)
+                : (skeleton ?? animated ?? new Sprite(texture!)),
     );
     pose(p, i);
     nodes.set(i.id, p);
@@ -215,6 +219,7 @@ export function player(
       timeline.kill();
       for (const layer of layers.values()) layer.detachAll();
       container.destroy({ children: true });
+      for (const texture of ownedTiles) texture.destroy(false);
       for (const frames of regions.values())
         for (const t of frames.values()) t.destroy(false);
     },

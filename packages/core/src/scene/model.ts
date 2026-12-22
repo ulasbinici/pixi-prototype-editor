@@ -105,6 +105,7 @@ export type Playback = {
 };
 export type Prefab = { id: string; items: Item[]; clips: Clip[] };
 export type Item = {
+  tilemap?: import("./tilemap").Tilemap;
   camera?: import("./camera").CameraComponent;
   ropeStart?: number;
   ropeEnd?: number;

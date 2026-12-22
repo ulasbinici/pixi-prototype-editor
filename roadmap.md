@@ -2,9 +2,9 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.9.2 · Camera System**
+**Current milestone: v0.10.0 · Tilemap Editor**
 
-**Next milestone: v0.10 · Tilemap Editor**
+**Next milestone: v0.10.1 · Tile Palette**
 
 ## Completed
 
@@ -23,12 +23,13 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.9.0 | Fixed or tracking camera, offsets, zoom, world bounds, editor framing and standalone playback | [Camera Lab](example-projects/camera-lab/README.md) |
 | v0.9.1 | Multiple camera components, framing gizmos, motion paths and script-driven cuts | [Camera Cuts](example-projects/camera-lab/README.md) |
 | v0.9.2 | Compact camera markers and transparent corner handles | [Camera Lab](example-projects/camera-lab/README.md) |
+| v0.10.0 | Tilemap data and PixiJS rendering | [Features](features.md) |
 
 ## Planned
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.10 | Tilemap Editor | Paint a scrolling level from a tile palette and save the map with the scene. |
+| v0.10.4–6 | Tilemap Editor | Layers, parallax, collision metadata and a sample level. |
 | v0.11 | Physics — Rapier2D | Enable an optional physics provider for bodies, colliders and platform contacts. Keep it out of other builds. |
 | v0.12 | Gameplay SDK | Give trusted components input, movement and collision APIs. |
 | v0.13 | Particle Editor | Author emitter effects, preview playback and reuse presets. |

@@ -1,3 +1,4 @@
+import { validateTilemap } from "./tilemap";
 import { validateCamera } from "./camera";
 import { validateRope } from "../mesh/rope";
 import { assetManifest } from "../assets/manifest";
@@ -50,6 +51,7 @@ export function check(s: Scene) {
       linked.add(key);
     }
   for (const item of s.items) {
+    if (item.tilemap !== undefined) validateTilemap(item, s);
     if (item.rope !== undefined) validateRope(item, s);
     if (item.motion !== undefined) validateMotion(item.motion);
     if (item.components === undefined) continue;
@@ -146,7 +148,8 @@ export function check(s: Scene) {
     ) ||
     s.items.some(
       (i) =>
-        (!i.group &&
+        (!i.tilemap &&
+          !i.group &&
           !i.rope &&
           !i.shape &&
           i.text === undefined &&
