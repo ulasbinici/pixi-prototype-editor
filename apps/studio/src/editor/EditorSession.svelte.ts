@@ -418,6 +418,7 @@ export function createSession() {
       if (tab === "Scripts") tab = "Assets";
       if (self.MonacoEnvironment)
         (await import("../scripting/ide")).resetModels();
+      nativeClipboard = undefined;
       loaded.scenes.forEach(upgradeCamera);
       enabled = loaded.enabled;
       packageJson = loaded.packageJson;
@@ -1265,6 +1266,7 @@ export function createSession() {
   const bitmap = $derived(s.fonts?.find((f) => f.page && f.id === sheetId));
   const sheet = $derived(s.assets.find((a) => a.id === sheetId && a.frames));
   const sourceAsset = $derived(s.assets.find((a) => a.id === obj?.asset));
+  let nativeClipboard = $state.raw<import("@orbit/core").NativeComponent>();
   const tiles = $state({
     collision: false,
     kind: "Solid" as CollisionKind,
@@ -2498,6 +2500,12 @@ export function createSession() {
       autoKey = value;
     },
     tiles,
+    get nativeClipboard() {
+      return nativeClipboard;
+    },
+    set nativeClipboard(v) {
+      nativeClipboard = v;
+    },
     openTiles,
     paintCells,
     get tileRegions() {

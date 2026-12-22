@@ -1,4 +1,7 @@
 <script lang="ts">
+  import NativeList from "./NativeList.svelte";
+  import { makeNative, nativeRegistry, nativeTypes } from "@orbit/core";
+  let query = $state("");
   import { Trash2, FileCode2 } from "lucide-svelte";
   import { useEditor } from "$editor/EditorContext.svelte";
   import ComponentField from "./ComponentField.svelte";
@@ -10,7 +13,7 @@
   ]);
 </script>
 
-{#if editor.obj}
+{#if editor.obj}<NativeList />
   {#each editor.obj.components ?? [] as component, index}
     <div class="componentBox">
       <div class="componentTitle">
@@ -75,10 +78,23 @@
       {/each}
     </div>
   {/each}
+  <input type="search" placeholder="Search components" bind:value={query} />
   <select
     aria-label="Add Component"
     onchange={(e) => {
       const [script, name] = e.currentTarget.value.split("#");
+      const type = nativeTypes.find((t) => t === script);
+      if (type) {
+        editor.edit({
+          nativeComponents: [
+            ...(editor.obj!.nativeComponents ?? []),
+            makeNative(type),
+          ],
+        });
+        query = "";
+        e.currentTarget.value = "";
+        return;
+      }
       const single = editor.schemas[script]?.components[0];
       const component = name ?? (single?.legacy ? undefined : single?.name);
       e.currentTarget.value = "";
@@ -98,9 +114,23 @@
     }}
   >
     <option value="">+ Add Component</option>
+    {#each nativeTypes.filter((t) => nativeRegistry[t].label
+        .toLowerCase()
+        .includes(query.toLowerCase())) as type}<optgroup
+        label={nativeRegistry[type].category}
+      >
+        <option
+          value={type}
+          disabled={editor.obj.nativeComponents?.some((c) => c.type === type)}
+        >
+          {nativeRegistry[type].label}
+        </option>
+      </optgroup>{/each}
     {#each categories as category}
       <optgroup label={category}>
-        {#each entries.filter((e) => e.schema.category === category) as entry}
+        {#each entries.filter((e) => e.schema.category === category && e.schema.name
+              .toLowerCase()
+              .includes(query.toLowerCase())) as entry}
           <option
             value={!entry.plugin
               ? entry.script

@@ -1,0 +1,102 @@
+<script lang="ts">
+  import {
+    nativeRegistry,
+    makeNative,
+    type NativeComponent,
+  } from "@orbit/core";
+  import { useEditor } from "$editor/EditorContext.svelte";
+  const editor = useEditor();
+  const list = $derived(editor.obj?.nativeComponents ?? []);
+  function replace(c: NativeComponent, next?: NativeComponent) {
+    editor.edit({
+      nativeComponents: list.flatMap((n) =>
+        n !== c ? [n] : next ? [next] : [],
+      ),
+    });
+  }
+  const labels = {
+    factorX: "Parallax X",
+    factorY: "Parallax Y",
+    offsetX: "Offset X",
+    offsetY: "Offset Y",
+  };
+</script>
+
+{#each list as c (c.type)}
+  <details open>
+    <summary>{nativeRegistry[c.type].label}</summary>
+    <label>
+      Enabled<input
+        type="checkbox"
+        aria-label={"Enable " + nativeRegistry[c.type].label}
+        checked={c.enabled}
+        onchange={() => replace(c, { ...c, enabled: !c.enabled })}
+      />
+    </label>
+    {#if c.type === "orbit.parallax"}
+      {#each Object.entries(labels) as [k, label]}
+        <label>
+          {label}<input
+            type="number"
+            step={k.startsWith("factor") ? 0.05 : 1}
+            min={k.startsWith("factor") ? 0 : undefined}
+            max={k.startsWith("factor") ? 4 : undefined}
+            value={c.properties[k as keyof typeof labels]}
+            onchange={(e) =>
+              replace(c, {
+                ...c,
+                properties: {
+                  ...c.properties,
+                  [k]: e.currentTarget.valueAsNumber,
+                },
+              } as NativeComponent)}
+          />
+        </label>
+      {/each}
+    {/if}
+    <div>
+      <button onclick={() => replace(c, makeNative(c.type))}>Reset</button>
+      <button onclick={() => (editor.nativeClipboard = structuredClone(c))}>
+        Copy
+      </button>
+      <button
+        disabled={editor.nativeClipboard?.type !== c.type}
+        onclick={() => replace(c, structuredClone(editor.nativeClipboard!))}
+      >
+        Paste
+      </button>
+      <button
+        aria-label={"Remove " + nativeRegistry[c.type].label}
+        onclick={() => replace(c)}
+      >
+        Remove
+      </button>
+    </div>
+  </details>
+{/each}
+
+<style>
+  details {
+    border: 1px solid #383d49;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--mint);
+  }
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  button {
+    font-size: 12px;
+    background: #303640;
+    padding: 5px;
+  }
+  input {
+    max-width: 90px;
+  }
+</style>
