@@ -443,10 +443,17 @@ export function createSession() {
       );
     else error(e);
   }
+  let directories = $state.raw<string[]>([]);
+  const browserState = () =>
+    JSON.stringify({ directories, paths: workspaces.map((w) => w.path) });
+  function setPaths(paths: Map<string, string>) {
+    slots = slots.map((w) => ({ ...w, path: paths.get(w.path) ?? w.path }));
+  }
   let saved = $state.raw<{
     docs: Scene[];
     sources: typeof sources;
     enabled: typeof enabled;
+    browser: string;
     grid: string;
   }>();
   function snapshotState() {
@@ -454,6 +461,7 @@ export function createSession() {
       docs: workspaces.map((w) => w.doc),
       sources,
       enabled,
+      browser: browserState(),
       grid: JSON.stringify(preferences.grid),
     };
   }
@@ -482,6 +490,7 @@ export function createSession() {
     logs = [];
     nativeClipboard = undefined;
     trusted = true;
+    directories = [];
     preferences.set();
     activate([workspace(blank())], 0);
     message = "";
@@ -515,6 +524,7 @@ export function createSession() {
         (await import("../scripting/ide")).resetModels();
       nativeClipboard = undefined;
       loaded.scenes.forEach(upgradeCamera);
+      directories = loaded.directories;
       preferences.set(loaded.editor?.grid);
       enabled = loaded.enabled;
       packageJson = loaded.packageJson;
@@ -527,7 +537,9 @@ export function createSession() {
       trusted = false;
       folder = next;
       activate(
-        loaded.scenes.map((doc, i) => workspace(doc, loaded.sceneFiles?.[i])),
+        loaded.scenes.map((doc, i) =>
+          workspace(doc, loaded.sceneFiles?.[i] ?? loaded.paths?.[i]),
+        ),
         loaded.active,
       );
       saved = snapshotState();
@@ -604,7 +616,7 @@ export function createSession() {
         enabled,
         packageJson,
       );
-      projectIO.writeSettings(files, preferences.grid);
+      projectIO.writeSettings(files, preferences.grid, directories);
       const retired = Object.keys(dest.snapshot).filter(
         (path) =>
           path.startsWith("scripts/") &&
@@ -866,6 +878,8 @@ export function createSession() {
         enabled,
         packageJson,
         preferences.grid,
+        directories,
+        workspaces.map((w) => w.path),
       );
       saved = snapshotState();
     } catch (e) {
@@ -1233,6 +1247,7 @@ export function createSession() {
         saved.docs.some((doc, i) => workspaces[i]?.doc !== doc) ||
         saved.sources !== sources ||
         saved.enabled !== enabled ||
+        saved.browser !== browserState() ||
         saved.grid !== JSON.stringify(preferences.grid)),
   );
 
@@ -2884,6 +2899,13 @@ export function createSession() {
     },
     storeFields,
     showScript,
+    get directories() {
+      return directories;
+    },
+    set directories(value: string[]) {
+      directories = value;
+    },
+    setPaths,
     reviseScript,
     changeScript,
     componentChange,

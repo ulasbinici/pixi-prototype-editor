@@ -1,3 +1,4 @@
+import { validDirectory, validateProjectPaths } from "@orbit/core";
 import { baseGrid } from "../../editor/WorkspacePreferences.svelte";
 import type { ModuleId } from "@orbit/core";
 import { manifestName, remapReferences } from "@orbit/core";
@@ -30,7 +31,11 @@ export function createProjectIO({
     if (zip)
       for (const [index, a] of s.assets.entries()) {
         if (a.spine) {
-          Object.assign(files, rigFiles.get(a.id));
+          for (const [key, bytes] of Object.entries(rigFiles.get(a.id)!))
+            files[
+              a.path.slice(0, a.path.lastIndexOf("/") + 1) +
+                key.split("/").at(-1)!
+            ] = bytes;
           continue;
         }
         if (a.frames)
@@ -75,14 +80,28 @@ export function createProjectIO({
       packageJson,
     );
   }
-  function writeSettings(files: Files, grid: object) {
-    if (JSON.stringify(grid) === JSON.stringify(baseGrid)) return;
+  function writeSettings(
+    files: Files,
+    grid: object,
+    directories: string[] = [],
+    paths?: string[],
+  ) {
+    if (
+      !directories.length &&
+      !paths &&
+      JSON.stringify(grid) === JSON.stringify(baseGrid)
+    )
+      return;
     const name = manifestName(Object.keys(files));
     const manifest = files[name]
       ? JSON.parse(new TextDecoder().decode(files[name]))
       : { version: 1, count: 1, active: 0, root: 0, files: Object.keys(files) };
     files[name] = strToU8(
-      JSON.stringify({ ...manifest, editor: { grid } }, null, 2) + "\n",
+      JSON.stringify(
+        { ...manifest, editor: { grid, directories, paths } },
+        null,
+        2,
+      ) + "\n",
     );
   }
   function download(
@@ -93,6 +112,8 @@ export function createProjectIO({
     enabled: ModuleId[] = [],
     packageJson?: Record<string, unknown>,
     grid?: object,
+    directories?: string[],
+    paths?: string[],
   ) {
     const files = zip
       ? projectFiles(
@@ -104,7 +125,7 @@ export function createProjectIO({
           packageJson,
         )
       : sceneFiles(s, false);
-    if (zip && grid) writeSettings(files, grid);
+    if (zip && grid) writeSettings(files, grid, directories, paths);
     saveBlob(
       zip ? s.name + ".zip" : "scene.json",
       zip
@@ -121,8 +142,34 @@ export function createProjectIO({
   async function readProjectFiles(files: Files) {
     const loaded = await decodeProject(files, hydrateScene);
     const bytes = files[manifestName(Object.keys(files))];
+    const meta = bytes
+      ? JSON.parse(new TextDecoder().decode(bytes)).editor
+      : undefined;
+    const directories: string[] = meta?.directories ?? [];
+    if (
+      !Array.isArray(directories) ||
+      !directories.every((d) => typeof d === "string" && validDirectory(d))
+    )
+      throw Error("Invalid project folders");
+    const paths: string[] | undefined = meta?.paths;
+    if (paths) {
+      if (
+        !Array.isArray(paths) ||
+        paths.length !== loaded.scenes.length ||
+        !paths.every(
+          (p) =>
+            typeof p === "string" &&
+            p.startsWith("scenes/") &&
+            p.endsWith(".scene.orbit"),
+        )
+      )
+        throw Error("Invalid scene paths");
+      validateProjectPaths(paths);
+    }
     return {
       ...loaded,
+      directories,
+      paths,
       editor: bytes
         ? JSON.parse(new TextDecoder().decode(bytes)).editor
         : undefined,

@@ -1,5 +1,7 @@
 <script lang="ts">
   import {
+    type BrowserEntry,
+    validDirectory,
     projectEntries,
     projectFolders,
     directory,
@@ -18,6 +20,12 @@
   import { useEditor } from "$editor/EditorContext.svelte";
   import { template } from "../../scripting/model";
   import AssetBrowser from "./AssetBrowser.svelte";
+  import {
+    destination,
+    relocate,
+    duplicateResource,
+  } from "$editor/ProjectFiles";
+  import Modal from "../ui/Modal.svelte";
   const editor = useEditor();
   const types = [
     "Images",
@@ -56,7 +64,67 @@
   let tree = $state(false),
     location = $state("");
   const entries = $derived(projectEntries(editor.s, files, editor.workspaces));
-  const dirs = $derived(projectFolders(entries));
+  const dirs = $derived(projectFolders(entries, editor.directories));
+  let action = $state(""),
+    input = $state(""),
+    problem = $state("");
+  const picked = $derived(entries.find((f) => f.id === editor.pickedAsset));
+  function promptAction(label: string, file?: BrowserEntry) {
+    action = label;
+    problem = "";
+    input = file
+      ? filename(file.path).replace(/(\.scene\.orbit|\.[^.]+)$/, "") +
+        (label === "Duplicate" ? "Copy" : "")
+      : label === "Rename folder"
+        ? filename(location)
+        : "";
+    if (file?.kind === "Prefabs")
+      input =
+        file.name.replace(/\W+/g, "_") + (label === "Duplicate" ? "Copy" : "");
+  }
+  async function apply() {
+    try {
+      const value = input.trim();
+      if (action === "New folder" || action === "Rename folder") {
+        const path =
+          (action === "New folder" ? location : directory(location)) +
+          "/" +
+          value;
+        if (
+          !validDirectory(path) ||
+          value.includes("/") ||
+          dirs.some((d) => d.toLowerCase() === path.toLowerCase())
+        )
+          throw Error(
+            "Choose a unique folder name using letters, numbers or underscores.",
+          );
+        if (action === "Rename folder") renameFolder(location, path);
+        else editor.directories = [...editor.directories, path];
+        browse(path);
+      } else if (picked) {
+        const file = picked;
+        const path = destination(file, directory(file.path), value);
+        if (
+          file.kind !== "Prefabs" &&
+          entries.some((f) => f.path.toLowerCase() === path.toLowerCase())
+        )
+          throw Error("File already exists");
+        if (action === "Duplicate")
+          await duplicateResource(editor, file, path, value);
+        else editor.update((d) => relocate(d, file, path, value));
+      }
+      action = "";
+    } catch (err) {
+      problem = String(err);
+    }
+  }
+  function renameFolder(from: string, to: string) {
+    if (entries.some((f) => f.path.startsWith(from + "/")))
+      throw Error("Move contents first");
+    editor.directories = editor.directories.map((d) =>
+      d === from || d.startsWith(from + "/") ? to + d.slice(from.length) : d,
+    );
+  }
   function browse(path: string) {
     location = path;
     dir = path.startsWith("scripts/") ? path.slice(8) : "";
@@ -129,6 +197,30 @@
 
 <div class="browser">
   {#if tree}<nav aria-label="Project folders" class="tree">
+      {#if location}<button
+          title="New folder"
+          onclick={() => promptAction("New folder")}
+        >
+          + Folder
+        </button>
+        {#if directory(location)}<button
+            onclick={() => promptAction("Rename folder")}
+          >
+            Rename folder
+          </button>
+          <button
+            disabled={dirs.some((d) => d.startsWith(location + "/")) ||
+              entries.some((f) => f.path.startsWith(location + "/"))}
+            onclick={() => {
+              editor.directories = editor.directories.filter(
+                (d) => d !== location,
+              );
+              browse(directory(location));
+            }}
+          >
+            Delete empty folder
+          </button>{/if}
+      {/if}
       {#each ["", ...dirs] as path}
         <button
           title={path || "All files"}
@@ -211,7 +303,17 @@
         <List size={16} />
       </button>
     </div>
-    {#if scriptsOnly || menu}
+    {#if tree && picked && !editor.sheetId}
+      <div class="fileActions">
+        <span>{picked.name}</span>
+        <button onclick={() => promptAction("Rename", picked)}>Rename</button>
+        <button onclick={() => promptAction("Duplicate", picked)}>
+          Duplicate
+        </button>
+        <button onclick={() => editor.removeAsset()}>Remove</button>
+      </div>
+    {/if}
+    {#if scriptsOnly || menu || location.split("/")[0] === "scripts"}
       <form
         onsubmit={(e) => {
           e.preventDefault();
@@ -311,7 +413,43 @@
   </div>
 </div>
 
+{#if action}
+  <Modal
+    title={action}
+    {action}
+    cancel={() => (action = "")}
+    accept={apply}
+    disabled={!input.trim()}
+  >
+    <label>
+      Name<input
+        aria-label="Project item name"
+        bind:value={input}
+        onkeydown={(ev) => {
+          if (ev.key === "Enter" && input.trim()) void apply();
+        }}
+      />
+    </label>
+    {#if problem}<small role="alert">{problem}</small>{/if}
+  </Modal>
+{/if}
+
 <style>
+  .fileActions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .fileActions span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fileActions button {
+    padding: 4px 7px;
+    background: #303640;
+  }
   .tree {
     display: block;
     flex: 0 0 170px;

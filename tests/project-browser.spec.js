@@ -20,3 +20,44 @@ test("nested project paths keep safe parents", () => {
     expect(validDirectory(path)).toBe(false);
   expect(() => validateProjectPaths(["assets/../../bad.png"])).toThrow();
 });
+
+test.use({
+  launchOptions: { channel: "chrome", args: ["--enable-unsafe-swiftshader"] },
+  viewport: { width: 1440, height: 900 },
+});
+async function openBrowser(page) {
+  await page.route("http://localhost/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: "dist" + (path === "/" ? "/index.html" : path),
+    });
+  });
+  await page.goto("http://localhost/");
+  await page
+    .locator("input[webkitdirectory]")
+    .setInputFiles("example-projects/infinite-runner");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name:"Open project",exact:true })
+    .click();
+  await expect(page.getByTitle("Open Runner.ts")).toBeVisible();
+  await page.getByTitle("Project folders", { exact: true }).click();
+}
+async function folder(page, name) {
+  await page.getByTitle("New folder", { exact: true }).click();
+  await page.getByLabel("Project item name").fill(name);
+  await page.getByLabel("Project item name").press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+test("folder creation, rename and empty deletion", async ({ page }) => {
+  await openBrowser(page);
+  const tree = page.getByRole("navigation", { name: "Project folders" });
+  await tree.getByTitle("assets", { exact: true }).click();
+  await folder(page, "World");
+  await tree.getByText("Rename folder").click();
+  await page.getByLabel("Project item name").fill("Ground");
+  await page.getByLabel("Project item name").press("Enter");
+  await expect(tree.getByTitle("assets/Ground")).toHaveCount(1);
+  await tree.getByText("Delete empty folder").click();
+  await expect(tree.getByTitle("assets/Ground")).toHaveCount(0);
+});
