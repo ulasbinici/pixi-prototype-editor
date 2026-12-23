@@ -11,7 +11,7 @@ import { modes } from "../animation/playback";
 import { checkSounds } from "../assets/audio";
 import { validateAnimations, validateRegions } from "../assets/atlas";
 export const safePath = (path: string) =>
-  /^spine\/[\w-]+\/[\w .-]+\.(json|skel)$/i.test(path);
+  /^spine\/(?:[\w-]+\/)+[\w .-]+\.(json|skel)$/i.test(path);
 export function check(s: Scene) {
   for (const i of s.items) checkNative(i, s.assets);
   validateCamera(s);
@@ -146,7 +146,7 @@ export function check(s: Scene) {
     s.assets.some((a) =>
       a.spine
         ? !safePath(a.path)
-        : !/^assets\/[\w.-]+\.(png|webp)$/i.test(a.path),
+        : !/^assets\/(?:[\w-]+\/)*[\w.-]+\.(png|webp)$/i.test(a.path),
     ) ||
     s.items.some(
       (i) =>

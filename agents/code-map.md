@@ -16,7 +16,7 @@ Paths below are relative to [apps/studio](../apps/studio/src/). The [Studio Vite
 | Inspector | `components/inspector/Inspector.svelte` and sibling property panels | Scene fields, shared appearance and distribution in `MultiEdit.svelte`, type-specific object fields, transform controls and script bindings |
 | Timeline | `components/timeline/Timeline.svelte`, `editor/TimelineState.ts`, `editor/keyframes.ts` | Rows, ruler, key selection and dragging. Track operations include `readTrack`, `writeTrack`, `poseAt` and `setPoseKey` |
 | Animated sprite inspector | `components/inspector/AnimationPanel.svelte` | Sequence selection, frame ordering, preview and key callbacks. The main timeline lives in components/timeline |
-| Asset browser | `components/assets/AssetBrowser.svelte`, `AssetToolbar.svelte` and sibling cards, `services/assets/atlas.ts` | Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
+| Asset browser | `components/assets/AssetBrowser.svelte`, `AssetToolbar.svelte` and sibling cards, `services/assets/atlas.ts` | ProjectBrowser.svelte combines the active scene library with project scripts and scenes. Core project/browser.ts indexes folders and logical file entries. Selection, drag sources and drop handling. Atlas import, packing, export and thumbnails live in the atlas module |
 | Pixi and resources | `services/renderer/EditorRenderer.ts` | Rendering, hit testing and bounds |
 | Session services | `services/createServices.ts`, `services/assets/AssetStore.ts`, `services/project/ProjectIO.ts` | Pixi lifecycle, asset registration, project import and download adapters |
 | Local folders | `services/project/folder.ts` | Browser directory handles, folder reads and writes |

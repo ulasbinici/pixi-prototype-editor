@@ -2,11 +2,13 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.16.20 · Workspace**
+**Current milestone: v0.18.0 · Project browser**
 
-**Next milestone: To be planned**
+**Next milestone: v0.18.1**
 
 ## Completed
+
+- v0.18.0 · Project browser · Nested resource paths and a folder tree
 
 - v0.16.20 · Workspace · Command palette, keyboard customization and named layouts
 - v0.16.19 · Context tools · Context menus, smart guides and gizmo filters
@@ -98,10 +100,21 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| Backlog | Editor productivity | Physical media folders, hierarchy menus, component clipboard, docking, Inspector consistency and more particle behaviors |
+| v0.18.1 | File actions | Create, rename, duplicate and remove |
+| v0.18.2 | Organize | Move files and folders by drag and drop |
+| v0.18.3 | Navigation | Breadcrumbs, history and scoped search |
+| v0.18.4 | Context actions | Right-click files and directories |
+| v0.18.5 | Asset Inspector | Details and usage |
+| v0.18.6 | Repair | Missing file recovery |
+| v0.18.7 | Examples | Migrate example folders |
+| v0.19 | Prefab Editor | Isolated editing |
+| v0.20 | Workspace | Panel docking |
+| v0.21 | Animation Studio | Timeline and curve editing |
+| v0.22 | Particle Studio | Behaviors and effects |
+| Backlog | Editor productivity | hierarchy menus, component clipboard, docking, Inspector consistency and more particle behaviors |
 | Backlog | Optional hosting integration | Hosted projects and share links remain out of scope for local builds |
-| Later | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
-| Later | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |
+| v0.23 | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
+| v0.24 | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |
 
 Debugger work is deferred. Keep script source identities and the worker boundary available for future source maps and pause controls.
 

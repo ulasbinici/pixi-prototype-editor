@@ -3,12 +3,15 @@
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const { fontPreview } = editor.services.assets;
-  let { match }: { match: (kind: string, name: string) => boolean } = $props();
+  let {
+    match,
+  }: { match: (kind: string, name: string, id: string) => boolean } = $props();
 </script>
 
-{#each (editor.s.fonts ?? []).filter((x) => match("Fonts", x.name)) as font}
+{#each (editor.s.fonts ?? []).filter( (x) => match("Fonts", x.name, x.id) ) as font}
   <button
     class="fontTile"
+    data-file={font.id}
     aria-pressed={editor.pickedAsset === font.id}
     title={(font.page
       ? "Double-click to open bitmap font "

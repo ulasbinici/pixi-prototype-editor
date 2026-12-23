@@ -3,14 +3,17 @@
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const { sources: imagesById } = editor.services.assets;
-  let { match }: { match: (kind: string, name: string) => boolean } = $props();
+  let {
+    match,
+  }: { match: (kind: string, name: string, id: string) => boolean } = $props();
 </script>
 
-{#each (editor.s.assets ?? []).filter( (x) => match(x.spine ? "Spine" : x.frames ? "Sheets" : "Images", x.name) ) as a}
+{#each (editor.s.assets ?? []).filter( (x) => match(x.spine ? "Spine" : x.frames ? "Sheets" : "Images", x.name, x.id) ) as a}
   {#if a.frames}
     <button
       class="atlasTile"
       title={"Double-click to open atlas " + a.name}
+      data-file={a.id}
       aria-pressed={editor.pickedAsset === a.id}
       onclick={() => (editor.pickedAsset = a.id)}
       ondblclick={() => editor.browseSheet(a.id)}
@@ -27,6 +30,7 @@
     </button>
   {:else}
     <button
+      data-file={a.id}
       aria-pressed={editor.pickedAsset === a.id}
       title={"Drag onto scene · " + a.name}
       draggable="true"

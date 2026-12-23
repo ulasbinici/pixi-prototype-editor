@@ -1,5 +1,12 @@
 <script lang="ts">
   import {
+    projectEntries,
+    projectFolders,
+    directory,
+    filename,
+  } from "@orbit/core";
+  import { FolderTree, Folder } from "lucide-svelte";
+  import {
     ListFilter,
     ChevronDown,
     FileCode2,
@@ -46,6 +53,17 @@
       ),
     ),
   ]);
+  let tree = $state(false),
+    location = $state("");
+  const entries = $derived(projectEntries(editor.s, files, editor.workspaces));
+  const dirs = $derived(projectFolders(entries));
+  function browse(path: string) {
+    location = path;
+    dir = path.startsWith("scripts/") ? path.slice(8) : "";
+    editor.browseSheet("");
+    editor.pickedAsset = "";
+    menu = issue = "";
+  }
   let filterButton: HTMLButtonElement;
   let popup: HTMLDivElement;
   function position() {
@@ -66,7 +84,9 @@
   $effect(() => {
     if (editor.tab === "Scripts") selected = ["Scripts"];
   });
-  function match(kind: string, label: string) {
+  function match(kind: string, label: string, id: string) {
+    const file = entries.find((f) => f.kind === kind && f.id === id);
+    if (location && !file?.path.startsWith(location + "/")) return false;
     return (
       (!selected.length || selected.includes(kind)) &&
       label.toLowerCase().includes(query.trim().toLowerCase())
@@ -108,8 +128,29 @@
 </script>
 
 <div class="browser">
+  {#if tree}<nav aria-label="Project folders" class="tree">
+      {#each ["", ...dirs] as path}
+        <button
+          title={path || "All files"}
+          style:padding-left={8 +
+            (path ? path.split("/").length : 0) * 12 +
+            "px"}
+          class={{ active: location === path }}
+          onclick={() => browse(path)}
+        >
+          <Folder size={14} />{filename(path) || "All files"}
+        </button>
+      {/each}
+    </nav>{/if}
   <div class={["files", { list }]} style:--thumb={size + "px"}>
     <div class="tools">
+      <button
+        title="Project folders"
+        aria-pressed={tree}
+        onclick={() => (tree = !tree)}
+      >
+        <FolderTree size={16} />
+      </button>
       <button
         class={["filter", { active: !!selected.length }]}
         bind:this={filterButton}
@@ -232,7 +273,7 @@
         {editor.scriptStatus}
       </small>{/if}
     <AssetBrowser {match}>
-      {#each files.filter((f) => match("Scripts", f) && (!scriptsOnly || !dir || f.startsWith(dir + "/"))) as file}
+      {#each files.filter((f) => match("Scripts", f, f) && (!scriptsOnly || !dir || f.startsWith(dir + "/"))) as file}
         <button
           title={"Open " + file}
           disabled={!!editor.run || editor.compiling}
@@ -258,7 +299,7 @@
         </button>
       {/each}
       {#if selected.includes("Scenes") || (!selected.length && (editor.s.items.length || editor.workspaces.length > 1))}{#each editor.workspaces as ws, i}
-          {#if match("Scenes", ws.doc.name)}<button
+          {#if match("Scenes", ws.doc.name, ws.path)}<button
               title={"Open scene " + ws.doc.name}
               onclick={() => editor.activate(editor.workspaces, i)}
             >
@@ -271,6 +312,23 @@
 </div>
 
 <style>
+  .tree {
+    display: block;
+    flex: 0 0 170px;
+    overflow: auto;
+    border-right: 1px solid var(--line);
+    padding: 4px;
+  }
+  .tree button {
+    width: 100%;
+    justify-content: flex-start;
+    font-size: 12px;
+  }
+  .tree button.active {
+    background: #204345;
+    color: var(--mint);
+  }
+
   .browser,
   .files {
     display: flex;

@@ -23,3 +23,4 @@ export * from "./components/native";
 export * from "./components/particles";
 
 export * from "./components/behaviors";
+export * from "./project/browser";

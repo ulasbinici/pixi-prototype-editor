@@ -15,7 +15,10 @@ export async function readRig(
   atlasFile: string,
   read: (path: string) => Promise<Uint8Array>,
 ) {
-  if (!safePath(path) || !/^spine\/[\w-]+\/[\w .-]+\.atlas$/i.test(atlasFile))
+  if (
+    !safePath(path) ||
+    !/^spine\/(?:[\w-]+\/)+[\w .-]+\.atlas$/i.test(atlasFile)
+  )
     throw Error("Invalid Spine file path");
   const {
     Spine,

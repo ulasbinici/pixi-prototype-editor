@@ -103,7 +103,12 @@ export type Playback = {
   initial: number;
   cues: Cue[];
 };
-export type Prefab = { id: string; items: Item[]; clips: Clip[] };
+export type Prefab = {
+  folder?: string;
+  id: string;
+  items: Item[];
+  clips: Clip[];
+};
 export type Item = {
   nativeComponents?: import("../components/native").NativeComponent[];
   tilemap?: import("./tilemap").Tilemap;

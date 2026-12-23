@@ -35,7 +35,7 @@ export function createProjectIO({
         }
         if (a.frames)
           files[assets[index].path] = strToU8(
-            atlasJSON(a, a.path.slice("assets/".length)),
+            atlasJSON(a, a.path.split("/").at(-1)!),
           );
         const src = sources.get(a.id);
         if (!src) throw Error("Missing " + a.name);

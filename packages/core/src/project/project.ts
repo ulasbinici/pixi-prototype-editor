@@ -6,7 +6,7 @@ import { check } from "../scene/validate";
 import { resolveSheets } from "./resources";
 export type Files = Record<string, Uint8Array>;
 const orbitManifest = /^[\w.-]+\.project\.orbit$/i;
-const orbitScene = /^scenes\/[\w.-]+\.scene\.orbit$/i;
+const orbitScene = /^scenes\/(?:[\w-]+\/)*[\w.-]+\.scene\.orbit$/i;
 export function manifestName(names: Iterable<string>) {
   const found = Array.from(names).filter((name) => orbitManifest.test(name));
   if (found.length > 1)
@@ -27,7 +27,7 @@ export function validateProjectPaths(paths: string[]) {
       typeof path !== "string" ||
       (!orbitManifest.test(path) &&
         !orbitScene.test(path) &&
-        !/^(?:package\.json|project\.json|scripts\/(?:[A-Za-z_]\w*\/)*[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)?[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
+        !/^(?:package\.json|project\.json|scripts\/(?:[A-Za-z_]\w*\/)*[A-Za-z_]\w*\.ts|(?:scenes\/\d+\/)?(?:scene\.json|(?:audio|assets|fonts|spine)\/(?:[\w-]+\/)*[\w .-]+\.(?:png|webp|json|atlas|skel|wav|ogg|mp3|aac|m4a|flac|fnt|woff2?|ttf|otf)))$/i.test(
           path,
         ))
     )

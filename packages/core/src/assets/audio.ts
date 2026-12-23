@@ -48,7 +48,7 @@ export function checkSounds(s: Scene) {
     if (
       !a.id ||
       ids.has(a.id) ||
-      !/^audio\/[\w-]+\.\w+$/.test(a.path) ||
+      !/^audio\/(?:[\w-]+\/)*[\w-]+\.\w+$/.test(a.path) ||
       !audioFormat.test(a.path) ||
       (a.map !== undefined && a.map !== a.path.replace(/\.\w+$/, ".json")) ||
       !Number.isFinite(a.duration) ||

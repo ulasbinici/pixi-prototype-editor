@@ -5,10 +5,12 @@
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
   const { audioBank } = editor.services.assets;
-  let { match }: { match: (kind: string, name: string) => boolean } = $props();
+  let {
+    match,
+  }: { match: (kind: string, name: string, id: string) => boolean } = $props();
 </script>
 
-{#each (editor.s.sounds ?? []).filter((x) => match("Audio", x.name)) as asset}
+{#each (editor.s.sounds ?? []).filter( (x) => match("Audio", x.name, x.id) ) as asset}
   <button
     class="soundTile"
     draggable={!asset.map}
@@ -22,6 +24,7 @@
     }}
     title={(asset.map ? "Double-click to open audio sprite " : "Drag sound ") +
       asset.name}
+    data-file={asset.id}
     aria-pressed={editor.pickedAsset === asset.id}
     onclick={() => (editor.pickedAsset = asset.id)}
     ondblclick={() => {

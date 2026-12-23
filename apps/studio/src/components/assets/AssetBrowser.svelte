@@ -12,7 +12,7 @@
     match,
     children,
   }: {
-    match: (kind: string, name: string) => boolean;
+    match: (kind: string, name: string, id: string) => boolean;
     children: import("svelte").Snippet;
   } = $props();
 </script>
@@ -26,11 +26,12 @@
     {:else if editor.sheet}
       <AtlasFrames />
     {:else}
-      {#each (editor.s.prefabs ?? []).filter( (p) => match("Prefabs", p.items.find((n) => !n.parent)?.name ?? "") ) as p}
+      {#each (editor.s.prefabs ?? []).filter( (p) => match("Prefabs", p.items.find((n) => !n.parent)?.name ?? "", p.id) ) as p}
         <button
           title={"Drag prefab onto scene · " +
             p.items.find((n) => !n.parent)!.name}
           draggable="true"
+          data-file={p.id}
           aria-pressed={editor.pickedAsset === p.id}
           onclick={() => (editor.pickedAsset = p.id)}
           ondragstart={(e) => e.dataTransfer?.setData("orbit-prefab", p.id)}

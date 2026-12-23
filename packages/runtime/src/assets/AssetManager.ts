@@ -98,8 +98,8 @@ export function createAssetManager() {
     const results = await Promise.allSettled([
       ...(scene.fonts ?? []).map(async (f) => {
         if (
-          !/^fonts\/(?:[\w-]+\/)?[\w-]+\.(ttf|otf|woff2?|fnt)$/i.test(f.path) ||
-          (f.page && !/^fonts\/(?:[\w-]+\/)?[\w-]+\.png$/i.test(f.page))
+          !/^fonts\/(?:[\w-]+\/)*[\w-]+\.(ttf|otf|woff2?|fnt)$/i.test(f.path) ||
+          (f.page && !/^fonts\/(?:[\w-]+\/)*[\w-]+\.png$/i.test(f.page))
         )
           throw Error("Invalid font path");
         const family = "Orbit-" + crypto.randomUUID();

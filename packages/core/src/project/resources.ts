@@ -8,7 +8,7 @@ export async function resolveSheets(
 ) {
   await Promise.all(
     scene.assets.map(async (a) => {
-      if (!/^assets\/[\w.-]+\.json$/i.test(a.path)) return;
+      if (!/^assets\/(?:[\w-]+\/)*[\w.-]+\.json$/i.test(a.path)) return;
       const sheet = JSON.parse(await read(a.path));
       const file = sheet.meta?.image;
       if (
@@ -19,11 +19,11 @@ export async function resolveSheets(
         throw Error("Invalid atlas: " + a.path);
       a.frames = parseFrames(sheet);
       a.animations = sheet.animations;
-      a.path = "assets/" + file;
+      a.path = a.path.slice(0, a.path.lastIndexOf("/") + 1) + file;
     }),
   );
   for (const a of scene.sounds ?? []) {
-    if (a.map && !/^audio\/[\w-]+\.json$/.test(a.map))
+    if (a.map && !/^audio\/(?:[\w-]+\/)*[\w-]+\.json$/.test(a.map))
       throw Error("Invalid audio map path");
     a.regions = parseRegions(
       a.map ? new TextEncoder().encode(await read(a.map)) : undefined,
