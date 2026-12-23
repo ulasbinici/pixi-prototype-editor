@@ -113,3 +113,23 @@ test("folder history and scoped search", async ({ page }) => {
     page.getByRole("group", { name: "Project path" }).getByText("scripts"),
   ).toHaveCount(0);
 });
+
+test("context actions duplicate and rename a file", async ({ page }) => {
+  await openBrowser(page);
+  await page
+    .getByTitle("Double-click to open atlas Meadow")
+    .click({ button: "right" });
+  const menu = page.getByRole("group", { name: "Project actions" });
+  await menu.getByText("Duplicate").click();
+  await page.getByLabel("Project item name").fill("Garden");
+  await page.getByLabel("Project item name").press("Enter");
+  await page
+    .getByTitle("Double-click to open atlas Garden")
+    .click({ button: "right" });
+  await menu.getByText("Rename").click();
+  await page.getByLabel("Project item name").fill("Garden2");
+  await page.getByLabel("Project item name").press("Enter");
+  await expect(
+    page.getByTitle("Double-click to open atlas Garden2"),
+  ).toBeVisible();
+});

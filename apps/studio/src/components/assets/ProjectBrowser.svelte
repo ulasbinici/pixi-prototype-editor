@@ -31,6 +31,7 @@
     relocate,
     duplicateResource,
   } from "$editor/ProjectFiles";
+  import ProjectMenu from "./ProjectMenu.svelte";
   import Modal from "../ui/Modal.svelte";
   const editor = useEditor();
   const types = [
@@ -76,6 +77,7 @@
     problem = $state("");
   const picked = $derived(entries.find((f) => f.id === editor.pickedAsset));
   function promptAction(label: string, file?: BrowserEntry) {
+    actionFile = file;
     action = label;
     problem = "";
     input = file
@@ -107,15 +109,27 @@
         if (action === "Rename folder") renameFolder(location, path);
         else editor.directories = [...editor.directories, path];
         browse(path);
-      } else if (picked) {
-        const file = picked;
+      } else if (actionFile) {
+        const file = actionFile;
         const path = destination(file, directory(file.path), value);
         if (
           file.kind !== "Prefabs" &&
           entries.some((f) => f.path.toLowerCase() === path.toLowerCase())
         )
           throw Error("File already exists");
-        if (action === "Duplicate")
+        if (file.kind === "Scenes") {
+          const active = editor.workspaces.findIndex(
+            (w) => w.path === file.path,
+          );
+          if (active < 0) throw Error("Scene unavailable");
+          editor.activate(editor.workspaces, active);
+          if (action === "Duplicate") editor.duplicateScene();
+          else editor.retirePath(file.path);
+          editor.setPaths(
+            new Map([[editor.workspaces[editor.activeScene].path, path]]),
+          );
+          editor.update((d) => (d.name = value));
+        } else if (action === "Duplicate")
           await duplicateResource(editor, file, path, value);
         else moveFiles([{ file, path }], value);
       }
@@ -198,6 +212,108 @@
     ];
   }
   let warning = $state("");
+  let actionFile = $state.raw<BrowserEntry>();
+  type Action = { label: string; run: () => unknown; disabled?: boolean };
+  let popupMenu = $state.raw<{
+    x: number;
+    y: number;
+    title: string;
+    items: Action[];
+  }>();
+  function context(ev: MouseEvent) {
+    if (editor.run || editor.saving || editor.compiling || editor.sheetId)
+      return;
+    const target = ev.target as Element;
+    const folder =
+      target.closest<HTMLElement>("[data-directory]")?.dataset.directory;
+    const id = target.closest<HTMLElement>("[data-file]")?.dataset.file;
+    const file = entries.find((f) => f.id === id);
+    if (file?.kind === "Scripts" || (!file && folder === undefined)) return;
+    ev.preventDefault();
+    const items: Action[] = [];
+    if (file) {
+      const scene = file.kind === "Scenes";
+      const index = editor.workspaces.findIndex((w) => w.path === file.path);
+      if (scene)
+        items.push({
+          label: "Open scene",
+          run: () => editor.activate(editor.workspaces, index),
+        });
+      else editor.pickedAsset = file.id;
+      items.push(
+        {
+          label: "Show in folder",
+          run: () => {
+            tree = true;
+            browse(directory(file.path));
+          },
+        },
+        { label: "Rename", run: () => promptAction("Rename", file) },
+        { label: "Duplicate", run: () => promptAction("Duplicate", file) },
+        {
+          label: scene ? "Delete scene" : "Remove",
+          disabled: scene && editor.workspaces.length === 1,
+          run: () => {
+            if (scene) {
+              editor.activate(editor.workspaces, index);
+              void editor.deleteScene();
+            } else {
+              editor.pickedAsset = file.id;
+              void editor.removeAsset();
+            }
+          },
+        },
+      );
+    } else if (folder) {
+      const path = folder;
+      items.push({
+        label: "New folder",
+        run: () => {
+          browse(path);
+          promptAction("New folder");
+        },
+      });
+      if (path.startsWith("scenes"))
+        items.push({
+          label: "New scene",
+          run: () => {
+            editor.addScene();
+            const current = editor.workspaces[editor.activeScene].path;
+            editor.setPaths(
+              new Map([[current, path + "/" + filename(current)]]),
+            );
+            browse(path);
+          },
+        });
+      if (directory(path))
+        items.push(
+          {
+            label: "Rename folder",
+            run: () => {
+              browse(path);
+              promptAction("Rename folder");
+            },
+          },
+          {
+            label: "Delete empty folder",
+            disabled:
+              entries.some((f) => f.path.startsWith(path + "/")) ||
+              dirs.some((d) => d.startsWith(path + "/")),
+            run: () => {
+              editor.directories = editor.directories.filter((d) => d !== path);
+              browse(directory(path));
+            },
+          },
+        );
+    }
+    if (items.length)
+      popupMenu = {
+        x: ev.clientX,
+        y: ev.clientY,
+        title: file?.name ?? folder!,
+        items,
+      };
+  }
   function dragFile(event: DragEvent) {
     const id = (event.target as Element).closest<HTMLElement>("[data-file]")
       ?.dataset.file;
@@ -322,6 +438,7 @@
 
 <div
   class="browser"
+  oncontextmenu={context}
   ondragstart={dragFile}
   role="group"
   aria-label="Project files"
@@ -353,6 +470,7 @@
       {/if}
       {#each ["", ...dirs] as path}
         <button
+          data-directory={path}
           title={path || "All files"}
           draggable={!!directory(path)}
           ondragstart={(event) =>
@@ -578,6 +696,10 @@
   </div>
 </div>
 
+{#if popupMenu}<ProjectMenu
+    {...popupMenu}
+    close={() => (popupMenu = undefined)}
+  />{/if}
 {#if action}
   <Modal
     title={action}
