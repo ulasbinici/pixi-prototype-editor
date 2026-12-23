@@ -2,38 +2,11 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.18.7 · Examples**
+**Current milestone: v0.18.7 · Project browser and example folders**
 
 **Next milestone: v0.19 · Prefab Editor**
 
 ## Completed
-
-- v0.18.7 · Examples · Migrate example folders
-
-- v0.18.6 · Repair · Missing file recovery
-
-- v0.18.5 · Asset Inspector · Details and usage
-
-- v0.18.4 · Context actions · Right-click files and directories
-
-- v0.18.3 · Navigation · Breadcrumbs, history and scoped search
-
-- v0.18.2 · Organize · Move files and folders by drag and drop
-
-- v0.18.1 · File actions · Create, rename, duplicate and remove
-
-- v0.18.0 · Project browser · Nested resource paths and a folder tree
-
-- v0.16.20 · Workspace · Command palette, keyboard customization and named layouts
-- v0.16.19 · Context tools · Context menus, smart guides and gizmo filters
-- v0.16.18 · Multi-edit · Shared inspector values and distribution tools
-- v0.16.17 · Selection refinement · More selection modes for nested groups and tile layers
-- v0.16.16 · Guides · Drag from rulers, edit coordinates and snap to guides
-
-- v0.17.3 · Shared script clock, audio cue playback and direct events. Camera Lab, Component Lab, Gameplay Lab, Skybridge Creek and Night Relay use grouped APIs.
-- v0.17.2 · Scene queries by ID, typed text lookup and duplicate-safe name searches.
-- v0.17.1 · Night Relay binds its score through textObject(). Inspector and worker filter text targets and reuse SceneObject prefab remapping.
-- v0.17.0 · [Gameplay SDK](packages/sdk/README.md) groups per-attachment APIs and retains flat calls. [Night Relay](example-projects/infinite-runner/README.md) uses the grouped context.
 
 | Version | Delivered | Example or reference |
 | --- | --- | --- |
@@ -105,8 +78,25 @@ Studio is a web authoring tool for designers and animators. Developers can use i
 | v0.16.13 | Project lifecycle | New, close, dirty indicator and discard confirmation |
 | v0.16.14 | Preferences | Local appearance and project grid metadata |
 | v0.16.15 | World editing | Off-frame rendering and selection, framing, marquee, grid, rulers and snapping |
+| v0.16.16 | Guides — Drag from rulers, edit coordinates and snap to guides | [Workspace](features.md#studio-workspace--v0161620) |
+| v0.16.17 | Selection refinement — More selection modes for nested groups and tile layers | [Workspace](features.md#studio-workspace--v0161620) |
+| v0.16.18 | Multi-edit — Shared inspector values and distribution tools | [Workspace](features.md#studio-workspace--v0161620) |
+| v0.16.19 | Context tools — Context menus, smart guides and gizmo filters | [Workspace](features.md#studio-workspace--v0161620) |
+| v0.16.20 | Workspace — Command palette, keyboard customization and named layouts | [Workspace](features.md#studio-workspace--v0161620) |
+| v0.17.0 | [Gameplay SDK](packages/sdk/README.md) groups per-attachment APIs and retains flat calls. [Night Relay](example-projects/infinite-runner/README.md) uses the grouped context. | [SDK](packages/sdk/README.md) |
+| v0.17.1 | Night Relay binds its score through textObject(). Inspector and worker filter text targets and reuse SceneObject prefab remapping. | [SDK](packages/sdk/README.md) |
+| v0.17.2 | Scene queries by ID, typed text lookup and duplicate-safe name searches. | [SDK](packages/sdk/README.md) |
+| v0.17.3 | Shared script clock, audio cue playback and direct events. Camera Lab, Component Lab, Gameplay Lab, Skybridge Creek and Night Relay use grouped APIs. | [SDK](packages/sdk/README.md) |
+| v0.18.0 | Project browser — Nested resource paths and a folder tree | [Project browser](features.md#v018-project-browser) |
+| v0.18.1 | File actions — Create, rename, duplicate and remove | [Project browser](features.md#v018-project-browser) |
+| v0.18.2 | Organize — Move files and folders by drag and drop | [Project browser](features.md#v018-project-browser) |
+| v0.18.3 | Navigation — Breadcrumbs, history and scoped search | [Project browser](features.md#v018-project-browser) |
+| v0.18.4 | Context actions — Right-click files and directories | [Project browser](features.md#v018-project-browser) |
+| v0.18.5 | Asset Inspector — Details and usage | [Project browser](features.md#v018-project-browser) |
+| v0.18.6 | Repair — Missing file recovery | [Project browser](features.md#v018-project-browser) |
+| v0.18.7 | Examples — Migrate example folders | [Project browser](features.md#v018-project-browser) |
 
-Hierarchy follow-up: Canvas selection reveals nested rows. [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates, demonstrates linked obstacle and road prefabs and a single script-driven distance label.
+Canvas selection reveals nested rows. [Night Relay](example-projects/infinite-runner/README.md), an endless runner with recycled tilemaps and randomized gates, demonstrates linked obstacle and road prefabs and a single script-driven distance label.
 
 The Spawn shape selector previews bounds and supports a torus with adjustable inner and outer radii. Empty emitters use their origin marker without a zero-area selection rectangle.
 
@@ -118,10 +108,10 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 | v0.20 | Workspace | Panel docking |
 | v0.21 | Animation Studio | Timeline and curve editing |
 | v0.22 | Particle Studio | Behaviors and effects |
-| Backlog | Editor productivity | hierarchy menus, component clipboard, docking, Inspector consistency and more particle behaviors |
-| Backlog | Optional hosting integration | Hosted projects and share links remain out of scope for local builds |
 | v0.23 | Developer integration | VS Code and Cursor extensions, project loading, runtime dependencies and build tools |
 | v0.24 | Framework support | External components, custom Inspectors, framework tools and Rainbet slot integration |
+| Backlog | Editor productivity | hierarchy menus, component clipboard, docking, Inspector consistency and more particle behaviors |
+| Backlog | Optional hosting integration | Hosted projects and share links remain out of scope for local builds |
 
 Debugger work is deferred. Keep script source identities and the worker boundary available for future source maps and pause controls.
 

@@ -1,112 +1,87 @@
-# Özellik planı
+# Orbit feature guide
 
-Kapsam ve sıra tartışmaya açık. Aşağıdaki maddeler planlanan davranışları anlatır.
+See the [roadmap](roadmap.md) for release history and planned work. The examples below use the same project loader as your own files.
 
-## Çalışma alanı
+## Workspace
 
-- Project combines type filters with search. Use All types to reset the checkboxes and select Scripts alone to navigate folders. Scripts use nested folders, e.g. Effects/Spin.ts. Right-click a script for file actions. Drag a single-component file onto a hierarchy item.
-- Play in new tab opens a local snapshot of the current scene. Open it again to pick up edits. The tab does not publish a URL.
+Use the top menus for project commands, editing, scene controls and settings. The left toolbar selects tools. Hierarchy controls parenting and draw order, while Layers controls render order. The center holds the scene and script tabs. Inspector shows properties for the selection or scene settings when nothing is selected. The bottom panel contains Project, Timeline and Console.
 
-| Bölge | İçerik |
+Create, rename and switch scenes with the scene controls. Each scene keeps its own assets, timeline and session undo history. Scripts belong to the project. Deleting a scene requires confirmation.
+
+## Scene editing
+
+| Shortcut | Action |
 | --- | --- |
-| Üst | Yeni, Aç, Kaydet, JSON dışa aktar, Undo/Redo, Timeline oynatma, sürekli oynatma (▶ ∞), Pause ve Stop |
-| Sol araç çubuğu | Seç, taşı, döndür, ölçekle. Sprite, Spine, Bitmap Text, Graphics, Sound, Particle ve Path araçları modüller geldikçe eklenir. |
-| Sol panel | Hierarchy ve Render Layers sekmeleri |
-| Orta | Aktif sahne seçici, yakınlaştırılabilen ve kaydırılabilen sahne, seçim çerçevesi, kılavuzlar |
-| Sağ | Seçime göre değişen Inspector. Seçim yokken sahne boyutu ve arka plan. |
-| Alt | Assets, Timeline ve Scripts sekmeleri. Particle düzenlerken genişletilebilir çalışma alanı. |
+| V / W / E / R | Select and move, move along axes, rotate or scale |
+| F | Frame the selection |
+| Shift or Ctrl + click | Select multiple objects on the canvas or in Hierarchy |
+| Ctrl+G / Ctrl+Shift+G | Group siblings or ungroup a container |
+| Ctrl+C / Ctrl+V / Ctrl+D | Copy, paste or duplicate a subtree with its animation |
+| Space | Play or pause |
 
-## 1 · İlk kullanılabilir sahne
+Drop a row onto the middle of a container to reparent it. Drop between rows to reorder siblings. Hide or lock objects in Hierarchy. Assign a render layer in Inspector to draw a child above other objects while preserving its parent transform.
 
-- Aynı projeye sahne ekle, adını değiştir, onayla sil. Sahne değiştirirken her sahnenin içerik ve düzenleme geçmişini oturum boyunca koru. Tüm sahneleri ZIP’e, aktif sahneyi JSON’a kaydet.
+Drag an edge handle to scale one axis or a corner to scale both. Rotate just outside a corner. Move the pivot with its handle and use the anchor marker to check sprite alignment. Flip buttons negate Scale X or Scale Y. Use the magnet for grid snapping and hold Alt to move freely.
 
-- Assets kartlarını tek tıklamayla seç, sürükleyerek sahneye ekle. Atlas, audio sprite ve bitmap font içeriğini çift tıklamayla veya Enter ile aç.
+Try placing two instances of the same image. Rotate one, flip the other and reopen the saved project to check both transforms.
 
-- PNG veya WebP dosyasını sürükle ya da Browse ile seç. Assets üzerine bırakınca kütüphaneye ekle, sahneye bırakınca ayrıca imlecin altında bir Sprite oluştur.
-- Sahne veya Hierarchy üzerinden seç. Taşı, döndür, ölçekle, çoğalt, sil ve çizim sırasını değiştir.
-- Inspector üzerinden ad, konum, dönüş, ölçek, anchor, alpha, tint ve blend mode düzenle. Tuval ve alanlar eşzamanlı güncellensin.
-- Transform panelinde Scale X ve Scale Y negatif değer alabilir. Flip horizontal ve Flip vertical düğmeleri ilgili eksenin işaretini değiştirir. Sahnedeki ölçek tutamacını karşı kenarın ötesine sürükleyerek de nesneyi çevirebilirsin.
-- Undo/Redo, Play/Stop, kaydet ve yeniden aç. Eksik görseli işaretle ve yeniden bağlamaya izin ver.
+## Images, text and graphics
 
-**Kabul denemesi** — Aynı görselden iki Sprite oluştur. Birini döndür, diğerini yarı saydam yap. Taşıma işlemini tek adımda geri al. Kaydet, sayfayı kapat ve yeniden aç. İki nesnenin görünümü ve sırası korunsun.
+- Click a Project card to select it. Drag it to the canvas to create an instance. Use Remove or Delete on a focused card to remove an unused resource. Check its references in Inspector first.
+- Use **Create atlas** with PNG or WebP images. For **Import atlas**, select the TexturePacker JSON and the image named by `meta.image` together. Open the atlas, filter by frame name and drag a frame onto the scene. Switch frames in Inspector. The atlas ZIP keeps the image and JSON separate.
+- Choose a Graphics shape and drag to draw. Edit dimensions, fill, stroke and alignment in Inspector.
+- Double-click text to edit it. Enter commits and Shift+Enter inserts a line break. Import TTF, OTF, WOFF or WOFF2 files for custom fonts. Import a bitmap font descriptor with its page image for Bitmap Text. Include fonts in the first project transfer.
+- Adjust alpha, tint and blend mode in Appearance. Use the diamond beside an animatable field to key it.
 
-## 2 · Sahne araçları
+## Timeline and GSAP
 
-- Container ile grupla, kilitle, gizle. Izgaraya ve nesne kenarlarına hizala.
-- Render Layer oluştur, nesne bağla veya ayır. Örneğin karaktere bağlı bir etiketi ön planda çiz. Karakter hareket ettiğinde etiket onu takip etsin.
-- Assets üzerinden tek sayfalı atlas oluştur, içe aktar ve dışa aktar. Kareyi Inspector üzerinden seç. AnimatedSprite için kare sırasını, FPS, hız, yön ve döngüyü düzenle. Timeline ve Inspector üzerinden Animation, Frame ve Speed anahtarlarını bağımsız düzenle. Bir kareyi sabitle, ardından Play sequence ile devam et.
-- Seçim çerçevesinde sekiz ölçek tutamacı, dış köşelerde döndürme alanları ve taşınabilir pivot kullan.
-- Bitmap Font dosyasını ve sayfalarını içe aktar. Bitmap Text üzerinde metin, boyut, hizalama ve harf aralığını düzenle.
-- Graphics alt araç çubuğundan dikdörtgen, yuvarlatılmış dikdörtgen, daire, elips, yıldız veya çokgen seç. Dolgu ve konturu sonradan düzenle.
-- Spine için JSON veya SKEL, atlas ve dokuları birlikte yükle. Skin ve animasyon listelerini dosyadan oku. Loop, Auto Play, hız, önizleme zamanı, mix ve track index ayarlarını sun. Animation, Skin ve Speed anahtarlarını Timeline üzerinden düzenle. Kemik ve bounding box görselleştirmesini Inspector’dan aç.
+Select a time on the ruler and use the diamond or double-click a track to add a key. Drag a key or edit its time. Value sets the target and incoming ease controls the transition from the previous key. The interval between keys sets the duration.
 
-## 3 · GSAP animasyon paneli
+Pause and select a Position X key to edit it by dragging the object. With Auto Key off, an X key alone does not create a Y key. Enable Auto Key to record changes to position, rotation and uniform scale at another time.
 
-- Timeline duraklatıldığında sahnedeki güncel pozu seç ve sürükleyerek o zamandaki key’leri düzenle. Auto Key açıkken değişen konum, dönüş ve eşit ölçek kanallarına key ekle. Spine Boy örneğinde yürüyüşün bitiş konumunu sürükleyerek ayarla.
+**Playback check.** Move a star from 0 to 0.8 seconds and fade it from 0.5 to 0.8 seconds. At 0.6 seconds both tracks should contribute. Stop should restore the original position and alpha.
 
-- Spine ve AnimatedSprite için Animation anahtarı başına oynatma modu ve hız seç. Tek sefer, döngü, tek gidiş dönüş veya tekrarlanan gidiş dönüş kullan.
+### Animated sprites and Spine
 
-- Timeline seçili nesnenin Position X, Position Y, Scale, Rotation ve Alpha özelliklerini ayrı satırlarda gösterir. Cetvelden zamanı seç, ◆ ile anahtar kare ekle veya satıra çift tıkla. İlk değer 0. saniyede tutulur.
-- Anahtar kareyi sürükleyerek veya Time alanından zamanını değiştir. Value hedef değeri, Ease in önceki kareden geçişi belirler. Komşu kareler arasındaki zaman farkı GSAP süresini verir.
-- İlk deneme için yıldızı 0–0,8 saniyede sağa taşı ve 0,5–0,8 arasında soldur. İmleci 0,6 saniyeye getirince iki değişim birlikte görünmeli. Stop başlangıç konumunu ve alpha değerini geri getirmeli.
-- İlk sürümde cetvel saniye gösterir. Kare numaraları ve özel eğri çizimi ileride değerlendirilebilir.
+Use an atlas sequence or select frames with Ctrl and Shift to create a clip. Preview it in Inspector and set FPS, speed, starting frame, direction and looping. An Animation key starts a sequence, a Frame key holds a frame and a Speed key adjusts its rate. Select a diamond to edit, duplicate or delete the key.
 
-### v0.6 · Sound & Audio Sprite
+For Spine 4.2, import JSON or SKEL with the atlas and textures. Choose a skin and animation in Inspector. Preview the pose or key the animation, skin and speed on Timeline.
 
-- Edit modunda yerel ses dosyalarını bağla ve Timeline üzerinde ileri geri sararken sahneyi sessiz tut. Play sırasında ses kliplerini ve JSON audio sprite aralıklarını Timeline ile eş zamanlı oynat. Stop tüm sesleri durdursun.
-- Assets’te dalga biçimini göster. Timeline’da klibi sürükleyerek başlangıcını değiştir. Ses düzeyi, hız, döngü ve sessize alma ayarlarını klip başına sakla. Audio sprite kartını açıp bölümleri adlarına göre filtrele. Her sesin dalga biçimini, süresini ve döngü durumunu göster. Tıklayarak seç ve sahneye sürükleyerek klip oluştur.
+Each animation key can inherit Inspector settings, play once, loop, play forward and back once, or repeat that cycle. Leave clip speed blank to follow the Speed track. The next animation key starts at its own time. Continuous playback keeps loops running beyond the timeline duration.
 
-- Aynı sesi tekrar sürükleyerek bağımsız klipler ekle. Klip sayısını tek bir hoparlör simgesinde göster. Inspector’daki Instance listesinden klip seç ve ilgili Timeline satırını vurgula. Oynatma sırasında simgeyi gizle.
+### Audio sprites
 
-### v0.7 · Script Editor, Component ve Prefab
+Import an audio file with its optional JSON map. Browser decoding support determines which WAV, MP3, OGG, M4A, AAC, WebM and FLAC files work. This example uses seconds.
 
-İlk hedef, bir düğmeye tıklayınca Spine Boy’un zıplaması ve bir ses çalması. Aynı düğmeyi ikinci kez sahneye bırakıp farklı bir animasyona bağlayabilmeliyiz.
+```json
+{ "spritemap": { "Coin": { "start": 0.5, "end": 1 }, "Portal": { "start": 1.5, "end": 2 } } }
+```
 
-- **v0.7.0 · Component ve Run.** Inspector’daki Add Component ile aynı nesneye birden fazla davranış ekle. Her örneğin etkinlik durumu, ayarları ve referansları bağımsızdır. Spine Boy Playground içinde Button, Hover ve SpineController örneklerini dene.
-- **v0.7.1 · Script Editor.** Scripts sekmesinde TypeScript dosyası oluştur, örneği kopyala veya düzenle. Derleme hatalarını dosya ve satır bilgisiyle Console’da gör. Aynı script’i farklı nesnelere farklı ayarlarla bağla.
-- **v0.7.2 · Paket ayrımı.** Studio, core ve runtime ayrı npm çalışma alanlarıdır. Proje verileri Node’da okunabilir. Oynatıcı proje dosyasından seçilen sahneyi bağımsız yükler.
-- **v0.7.3 · Proje biçimi.** Uygulama tek boş sahneyle açılır. Örnekler yalnızca `example-projects/space-example` klasörü açıldığında yüklenir. Eski ZIP ve klasör biçimleri de desteklenir.
-- **v0.7.4 · Yapısal düzenleme.** Studio panelleri, oturum ve servisler ayrıldı. Ortak Svelte bileşenleri `Studio UI` klasöründe. [Mimari rehber](architecture.md) paket sınırlarını açıklar.
-- **v0.7.5 · Component Registry ve Plugin SDK.** Proje içindeki TypeScript dosyalarından bileşenler ve eklentiler tanımlanır. Inspector grupları, dizileri, nesne, Spine, görsel ve ses referanslarını, olayları ve test eylemlerini gösterir. [Component Lab](example-projects/component-lab/README.md) örneğini açarak deneyebilirsin.
-- **v0.7.5+ui.1 · Studio UI/UX.** Scene ile aynı alanda TypeScript sekmeleri, yeniden boyutlandırılabilir paneller, katlanabilir Inspector bölümleri ve çok satırlı Assets görünümü.
-- **v0.7.6 · Prefab.** Hierarchy’den bir nesneyi Assets’e sürükleyerek alt nesneleri, component’leri ve kaynak referanslarıyla şablon oluştur. Sahneye bırakılan her örneğe yeni kimlikler ver ve iç referansları o örneğe bağla. Dış sahne referanslarını Inspector’dan ata. Şablon değişiklikleri yalnızca örnekte değiştirilmemiş alanlara yansısın. Özel değerleri Revert ile geri al. Apply seçili nesnenin değerlerini aynı sahnedeki örneklere aktarır. Unpack bağlantıyı kaldırır.
+Open the waveform card and drag a cue onto the scene. Repeat for independent instances. The editor speaker shows the clip count and stays hidden during playback. Set start time, speed, volume, looping and mute, then save the clip. Drag it on Timeline to retime it. Editing and scrubbing are silent. The project stores audio and source maps under `audio/`.
 
-Tek seferlik Timeline önizlemesi ve elle sarma script çalıştırmaz. Sürekli oynatma (Run) sırasında Timeline pozu hesaplandıktan sonra component değişiklikleri uygulanır. Pause durumu korur. Stop veya sahne geçişi dinleyicileri, sesleri ve geçici değişiklikleri temizler.
+## Scripts, components and prefabs
 
-Kabul testi için iki düğmeye aynı script’i bağla. Birini jump, diğerini shoot olarak ayarla. ZIP’i yeniden aç, Run’da ikisini de dene. Stop sonrasında başlangıç pozu ve Inspector değerleri korunmalı. Örnekler kendi proje klasörlerinde tutulmalı.
+Create a TypeScript file in Project or open one in a central tab. Use `defineComponent` to declare behavior and Inspector fields. Attach one or more components with **Add Component**. The [SDK guide](packages/sdk/README.md) describes the available APIs. Opening a project, scrubbing and one-shot preview leave scripts idle. Run asks for trust before executing project code.
 
-### Yerel projeler ve platform oyunu denemesi
+In [Component Lab](example-projects/component-lab/README.md), drag Launch from Hierarchy into Project to create a prefab. Drag the prefab back to instantiate its children, components and clips.
 
-- File menüsünden proje klasörü aç veya boş bir klasöre kaydet. ZIP ve klasör aynı sahne ve TypeScript biçimlerini kullanır. Örnek projeler Studio derlemesine girmez.
-- Platform oyunu denemesinde editörden açılabilen özgün bir bölüm tasarla. İlk oynanabilir bölümde tuşlarla hareket, zıplama, zemin ve platform çarpışması, kamera takibi, farklı hızlarda kayan arka plan katmanları ve tek düşman olsun.
-- Önce tile verisini ve çarpışma katmanını sahnede sakla. Script API’sine nesne oluşturma, kaldırma ve çarpışma olayı ekleyerek mermi, isabet ve düşman yenilgisini bağla. Bölüm verilerini editör kodundan ayrı tut.
+- **Apply** writes selected fields to the template. Other instances keep their overrides.
+- **Revert** restores template fields while retaining root placement.
+- **Unpack** detaches the entire instance.
 
-### v0.8 · Motion Path Editor
+Bind two buttons to the same script with different actions, such as jump and shoot. Save and reopen the ZIP to check that each instance retained its settings.
 
-- v0.8.0–5 kapsamında nesneye bağlı göreli yollar, Bézier çizimi, GSAP oynatma, timeline, bağımsız JSON çıktıları ve Motion Lab tamamlandı.
+## Motion paths and Mesh Rope
 
-Sonraki geliştirmeler
+Draw a relative path in [Motion Lab](example-projects/motion-lab/README.md). Edit Bézier handles or start from an arc, swirl or zigzag. Change the duration independently of the shape. Repeat `-1` or **Infinite** keeps the path running. Auto Rotate follows the tangent and Angle offsets that orientation. Export the path or animation as JSON.
 
-- Move klibine isteğe bağlı bir hareket yolu bağla.
-- Starfield projesindeki Path Studio’dan Freehand, Bézier, Arc, Swirl, Reverse, başlangıç oku ve bitiş işaretini taşı. Eğri tutamaçları tuval dışına uzanabilsin.
-- Sabit hız, easing ve yola göre yönelme seçenekleri sun. Yolun şeklini değiştirmek animasyon süresini değiştirmesin.
+Use **Add Mesh Rope** to create a textured ribbon. Select its texture, path source and mode in Inspector. Static, Follow Path, Trail and Reveal share path sampling. Animate progress and offset on Timeline. In [Particle Tail](example-projects/particle-tail/README.md), Trail follows a path in the same container and supports backward seeking.
 
-### v0.8.6–10 · Mesh Rope
+## Runtime playback and effects
 
-- Ortak yol örnekleme, Static, Follow Path, Trail ve Reveal modları, Progress ve offset keyframe alanları, Particle Tail örnek projesi.
+Export a scene with its files before distributing JSON-only updates. Use the [runtime example](README.md) to compare the star's position and alpha at 0.6 seconds outside Studio.
 
-### Başka bir PixiJS projesinde oynatma
-
-- Önce tek sahneyi JSON ve kullandığı görsellerle dışa aktar. Görseller değişmediyse yalnızca JSON indirme seçeneği sun.
-- Kabul denemesinde yıldızın hareket ve solma animasyonunu boş bir PixiJS uygulamasına yükle. Editör kapalıyken 0,6 saniyedeki konum ve alpha değerlerini editördeki önizlemeyle karşılaştır.
-
-## 4 · Particle ve efektler
-
-- İlk prototipte mevcut rb/particle koduyla Sprite izi dene. Play ve Pause ile kontrol et. Zaman imleci elle taşındığında izi temizle. Sonraki denemede SpineEmitter ile animasyonlu parçacıkları test et.
-
-- Sahnedeki Particle nesnesinden ayrı bir düzenleme paneli aç. İlk örnek hareket eden Sprite’ın arkasında kalan yıldız izi olsun.
-- Önce tek emitter ile doku, yayılım açısı, hız, ömür, üretim sıklığı ve burst ayarla. Renk, boyut ve alpha değişimini parçacığın ömrüne göre eğrilerle düzenle.
-- Sonra çoklu emitter, preset kaydetme, Timeline senkronizasyonu ve filtre sırası ekle. Aynı efekti farklı sahnelerde kullanabil.
+Open the floating Particle Editor from an emitter. Adjust texture, spread, velocity, lifetime, emission rate and burst. Use separate behaviors for color, size and opacity over time. See the particle sections below for presets and spawn controls.
 
 ## v0.8.11–v0.8.17 · Project dependencies
 
@@ -124,7 +99,7 @@ Choose Scene → Camera 2D → Add camera. Set a fixed center or follow a target
 
 ## v0.9.1 · Camera components
 
-Add camera creates a container with a Camera 2D component. Attach camera adds it to an existing object. Removing a component preserves its owner. Use Scene → Active camera or Make active on a camera. The selected camera and the active camera may differ. One camera renders at a time.
+Add camera creates a container with a Camera 2D component. Add Component → Camera 2D adds it to an existing object. Removing a component preserves its owner. Use Scene → Active camera or Make active on a camera. The selected camera and the active camera may differ. One camera renders at a time.
 
 Select a camera by its hierarchy row or viewport icon. Drag its center to move it, or drag any corner to zoom about the center at a fixed aspect ratio. Choose Object transform for motion paths and position keys. Follow uses the target pivot and world-space offsets instead. Studio upgrades legacy scene cameras when opening projects. See [Camera Lab](example-projects/camera-lab/README.md).
 

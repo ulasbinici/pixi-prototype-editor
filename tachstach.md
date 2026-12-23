@@ -1,84 +1,44 @@
-# Teknoloji kararları
+# Technology decisions
 
-İlk web prototipi Svelte 5, TypeScript 5.9, Vite, PixiJS 8, GSAP ve fflate ile çalışıyor. Tarayıcı testleri Playwright ile yapılıyor.
+Orbit uses npm workspaces. The browser editor and exported player share a versioned project format. See the [architecture guide](architecture.md) for dependency direction and the [code map](agents/code-map.md) for implementation owners.
 
-## v0.7.2 · npm workspaces
+## Workspace boundaries
 
-- `@orbit/core` sahne şeması, dosya yolları, atlas ve ses bölgesi çözümleme, serileştirme ve zaman hesaplarını içerir. Tarayıcı veya PixiJS yüklemeden Node içinde test edilir. İleride VS Code eklentisi aynı doğrulamayı kullanabilir.
-- `@orbit/runtime` core kullanır. PixiJS nesnelerini, Spine kaynaklarını ve sesleri yönetir. `loadProjectScene(url, index?)` sadece seçilen sahnenin kaynaklarını yükler. Script çalıştırma Studio’da kalır.
-- `@orbit/studio` iki paketi kullanır. Dosya seçme ve yazma, ZIP sıkıştırma, editör geçmişi, Inspector ve Monaco burada kalır. Slot framework’ü bu üç paketin bağımlılıklarına eklenmedi.
-- Runtime derlemesi core kodunu içerir. PixiJS, Spine, GSAP ve Pixi Sound hedef uygulamadan gelir. Ortak PixiJS örneği kullanmak için runtime, PixiJS’i peer dependency olarak bildirir.
+| Package | Responsibility |
+| --- | --- |
+| `@orbit/core` | Scene schemas, validation, asset paths, atlas and audio region parsing, timing and serialization. Runs in Node without a DOM. |
+| `@orbit/runtime` | PixiJS objects, GSAP playback, Spine resources and sound. The runtime build includes Core. Host applications supply the external rendering and playback dependencies. |
+| `@orbit/studio` | Svelte 5, strict TypeScript and Vite. Studio owns file access, ZIP handling with fflate, tools and panels. Each editor session has its own Svelte context. |
+| `@orbit/sdk` | Component registration, field schemas and scripting contracts. |
 
-## Karar · Animasyon motoru
+Use Playwright for browser workflows and portable data checks. See [verification instructions](AGENTS.md). Package manifests and the lockfile record dependency versions.
 
-GSAP kullanacağız. Svelte paneli klipleri düzenler. Her klip hedef nesnenin kimliğini, başlangıç saniyesini, süreyi, ease adını ve hedef değerleri saklar. Oynatıcı sahnenin başlangıç değerlerinden bir gsap.timeline() oluşturur. Klipler timeline.to() ile belirtilen saniyeye yerleştirilir. JSON içinde çalıştırılabilir kod veya GSAP nesnesi tutulmaz.
+## Scene data and animation
 
-İlk sürümde aynı nesnenin farklı özellikleri eşzamanlı değişebilir. Aynı özelliğe yazan iki klip çakışırsa editör kullanıcıyı uyarır ve çakışmayı kaydetmez. Düzenleme sonrası zaman çizelgesi yeniden kurulur ve imleç aynı saniyeye döner.
+Store object properties, transforms and resource references in the scene. Keep selection, zoom, active tools and PixiJS instances outside the serialized document. Canvas and Inspector edits share the undo history. A drag should produce a single undo step. When adding an object type, provide its defaults, renderer and Inspector fields together.
 
-## İlk sürüm için öneriler
+PixiJS 8 renders the scene. The `parent` field controls transform inheritance. The `layer` field controls drawing through render layers. Preview and exported playback share the runtime.
 
-| Alan | Tercih | Gerekçe |
-| --- | --- | --- |
-| Arayüz | Svelte 5, TypeScript strict, Vite | Paneller ve form alanları Svelte’te, sahne etkileşimleri PixiJS tarafında kalır. |
-| Çizim | PixiJS 8, başlangıçta WebGL | Edit ve Play aynı çizim kodunu kullanır. |
-| Proje | Sürümlü JSON ve yerel asset dosyaları | Dosyaları başka makinede açabilmek için göreli yollar ve sabit kimlikler kullanılır. |
-| Test | Vitest ve Playwright | Kayıt, geri alma ve hareket hesaplarını ayrı, dosya içe aktarma ve Play akışını tarayıcıda sınarız. |
+GSAP evaluates transitions between property keys. Each track identifies an object and property. Times are in seconds. Adjacent keys determine duration and the destination key defines incoming easing. Separate properties can animate concurrently. Keep path geometry independent of timing and editor handles so different playback durations can reuse a curve.
 
-## Veri akışı
+## Providers
 
-- Sahne belgesi nesneleri, dönüşümleri ve asset referanslarını tutar. Pixi nesneleri belge üzerinden üretilir. Bir görseli on kez kullanmak için tek asset kaydı yeterlidir.
-- Seçim, yakınlaştırma ve aktif araç editör durumunda kalır. Play ayrı bir çalışma kopyası kullanır. Stop bu kopyayı bırakır.
-- Inspector ve tuval aynı değişiklik komutlarını kullanır. Bir sürükleme tek geri alma adımıdır.
-- Nesne türü eklerken varsayılan verisini, çizimini ve Inspector alanlarını birlikte tanımlarız. İlk aşamada harici eklenti sistemi kurmayız.
-- Hiyerarşi için parent, çizim katmanı için layer saklanır. [PixiJS Render Layers](https://pixijs.com/8.x/guides/concepts/render-layers) bağlantıları sahne yeniden kurulurken tekrar uygulanır.
+- [Spine for PixiJS](https://esotericsoftware.com/spine-pixi) uses the scene clock for the Spine 4.2 examples. Check export and runtime compatibility together when upgrading.
+- `@pixi/sound` uses a shared Web Audio clock. AudioBufferSourceNode schedules clips and GainNode controls output.
+- The initial particle prototype review covered sprite trails, editor field metadata and Spine emitters. Random sampling must support reproducible seeks. Imported path data must never execute expressions as code. The current rendering and behavior decisions appear below.
+- Evaluate 3D separately when a project needs perspective or depth.
 
-## Modül adayları
+## TypeScript and the component SDK
 
-- Spine için [spine-pixi-v8](https://esotericsoftware.com/spine-pixi). Spine 4.2.43 örnekleri için @esotericsoftware/spine-pixi-v8 4.2.121 sabitlendi. Pixi ticker yerine sahne saati kullanılıyor.
-- Ses için @pixi/sound 6.2.0 kullanılıyor. Sesler ortak Web Audio saatinde AudioBufferSourceNode ile zamanlanır ve GainNode üzerinden Pixi ses çıkışına bağlanır. Efektler için pixi-filters değerlendirilecek.
-- Motion Path için eğri verisi, zamanlama ve çizim aracı ayrı tutulacak. Aynı yolu farklı sürelerle oynatabilmeliyiz.
-- Particle için ilk aday mevcut rb/particle kaynakları. Önce aşağıdaki küçük entegrasyon denemesini yapalım.
-- 3D için önce somut bir kullanım örneği seçelim. Perspektif, kamera derinliği veya gerçek model ihtiyacına göre karar verelim.
+Load Monaco on demand. Its TypeScript worker extracts Inspector metadata without executing project code. A script defines shared behavior and fields. Each attachment stores its own settings and references. Trusted Run sessions send lifecycle, keyboard and pointer events to a worker. Keep that boundary intact when adding debugging tools. See the [SDK guide](packages/sdk/README.md).
 
-## v0.7 · TypeScript
+## Local files and export
 
-- Monaco Editor 0.52.2 ihtiyaç olduğunda yüklenir. Monaco’nun TypeScript worker’ı otomatik tamamlama, tanı ve CommonJS çıktısı sağlar. Inspector alanları aynı worker’da TypeScript sözdizimi ağacından okunur. `@property` dekoratörü String, Number, Boolean, Spine ve AudioClip alanlarını destekler. Varsayılan değer gösterimi için basit sabitler kullan.
-- Script dosyası ortak davranışı ve Inspector alanlarını tanımlar. Component örneği script kimliğini, ayarları ve referansları saklar. Prefab bir nesne ağacını ve bu bağları paketler.
-- Run modunda yaşam döngüsü, klavye ve işaretçi olayları worker’a gönderilir. Editör yalnızca konum, dönüş, alpha, Spine animasyonu, ses ve günlük komutlarını işler.
-- ZIP açılırken kullanıcı kodu çalıştırılmaz. İlk Run kullanıcı onayı ister. Kod ayrı kökenli sandbox iframe içindeki Worker’da çalışır. CSP ağ bağlantılarını sınırlar. Yanıt süresi aşılırsa çalışma durdurulur. Bu ortam bellek kotası sağlamaz. Yalnızca güvenilir script’ler kullanılmalıdır.
-- Script ve prefab tanımlarını proje düzeyinde, örnek ayarlarını sahnede tut. JSON dışa aktarımında bağımlılıkları kimlikle belirt. Eksik script ve kaynakları görünür kıl. Mevcut tek sahne yükleyicisinin bu davranışları çalıştırması için ayrıca runtime desteği gerekir.
+Folder and ZIP workflows share scene serialization. Keep relative paths portable. A folder manifest lists scene files and the active scene. ZIP exports retain `scene.json` for compatibility and add a manifest when needed. The first transfer should include referenced files. Later JSON-only exports can reuse unchanged files.
 
-## Yerel proje klasörleri
+Studio holds File System Access handles for the current session. It checks for external changes before writing and skips unchanged files. Browsers without write access use directory import and ZIP download.
 
-File System Access API desteklendiğinde klasör tanıtıcısı yalnızca açık oturumda tutulur. Klasör ve ZIP aynı sahne serileştirme kodunu kullanır. Klasörde ilk sahne kökte kalır, aktif sahne project.json içinde ayrıca kaydedilir. Değişmeyen dosyalar yeniden yazılmaz. Tarayıcı klasöre yazamıyorsa webkitdirectory ile dosyaları içe aktarır ve ZIP olarak kaydeder.
-
-## Particle kaynak incelemesi
-
-İncelenen klasör bağımsız bir package.json içermiyor. Kaynaklar pixi.js ve @esotericsoftware/spine-pixi-v8 kullanıyor. Projeye eklemeden önce bağımlılık sürümlerini ve paketleme yöntemini netleştirelim.
-
-- İlk denemede Sprite emitter hareket eden bir nesneyi izlesin. Önce GSAP konumu güncellesin, ardından updateOwnerPos ve update(deltaSeconds) çağrılsın. autoUpdate kapalı olsun. Pause sırasında simülasyon dursun, Stop sırasında emitter temizlenip yeniden oluşturulsun.
-- behaviors/editor girişini editör tarafında yükleyip editorConfig.props üzerinden alan üretelim. Alpha için sayı ve zaman içinde değişen değer listesi tanımlı. Spine davranışları için aynı kapsamı ayrıca kontrol edelim.
-- Math.random() kullanımı nedeniyle başa dönüp tekrar oynatmak aynı dağılımı garanti etmez. İlk aşamada elle zaman seçerken parçacıkları temizleyelim. Birebir geri sarma gerekirse sabit zaman adımı ve seed destekli rastgele sayı üretimi deneyelim.
-- PathMovement metin ifadelerinden fonksiyon üretiyor. İçe aktarılan projelerde bu özelliği açmayalım. Hareket yollarını sayısal noktalarla saklayalım.
-
-## Karar · Web ve JSON dışa aktarma
-
-İlk sürüm tarayıcıda çalışacak. Dışa aktarılan JSON başka PixiJS projelerinde kullanılabilecek.
-
-### Önerilen dosya düzeni
-
-- Kaydet ve dışa aktar aynı sürümlü scene.json biçimini kullansın. Dosyada format sürümü, sahne boyutları, asset listesi, nesneler ve GSAP klipleri yer alsın.
-- Görselleri assets/ altında tutalım. Yolları scene.json konumuna göre çözelim. Geçici tarayıcı adreslerini ve bilgisayara özgü dosya yollarını kaydetmeyelim.
-- İlk aktarımda JSON ve kullanılan dosyalar birlikte ZIP olarak indirilebilsin. Görseller hedef projede aynı yollarda duruyorsa sonraki değişiklikler için yalnızca JSON yeterli olsun.
-- Editördeki Play ve harici PixiJS projesi aynı oynatıcıyı kullansın. Oynatıcı sahneyi bir PixiJS Container olarak sunsun. Böylece oyun sahneyi kendi hiyerarşisine ekleyebilir. Oynatıcı Svelte bileşenlerine bağımlı olmasın.
-
-## Studio ve ortak paketler
-
-Studio, Svelte 5 context ile her editör örneğine ayrı bir oturum sağlar. Paylaşılan görsel bileşenler `Studio UI` içinde yer alır. Core, Runtime ve Studio arasındaki bağımlılıklar [mimari rehberde](architecture.md) açıklanmıştır.
-
-## v0.7.5 · Component SDK
-
-`@orbit/sdk` kayıt ve şema işlemlerini yönetir. Monaco TypeScript worker, proje kodunu çalıştırmadan statik alanları çıkarır. Run sırasında onaylanan scriptler izole bir worker içinde çalışır. Bağımsız oynatıcı script yüklemez. [SDK rehberi](packages/sdk/README.md) desteklenen API’yi açıklar.
+The Project browser separates resource IDs from paths. Moving a resource preserves serialized references and moves companion files together. Empty folders use editor metadata. Missing manifest media can be supplied before decoding. A successful save writes replacements at the expected paths.
 
 ## Tilemap drawing · v0.10.0–3
 
