@@ -8,7 +8,7 @@
     {
       "id": "meadow",
       "name": "Meadow",
-      "path": "assets/meadow.json"
+      "path": "assets/Terrain/meadow.json"
     },
     {
       "id": "boy",

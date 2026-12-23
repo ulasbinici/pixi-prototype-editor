@@ -370,6 +370,9 @@
     editor.pickedAsset = "";
     menu = issue = "";
   }
+  $effect(() => {
+    if (location && !dirs.includes(location)) browse("", false);
+  });
   let filterButton: HTMLButtonElement;
   let popup: HTMLDivElement;
   function position() {

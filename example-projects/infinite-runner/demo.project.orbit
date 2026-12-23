@@ -14,8 +14,8 @@
     "spine/boy/spineboy-pro.skel",
     "audio/orbit.wav",
     "audio/orbit.json",
-    "assets/nebula.png",
-    "assets/saturn.png",
+    "assets/Backgrounds/nebula.png",
+    "assets/Backgrounds/saturn.png",
     "scenes/night.scene.orbit",
     "scripts/Runner.ts",
     "package.json"

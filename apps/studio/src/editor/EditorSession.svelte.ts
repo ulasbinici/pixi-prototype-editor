@@ -451,7 +451,11 @@ export function createSession() {
   const browserState = () =>
     JSON.stringify({ directories, paths: workspaces.map((w) => w.path) });
   function setPaths(paths: Map<string, string>) {
-    slots = slots.map((w) => ({ ...w, path: paths.get(w.path) ?? w.path }));
+    slots = slots.map((w) => ({
+      ...w,
+      namedPath: w.namedPath || paths.has(w.path),
+      path: paths.get(w.path) ?? w.path,
+    }));
   }
   let saved = $state.raw<{
     docs: Scene[];
@@ -778,6 +782,7 @@ export function createSession() {
     return {
       doc,
       guides: new Guides(),
+      namedPath: !!path,
       path: path ?? "scenes/" + uid() + ".scene.orbit",
       past: [] as Scene[],
       future: [] as Scene[],
@@ -892,7 +897,9 @@ export function createSession() {
         packageJson,
         preferences.grid,
         directories,
-        workspaces.map((w) => w.path),
+        workspaces.some((w) => w.namedPath)
+          ? workspaces.map((w) => w.path)
+          : undefined,
       );
       saved = snapshotState();
     } catch (e) {

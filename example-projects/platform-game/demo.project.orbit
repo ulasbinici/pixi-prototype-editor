@@ -8,8 +8,8 @@
   ],
   "files": [
     "scenes/valley.scene.orbit",
-    "assets/meadow.json",
-    "assets/meadow.png",
+    "assets/Terrain/meadow.json",
+    "assets/Terrain/meadow.png",
     "package.json",
     "scripts/Walker.ts",
     "spine/boy/spineboy-pro.atlas",

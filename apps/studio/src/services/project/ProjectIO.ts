@@ -157,7 +157,7 @@ export function createProjectIO({
           enabled,
           packageJson,
         )
-      : sceneFiles(s, false);
+      : sceneFiles(s, false, true);
     if (zip && grid) writeSettings(files, grid, directories, paths);
     saveBlob(
       zip ? s.name + ".zip" : "scene.json",

@@ -24,3 +24,7 @@ Open **Obstacles → Slot 1 → Block** and select the cap. Change its fill and 
 Use **Frame All** to see alternate artwork. Spare surfaces and obstacles sit below the road. Runner.ts offsets them into position and switches their opacity during play. Keep the slot IDs, root placements and staging offsets synchronized with the script. Edit the artwork inside each container. Changing the art does not change collision bounds. Adjust the corresponding half and top values in the patterns table if the silhouette changes.
 
 Dragging a prefab onto the scene creates a visual instance. The runner recycles its existing slots and does not automatically register extra obstacles.
+
+## Project browser
+
+Open Project folders and expand `assets/Backgrounds` to inspect the two background images. Select a resource to see its files and scene references.

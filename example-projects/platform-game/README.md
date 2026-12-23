@@ -27,3 +27,7 @@ Reach the GOAL flag at the right edge to win. Losing all three lives ends the ru
 From the repository root run `npm run build:platform` after the Studio build. Serve `dist/platform-game/` over HTTP, for example with `npx vite preview --outDir dist/platform-game`. Open the served page and press Play. Deploy the complete folder, including project assets and lazy chunks. The regular Studio build cleans dist.
 
 The host precompiles the local Walker.ts example and runs it in the same isolated worker as Studio after a click. It shares binding resolution, body commands and animation playback with Studio. The ordinary project ZIP contains editable data and scripts. It does not bundle this HTML host. Rebuild after changing scripts or scene bindings.
+
+## Project browser
+
+Open Project folders and expand `assets/Terrain` to inspect the Meadow atlas. Its JSON and PNG move together. Select a resource to see its files and scene references.

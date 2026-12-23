@@ -208,3 +208,9 @@ The hierarchy reveals a selected object through collapsed ancestors and scrolls 
 - The Inspector selection section edits alpha, tint and blend across unlocked roots. Distribute X/Y spaces three or more centers evenly between the two outer centers. The active object keeps its own controls below.
 - Right-click the scene for selection commands. View filters camera, emitter and sound markers independently.
 - Ctrl/Cmd K opens command search. Settings → Keyboard Shortcuts adds Alt + Shift + letter bindings alongside defaults. Window → Saved Layouts stores panel dimensions and the active footer tab locally. Reset Layout leaves named layouts intact.
+
+## v0.18 Project browser
+
+Toggle Project folders to navigate nested paths. Search within a folder or use the type filter. Right-click entries for available actions. Drag within the same resource root to move files or folders. The Inspector shows usage in the current scene. Empty folders are stored as editor metadata. Save the project to persist changes. Removing a resource from the project leaves its original source file on disk.
+
+When opening a folder or ZIP with a file manifest, choose replacements for missing media. Keep the original extensions. Cancel to keep the current project, or save after relinking to write replacements at their expected paths. Missing scripts and scene files require restoring the originals.

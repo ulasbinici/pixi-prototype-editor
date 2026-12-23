@@ -41,12 +41,12 @@
     {
       "id": "nebula",
       "name": "nebula",
-      "path": "assets/nebula.png"
+      "path": "assets/Backgrounds/nebula.png"
     },
     {
       "id": "saturn",
       "name": "saturn",
-      "path": "assets/saturn.png"
+      "path": "assets/Backgrounds/saturn.png"
     }
   ],
   "sounds": [
