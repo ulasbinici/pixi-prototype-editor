@@ -756,6 +756,7 @@ export function createSession() {
   }
   let panel = $state<"Particles" | "Tiles" | undefined>();
   function select(id = "") {
+    pickedAsset="";
     if (id && panel === "Tiles" && !s.items.find((i) => i.id === id)?.tilemap)
       panel = undefined;
     tiles.selection = [];

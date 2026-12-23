@@ -1,4 +1,5 @@
 <script lang="ts">
+ import AssetInspector from "./AssetInspector.svelte";
   import MultiEdit from "./MultiEdit.svelte";
   import { cameraOf } from "@orbit/core";
   import TileProperties from "../tiles/TileProperties.svelte";
@@ -32,6 +33,7 @@
 
 <aside class="right">
   <h3><SlidersHorizontal /> Inspector</h3>
+  {#if editor.resource && !editor.preview}<AssetInspector/>{/if}
   {#if editor.activeSound && !editor.audioDraft}
     <SoundProperties />
   {:else if editor.obj}

@@ -133,3 +133,15 @@ test("context actions duplicate and rename a file", async ({ page }) => {
     page.getByTitle("Double-click to open atlas Garden2"),
   ).toBeVisible();
 });
+
+test("selected sheet exposes project identity, atlas paths and users",async({page})=>{
+ await openBrowser(page);
+ await page.getByTitle("Double-click to open atlas Meadow").click();
+ const info=page.getByRole("region",{name:"Asset details"});
+ await expect(info).toContainText("meadow");
+ await expect(info).toContainText("assets/meadow.json");
+ await expect(info).toContainText("assets/meadow.png");
+ await expect(info).toContainText("Used in Night Relay");
+ await page.getByTitle("Close asset details").click();
+ await expect(info).toHaveCount(0);
+});

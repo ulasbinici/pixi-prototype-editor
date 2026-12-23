@@ -282,6 +282,7 @@ export function createProjectIO({
   }
 
   return {
+    projectId:(id:string)=>identities.get(id)??id,
     writeSettings,
     sceneFiles,
     projectFiles,
