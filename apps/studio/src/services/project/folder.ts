@@ -80,8 +80,7 @@ export async function writeFolder(
   validateProjectPaths(retired);
   async function checkRetired(path: string) {
     if (
-      !path.startsWith("scripts/") ||
-      !path.endsWith(".ts") ||
+      !/^(scripts|assets|audio|fonts|spine|scenes)\//.test(path) ||
       !snapshot[path] ||
       Object.hasOwn(files, path) ||
       !same(await bytes(await fileAt(handle, path)), snapshot[path])
@@ -90,7 +89,7 @@ export async function writeFolder(
   }
   for (const path of retired) await checkRetired(path);
   const changed: string[] = [];
-  // Check all targets before starting writes. Only explicitly retired scripts may be removed.
+  // Check all targets before starting writes. Only explicitly retired managed files may be removed.
   for (const path of paths) {
     let disk: Uint8Array | undefined;
     try {

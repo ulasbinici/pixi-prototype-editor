@@ -1,3 +1,5 @@
+import { unzipSync, strFromU8 } from "fflate";
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import {
   projectFolders,
@@ -38,7 +40,7 @@ async function openBrowser(page) {
     .setInputFiles("example-projects/infinite-runner");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name:"Open project",exact:true })
+    .getByRole("button", { name: "Open project", exact: true })
     .click();
   await expect(page.getByTitle("Open Runner.ts")).toBeVisible();
   await page.getByTitle("Project folders", { exact: true }).click();
@@ -60,4 +62,35 @@ test("folder creation, rename and empty deletion", async ({ page }) => {
   await expect(tree.getByTitle("assets/Ground")).toHaveCount(1);
   await tree.getByText("Delete empty folder").click();
   await expect(tree.getByTitle("assets/Ground")).toHaveCount(0);
+});
+
+test("drag a spritesheet into a nested folder and rename its parent", async ({
+  page,
+}) => {
+  await openBrowser(page);
+  const tree = page.getByRole("navigation", { name: "Project folders" });
+  await tree.getByTitle("assets", { exact: true }).click();
+  await folder(page, "MeadowArt");
+  await tree.getByTitle("assets", { exact: true }).click();
+  const sheet = page.getByTitle("Double-click to open atlas Meadow");
+  await sheet.dragTo(tree.getByTitle("assets/MeadowArt"));
+  await expect(sheet).toBeVisible();
+  await tree.getByText("Rename folder").click();
+  await page.getByLabel("Project item name").fill("Ground");
+  await page.getByLabel("Project item name").press("Enter");
+  await expect(tree.getByTitle("assets/Ground")).toHaveCount(1);
+  await expect(sheet).toBeVisible();
+  await page.locator(".menus summary").filter({ hasText: "File" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByText("Download ZIP", { exact: true }).click();
+  const zip = unzipSync(await readFile(await (await download).path()));
+  const scene = JSON.parse(strFromU8(zip["scene.json"]));
+  expect(scene.assets[0]).toMatchObject({
+    id: "meadow",
+    path: "assets/Ground/meadow.json",
+  });
+  expect(zip["assets/Ground/meadow.png"]).toBeDefined();
+  expect(
+    JSON.parse(strFromU8(zip["assets/Ground/meadow.json"])).meta.image,
+  ).toBe("meadow.png");
 });

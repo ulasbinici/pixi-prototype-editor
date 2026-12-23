@@ -111,19 +111,113 @@
           throw Error("File already exists");
         if (action === "Duplicate")
           await duplicateResource(editor, file, path, value);
-        else editor.update((d) => relocate(d, file, path, value));
+        else moveFiles([{ file, path }], value);
       }
       action = "";
     } catch (err) {
       problem = String(err);
     }
   }
-  function renameFolder(from: string, to: string) {
-    if (entries.some((f) => f.path.startsWith(from + "/")))
-      throw Error("Move contents first");
-    editor.directories = editor.directories.map((d) =>
-      d === from || d.startsWith(from + "/") ? to + d.slice(from.length) : d,
+  function moveFiles(
+    moves: { file: BrowserEntry; path: string }[],
+    name?: string,
+  ) {
+    if (editor.compiling || editor.run || editor.saving)
+      throw Error("Stop playback or wait for saving to finish.");
+    const taken = new Set(entries.map((f) => f.path.toLowerCase()));
+    for (const { file, path } of moves) {
+      if (path !== file.path && taken.has(path.toLowerCase()))
+        throw Error("Already exists: " + path);
+      taken.add(path.toLowerCase());
+    }
+    const scenes = new Map<string, string>();
+    const media = moves.filter(
+      ({ file }) => file.kind !== "Scenes" && file.kind !== "Scripts",
     );
+    for (const { file } of media) {
+      const asset = editor.s.assets.find((a) => a.id === file.id);
+      if (asset?.spine)
+        for (const raw of Object.keys(
+          editor.services.assets.rigFiles.get(file.id) ?? {},
+        ))
+          editor.retirePath(file.path + "/" + filename(raw));
+      if (asset?.frames)
+        editor.retirePath(asset.path.replace(/\.\w+$/, ".json"));
+      const sibling =
+        editor.s.sounds?.find((a) => a.id === file.id)?.map ??
+        editor.s.fonts?.find((a) => a.id === file.id)?.page;
+      if (sibling) editor.retirePath(sibling);
+    }
+    if (media.length)
+      editor.update((d) => {
+        for (const { file, path } of media) relocate(d, file, path, name);
+      });
+    for (const { file, path } of moves) {
+      if (file.kind === "Scenes") scenes.set(file.path, path);
+      if (file.kind === "Scripts") {
+        const error = editor.reviseScript(file.id, path.slice(8));
+        if (error) throw Error(error);
+      }
+      editor.retirePath(file.path);
+    }
+    if (scenes.size) editor.setPaths(scenes);
+  }
+  function renameFolder(from: string, to: string) {
+    if (
+      !directory(from) ||
+      to === from ||
+      to.startsWith(from + "/") ||
+      !validDirectory(to) ||
+      from.split("/")[0] !== to.split("/")[0]
+    )
+      throw Error("Choose another folder under the same root.");
+    if (dirs.some((d) => d.toLowerCase() === to.toLowerCase()))
+      throw Error("Folder already exists");
+    const moved = entries
+      .filter((f) => f.path.startsWith(from + "/"))
+      .map((file) => ({
+        file,
+        path: destination(file, to + directory(file.path).slice(from.length)),
+      }));
+    moveFiles(moved);
+    editor.directories = [
+      ...new Set([
+        ...editor.directories.map((d) =>
+          d === from || d.startsWith(from + "/")
+            ? to + d.slice(from.length)
+            : d,
+        ),
+        to,
+      ]),
+    ];
+  }
+  let warning = $state("");
+  function dragFile(event: DragEvent) {
+    const id = (event.target as Element).closest<HTMLElement>("[data-file]")
+      ?.dataset.file;
+    if (id) event.dataTransfer?.setData("orbit-browser", id);
+  }
+  function drop(event: DragEvent, parent: string) {
+    event.preventDefault();
+    event.stopPropagation();
+    warning = "";
+    try {
+      const from = event.dataTransfer?.getData("orbit-directory");
+      if (from) {
+        const path = parent + "/" + filename(from);
+        renameFolder(from, path);
+        browse(path);
+        return;
+      }
+      const id = event.dataTransfer?.getData("orbit-browser");
+      const file = entries.find((f) => f.id === id);
+      if (file && directory(file.path) !== parent) {
+        moveFiles([{ file, path: destination(file, parent) }]);
+        browse(parent);
+      }
+    } catch (err) {
+      warning = String(err);
+    }
   }
   function browse(path: string) {
     location = path;
@@ -195,7 +289,12 @@
   }
 </script>
 
-<div class="browser">
+<div
+  class="browser"
+  ondragstart={dragFile}
+  role="group"
+  aria-label="Project files"
+>
   {#if tree}<nav aria-label="Project folders" class="tree">
       {#if location}<button
           title="New folder"
@@ -224,6 +323,11 @@
       {#each ["", ...dirs] as path}
         <button
           title={path || "All files"}
+          draggable={!!directory(path)}
+          ondragstart={(event) =>
+            event.dataTransfer?.setData("orbit-directory", path)}
+          ondragover={(event) => event.preventDefault()}
+          ondrop={(event) => drop(event, path)}
           style:padding-left={8 +
             (path ? path.split("/").length : 0) * 12 +
             "px"}
@@ -235,6 +339,9 @@
       {/each}
     </nav>{/if}
   <div class={["files", { list }]} style:--thumb={size + "px"}>
+    {#if warning}<small role="alert">
+        {warning}<button onclick={() => (warning = "")}>×</button>
+      </small>{/if}
     <div class="tools">
       <button
         title="Project folders"
@@ -377,6 +484,7 @@
     <AssetBrowser {match}>
       {#each files.filter((f) => match("Scripts", f, f) && (!scriptsOnly || !dir || f.startsWith(dir + "/"))) as file}
         <button
+          data-file={file}
           title={"Open " + file}
           disabled={!!editor.run || editor.compiling}
           class={{ active: editor.editingScript && file === editor.scriptFile }}
@@ -402,6 +510,8 @@
       {/each}
       {#if selected.includes("Scenes") || (!selected.length && (editor.s.items.length || editor.workspaces.length > 1))}{#each editor.workspaces as ws, i}
           {#if match("Scenes", ws.doc.name, ws.path)}<button
+              draggable="true"
+              data-file={ws.path}
               title={"Open scene " + ws.doc.name}
               onclick={() => editor.activate(editor.workspaces, i)}
             >

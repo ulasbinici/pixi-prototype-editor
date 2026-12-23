@@ -443,6 +443,10 @@ export function createSession() {
       );
     else error(e);
   }
+  const movedPaths = new Set<string>();
+  function retirePath(path: string) {
+    if (folder?.snapshot[path]) movedPaths.add(path);
+  }
   let directories = $state.raw<string[]>([]);
   const browserState = () =>
     JSON.stringify({ directories, paths: workspaces.map((w) => w.path) });
@@ -490,6 +494,7 @@ export function createSession() {
     logs = [];
     nativeClipboard = undefined;
     trusted = true;
+    movedPaths.clear();
     directories = [];
     preferences.set();
     activate([workspace(blank())], 0);
@@ -524,6 +529,7 @@ export function createSession() {
         (await import("../scripting/ide")).resetModels();
       nativeClipboard = undefined;
       loaded.scenes.forEach(upgradeCamera);
+      movedPaths.clear();
       directories = loaded.directories;
       preferences.set(loaded.editor?.grid);
       enabled = loaded.enabled;
@@ -619,21 +625,22 @@ export function createSession() {
       projectIO.writeSettings(files, preferences.grid, directories);
       const retired = Object.keys(dest.snapshot).filter(
         (path) =>
-          path.startsWith("scripts/") &&
-          path.endsWith(".ts") &&
+          ((path.startsWith("scripts/") && path.endsWith(".ts")) ||
+            movedPaths.has(path)) &&
           !Object.hasOwn(files, path),
       );
       if (
         retired.length &&
         !(await ask({
-          title: "Sync script changes",
-          message: "Remove old script files from disk?",
+          title: "Sync project files",
+          message: "Remove the listed old paths from disk after saving?",
           detail: retired.join(", "),
           action: "Save and remove",
         }))
       )
         return;
       const written = await writeFolder(dest, files, retired);
+      movedPaths.clear();
       folder = dest;
       saved = checkpoint;
       notify(written ? "Saved to " + dest.handle.name : "Already saved");
@@ -2905,6 +2912,7 @@ export function createSession() {
     set directories(value: string[]) {
       directories = value;
     },
+    retirePath,
     setPaths,
     reviseScript,
     changeScript,

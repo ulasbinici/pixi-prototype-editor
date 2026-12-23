@@ -25,8 +25,40 @@ export function createProjectIO({
   registerRig,
   register,
 }: AssetStore) {
-  function sceneFiles(s: Scene, zip: boolean) {
-    const { json, assets } = serializeScene(s);
+  // Studio caches use per-load keys. Restore project identities on disk.
+  const identities = new Map<string, string>();
+  function portable(scene: Scene) {
+    const doc = structuredClone(scene);
+    const id = (key: string) => identities.get(key) ?? key;
+    for (const asset of [...doc.assets, ...(doc.sounds ?? [])])
+      asset.id = id(asset.id);
+    for (const clip of doc.audioClips ?? []) clip.asset = id(clip.asset);
+    for (const item of [
+      ...doc.items,
+      ...(doc.prefabs ?? []).flatMap((p) => p.items),
+    ]) {
+      if (item.asset) item.asset = id(item.asset);
+      for (const c of item.nativeComponents ?? [])
+        if (c.type === "orbit.particles" && c.properties.texture)
+          c.properties.texture = id(c.properties.texture);
+      for (const b of item.components ?? []) {
+        if (b.component) {
+          remapReferences(b.values, "Asset", identities);
+          remapReferences(b.values, "AudioClip", identities);
+        } else
+          for (const [key, value] of Object.entries(b.values)) {
+            if (typeof value === "string" && value.includes("/")) {
+              const prefix = value.split("/")[0];
+              if (identities.has(prefix))
+                b.values[key] = id(prefix) + value.slice(prefix.length);
+            }
+          }
+      }
+    }
+    return doc;
+  }
+  function sceneFiles(s: Scene, zip: boolean, persist = false) {
+    const { json, assets } = serializeScene(persist ? portable(s) : s);
     const files: Record<string, Uint8Array> = { "scene.json": strToU8(json) };
     if (zip)
       for (const [index, a] of s.assets.entries()) {
@@ -71,7 +103,7 @@ export function createProjectIO({
     packageJson?: Record<string, unknown>,
   ) {
     return buildProjectFiles(
-      (s) => sceneFiles(s, true),
+      (s) => sceneFiles(s, true, true),
       scenes,
       active,
       scripts,
@@ -184,6 +216,7 @@ export function createProjectIO({
       if (!bytes) throw Error("Missing " + a.path);
       const data = await decodeAudio(bytes, a.map ? read(a.map) : undefined);
       const id = crypto.randomUUID();
+      identities.set(id, a.id);
       for (const c of s.audioClips ?? []) if (c.asset === a.id) c.asset = id;
       for (const item of nodes)
         for (const b of item.components ?? []) {
@@ -204,6 +237,7 @@ export function createProjectIO({
     for (const a of s.assets) {
       if (!read(a.path)) throw Error("Missing " + a.path);
       const key = crypto.randomUUID();
+      identities.set(key, a.id);
       if (a.spine) {
         const asset = await registerRig(
           key,

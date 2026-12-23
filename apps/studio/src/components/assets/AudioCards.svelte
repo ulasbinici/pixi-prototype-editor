@@ -13,10 +13,9 @@
 {#each (editor.s.sounds ?? []).filter( (x) => match("Audio", x.name, x.id) ) as asset}
   <button
     class="soundTile"
-    draggable={!asset.map}
+    draggable="true"
     ondragstart={(e) => {
       if (asset.map) {
-        e.preventDefault();
         return;
       }
       e.dataTransfer?.setData("orbit-sound", asset.id);

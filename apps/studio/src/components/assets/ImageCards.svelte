@@ -12,6 +12,7 @@
   {#if a.frames}
     <button
       class="atlasTile"
+      draggable="true"
       title={"Double-click to open atlas " + a.name}
       data-file={a.id}
       aria-pressed={editor.pickedAsset === a.id}
