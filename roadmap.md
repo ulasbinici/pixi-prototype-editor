@@ -2,11 +2,13 @@
 
 Studio is a web authoring tool for designers and animators. Developers can use its portable project data and standalone player in their own applications.
 
-**Current milestone: v0.18.2 · Organize**
+**Current milestone: v0.18.3 · Navigation**
 
-**Next milestone: v0.18.3**
+**Next milestone: v0.18.4**
 
 ## Completed
+
+- v0.18.3 · Navigation · Breadcrumbs, history and scoped search
 
 - v0.18.2 · Organize · Move files and folders by drag and drop
 
@@ -104,7 +106,6 @@ The Spawn shape selector previews bounds and supports a torus with adjustable in
 
 | Version | Milestone | First use case |
 | --- | --- | --- |
-| v0.18.3 | Navigation | Breadcrumbs, history and scoped search |
 | v0.18.4 | Context actions | Right-click files and directories |
 | v0.18.5 | Asset Inspector | Details and usage |
 | v0.18.6 | Repair | Missing file recovery |

@@ -94,3 +94,22 @@ test("drag a spritesheet into a nested folder and rename its parent", async ({
     JSON.parse(strFromU8(zip["assets/Ground/meadow.json"])).meta.image,
   ).toBe("meadow.png");
 });
+
+test("folder history and scoped search", async ({ page }) => {
+  await openBrowser(page);
+  const tree = page.getByRole("navigation", { name: "Project folders" });
+  await tree.getByTitle("assets", { exact: true }).click();
+  await tree.getByTitle("scripts", { exact: true }).click();
+  await page.getByTitle("Back in project").click();
+  await expect(page.getByTitle("Open Runner.ts")).toHaveCount(0);
+  await page.getByTitle("Forward in project").click();
+  await page.getByLabel("Search project").fill("scripts/runner");
+  await expect(page.getByTitle("Open Runner.ts")).toHaveCount(1);
+  await page
+    .getByRole("group", { name: "Project path" })
+    .getByText("Project", { exact: true })
+    .click();
+  await expect(
+    page.getByRole("group", { name: "Project path" }).getByText("scripts"),
+  ).toHaveCount(0);
+});

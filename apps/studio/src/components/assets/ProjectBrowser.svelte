@@ -7,7 +7,13 @@
     directory,
     filename,
   } from "@orbit/core";
-  import { FolderTree, Folder } from "lucide-svelte";
+  import {
+    ArrowLeft,
+    ArrowRight,
+    ChevronRight,
+    FolderTree,
+    Folder,
+  } from "lucide-svelte";
   import {
     ListFilter,
     ChevronDown,
@@ -219,7 +225,29 @@
       warning = String(err);
     }
   }
-  function browse(path: string) {
+  let trail = $state([""]),
+    cursor = $state(0);
+  const crumbs = $derived(
+    location
+      ? location
+          .split("/")
+          .map((_, i, parts) => parts.slice(0, i + 1).join("/"))
+      : [],
+  );
+  function travel(direction: number) {
+    cursor += direction;
+    browse(trail[cursor], false);
+  }
+  function browse(path: string, record = true) {
+    if (path && !dirs.includes(path)) path = "";
+    if (record && location !== path) {
+      trail = [
+        ...trail.slice(0, cursor + 1).filter((p) => !p || dirs.includes(p)),
+        path,
+      ];
+      cursor = trail.length - 1;
+    }
+    warning = "";
     location = path;
     dir = path.startsWith("scripts/") ? path.slice(8) : "";
     editor.browseSheet("");
@@ -251,7 +279,9 @@
     if (location && !file?.path.startsWith(location + "/")) return false;
     return (
       (!selected.length || selected.includes(kind)) &&
-      label.toLowerCase().includes(query.trim().toLowerCase())
+      (label + " " + (file?.path ?? ""))
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
     );
   }
   function filter(kind?: string) {
@@ -262,7 +292,8 @@
         : [...selected, kind];
 
     editor.browseSheet("");
-    dir = menu = issue = "";
+    menu = issue = "";
+    dir = location.startsWith("scripts/") ? location.slice(8) : "";
     editor.pickedAsset = "";
   }
   function create(copy?: string, rename = false) {
@@ -373,7 +404,7 @@
             />{kind}
           </label>{/each}
       </div>
-      {#if scriptsOnly && folders.length}
+      {#if scriptsOnly && folders.length && !location}
         <select aria-label="Script folder" bind:value={dir}>
           <option value="">All folders</option>{#each folders as path}<option
               value={path}
@@ -410,6 +441,30 @@
         <List size={16} />
       </button>
     </div>
+    {#if tree || location}
+      <div class="crumbs" role="group" aria-label="Project path">
+        <button
+          title="Back in project"
+          disabled={!cursor}
+          onclick={() => travel(-1)}
+        >
+          <ArrowLeft size={14} />
+        </button>
+        <button
+          title="Forward in project"
+          disabled={cursor === trail.length - 1}
+          onclick={() => travel(1)}
+        >
+          <ArrowRight size={14} />
+        </button>
+        <button onclick={() => browse("")}>Project</button>
+        {#each crumbs as path}<ChevronRight size={12} /><button
+            onclick={() => browse(path)}
+          >
+            {filename(path)}
+          </button>{/each}
+      </div>
+    {/if}
     {#if tree && picked && !editor.sheetId}
       <div class="fileActions">
         <span>{picked.name}</span>
@@ -545,6 +600,23 @@
 {/if}
 
 <style>
+  .crumbs {
+    display: flex;
+    align-items: center;
+    color: var(--dim);
+    gap: 2px;
+    overflow: auto;
+    flex: none;
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+  .crumbs button {
+    padding: 3px 5px;
+  }
+  .crumbs button:last-child {
+    color: var(--mint);
+  }
+
   .fileActions {
     display: flex;
     align-items: center;
