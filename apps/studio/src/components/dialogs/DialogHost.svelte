@@ -7,11 +7,44 @@
   import { modes, playbackMode } from "@orbit/core";
   import { useEditor } from "$editor/EditorContext.svelte";
   const editor = useEditor();
+  const repair = editor.services.project.repair;
+  const request = $derived(repair.request);
+  let choices = $state<Record<string, File>>({});
+  $effect(() => {
+    if (!repair.request) choices = {};
+  });
   const { sources: imagesById } = editor.services.assets;
   const { thumbnail } = editor.services.atlas;
 </script>
 
-{#if editor.audioDraft}
+{#if request}
+  <Modal
+    title="Relink missing files"
+    action="Relink"
+    disabled={request.paths.some((p) => !choices[p])}
+    cancel={() => request?.finish()}
+    accept={() => request?.finish(request.paths.map((p) => choices[p]))}
+  >
+    <p>Choose replacements. Save the project to restore the original paths.</p>
+    <div style="max-height:45vh;overflow:auto">
+      {#each request.paths as path}
+        <label style="display:grid;gap:6px;padding:8px;overflow-wrap:anywhere">
+          {path}
+          <input
+            type="file"
+            aria-label={"Replace " + path}
+            accept={path.slice(path.lastIndexOf("."))}
+            onchange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) choices[path] = file;
+              else delete choices[path];
+            }}
+          />
+        </label>
+      {/each}
+    </div>
+  </Modal>
+{:else if editor.audioDraft}
   <SoundClipModal
     assets={editor.s.sounds!}
     clip={editor.audioDraft}

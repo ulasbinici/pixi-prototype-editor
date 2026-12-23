@@ -42,6 +42,7 @@ export async function loadFolderFiles(
   read: (path: string) => Promise<Uint8Array>,
   extra: string[] = [],
   name = "project.json",
+  allowMissingMedia = false,
 ) {
   if (name !== "project.json" && !orbitManifest.test(name))
     throw Error("Invalid project file");
@@ -57,8 +58,25 @@ export async function loadFolderFiles(
   const paths = [...files, ...extra.filter((p) => !files.includes(p))];
   validateProjectPaths([name, ...paths]);
   const snapshot: Files = { [name]: manifest };
-  const bytes = await Promise.all(paths.map(read));
-  paths.forEach((path, i) => (snapshot[path] = bytes[i]));
+  const bytes = await Promise.all(
+    paths.map(async (path) => {
+      try {
+        return await read(path);
+      } catch (error) {
+        if (
+          allowMissingMedia &&
+          error instanceof Error &&
+          error.name === "NotFoundError" &&
+          /^(?:scenes\/\d+\/)?(?:assets|audio|fonts|spine)\//.test(path)
+        )
+          return;
+        throw error;
+      }
+    }),
+  );
+  bytes.forEach((value, i) => {
+    if (value) snapshot[paths[i]] = value;
+  });
   return snapshot;
 }
 

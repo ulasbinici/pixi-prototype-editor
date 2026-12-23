@@ -549,7 +549,10 @@ export function createSession() {
         loaded.active,
       );
       saved = snapshotState();
-      message = "";
+      if (loaded.repaired) saved.grid = "";
+      message = loaded.repaired
+        ? "Files relinked. Save to keep replacements."
+        : "";
     } catch (err) {
       folderError(err);
     } finally {
@@ -585,7 +588,8 @@ export function createSession() {
         const data = await loadFolderFiles(
           async (path) => {
             const file = paths.get(path);
-            if (!file) throw Error("Missing " + path);
+            if (!file)
+              throw new DOMException("Missing " + path, "NotFoundError");
             return new Uint8Array(await file.arrayBuffer());
           },
           Array.from(paths.keys()).filter(
@@ -594,6 +598,7 @@ export function createSession() {
               /^scripts\/(?:[A-Za-z_]\w*\/)*[A-Za-z_]\w*\.ts$/.test(k),
           ),
           manifestName(paths.keys()),
+          true,
         );
         return readProjectFiles(data);
       },
@@ -756,7 +761,7 @@ export function createSession() {
   }
   let panel = $state<"Particles" | "Tiles" | undefined>();
   function select(id = "") {
-    pickedAsset="";
+    pickedAsset = "";
     if (id && panel === "Tiles" && !s.items.find((i) => i.id === id)?.tilemap)
       panel = undefined;
     tiles.selection = [];

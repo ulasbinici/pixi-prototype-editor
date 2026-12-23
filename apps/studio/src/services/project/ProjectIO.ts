@@ -1,3 +1,4 @@
+import { ProjectRepair } from "./ProjectRepair.svelte";
 import { validDirectory, validateProjectPaths } from "@orbit/core";
 import { baseGrid } from "../../editor/WorkspacePreferences.svelte";
 import type { ModuleId } from "@orbit/core";
@@ -171,7 +172,9 @@ export function createProjectIO({
     const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
     return readProjectFiles(files);
   }
-  async function readProjectFiles(files: Files) {
+  const repair = new ProjectRepair();
+  async function readProjectFiles(original: Files) {
+    const files = await repair.resolve(original);
     const loaded = await decodeProject(files, hydrateScene);
     const bytes = files[manifestName(Object.keys(files))];
     const meta = bytes
@@ -200,6 +203,7 @@ export function createProjectIO({
     }
     return {
       ...loaded,
+      repaired: files !== original,
       directories,
       paths,
       editor: bytes
@@ -282,7 +286,8 @@ export function createProjectIO({
   }
 
   return {
-    projectId:(id:string)=>identities.get(id)??id,
+    repair,
+    projectId: (id: string) => identities.get(id) ?? id,
     writeSettings,
     sceneFiles,
     projectFiles,

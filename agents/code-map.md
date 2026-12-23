@@ -145,3 +145,5 @@ Studio and the Platform Game build share script metadata assembly in `apps/studi
 Studio local play starts in `components/layout/PlaybackControls.svelte`. The editor session sends the active scene snapshot to the same-origin [Player](../apps/player/main.js) over a source-checked message channel. Both Web ZIP and preview use its script trust prompt. [BuildSettings](../apps/studio/src/components/dialogs/BuildSettings.svelte) selects the scene and presentation. [Project Builder](../packages/project-builder/src/index.ts) checks visual references and assembles the game from the generated player inventory. Run npm run build:player after changing Player code during development.
 
 Hierarchy selection reveal is owned by `components/hierarchy/Hierarchy.svelte`. The session increments `revealRevision` for repeated canvas picks. Keep scrolling local to the list and preserve keyboard focus.
+
+Studio resolves missing manifest media through `ProjectRepair.svelte.ts` in services/project before decoding a project. DialogHost collects replacements.

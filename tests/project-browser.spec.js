@@ -1,4 +1,4 @@
-import { unzipSync, strFromU8 } from "fflate";
+import { zipSync, unzipSync, strFromU8 } from "fflate";
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import {
@@ -134,14 +134,47 @@ test("context actions duplicate and rename a file", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("selected sheet exposes project identity, atlas paths and users",async({page})=>{
- await openBrowser(page);
- await page.getByTitle("Double-click to open atlas Meadow").click();
- const info=page.getByRole("region",{name:"Asset details"});
- await expect(info).toContainText("meadow");
- await expect(info).toContainText("assets/meadow.json");
- await expect(info).toContainText("assets/meadow.png");
- await expect(info).toContainText("Used in Night Relay");
- await page.getByTitle("Close asset details").click();
- await expect(info).toHaveCount(0);
+test("selected sheet exposes project identity, atlas paths and users", async ({
+  page,
+}) => {
+  await openBrowser(page);
+  await page.getByTitle("Double-click to open atlas Meadow").click();
+  const info = page.getByRole("region", { name: "Asset details" });
+  await expect(info).toContainText("meadow");
+  await expect(info).toContainText("assets/meadow.json");
+  await expect(info).toContainText("assets/meadow.png");
+  await expect(info).toContainText("Used in Night Relay");
+  await page.getByTitle("Close asset details").click();
+  await expect(info).toHaveCount(0);
+});
+
+test("relink missing media at the original path", async ({ page }) => {
+  await openBrowser(page);
+  const base = "example-projects/infinite-runner/";
+  const manifest = "demo.project.orbit";
+  const files = { [manifest]: await readFile(base + manifest) };
+  for (const path of JSON.parse(files[manifest]).files)
+    files[path] = await readFile(base + path);
+  const image = files["assets/meadow.png"];
+  delete files["assets/meadow.png"];
+  await page
+    .locator('input[accept=".zip"]')
+    .setInputFiles({
+      name: "broken.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from(zipSync(files)),
+    });
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("button", { name: "Open project", exact: true })
+    .click();
+  await page
+    .getByLabel("Replace assets/meadow.png")
+    .setInputFiles({
+      name: "replacement.png",
+      mimeType: "image/png",
+      buffer: image,
+    });
+  await dialog.getByRole("button", { name: "Relink", exact: true }).click();
+  await expect(page.getByText(/Files relinked/)).toBeVisible();
 });

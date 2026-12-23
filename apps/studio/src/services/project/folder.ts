@@ -56,6 +56,7 @@ export async function openFolder(handle: Directory): Promise<Folder> {
     async (path) => bytes(await fileAt(handle, path)),
     scripts,
     manifestName(names),
+    true,
   );
   return { handle, snapshot };
 }
